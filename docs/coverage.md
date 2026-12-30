@@ -1,10 +1,10 @@
 # Instruction coverage
 
-Examples emit 127 of the 181 catalog entries. One working form qualifies. See the [README](../README.md) for limits.
+Examples exercise 186 of 186 explicit C24 ladder entries (178 from the manual catalog and 8 additional editor macros). One converted form qualifies. WindLDR supplies END and LRET. RAMPL is unavailable on the C24P1CE. See the [README](../README.md) for limits.
 
-In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D register or a constant, and `k` requires a constant. `b` is an M or Q coil, `m` an M relay, `i` an input, and `t` a timer. See each linked example for the specific operand order.
+In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D register or a constant, and `k` requires a constant. `b` is an M or Q coil, `m` an M relay, `i` an input, `q` an output, `p` an I or Q, `r` an I or M, `x` quoted ASCII, and `t` a timer. See each linked example for the specific operand order.
 
-## Basic instructions (41/42)
+## Basic instructions (41 explicit)
 
 | Mnemonic | Source form | Operands | Example |
 |---|---|---|---|
@@ -24,11 +24,11 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `CUDD` | `CUDD` |  | [counters.fc](../examples/counters.fc) |
 | `DC=` | `DC_EQ` |  | [compare.fc](../examples/compare.fc) |
 | `DC>=` | `DC_GE` |  | [compare.fc](../examples/compare.fc) |
-| `END` | Main program boundary only | | |
+| `END` | WindLDR appends the program end | | |
 | `JEND` | `skip_if` |  | [flow.fc](../examples/flow.fc) |
 | `JMP` | `skip_if` |  | [flow.fc](../examples/flow.fc) |
-| `LOD` | `I0` |  | [blocks.fc](../examples/blocks.fc) |
-| `LODN` | `!I0` |  | [count.fc](../examples/count.fc) |
+| `LOD` | `I0` |  | [analog.fc](../examples/analog.fc) |
+| `LODN` | `!I0` |  | [analog.fc](../examples/analog.fc) |
 | `MCR` | `master` |  | [flow.fc](../examples/flow.fc) |
 | `MCS` | `master` |  | [flow.fc](../examples/flow.fc) |
 | `OR` | `I0 \|\| I1` |  | [math.fc](../examples/math.fc) |
@@ -51,7 +51,7 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `TMS` | `TMS` |  | [native.fc](../examples/native.fc) |
 | `TMSO` | `TMSO` |  | [native.fc](../examples/native.fc) |
 
-## Advanced instructions (86/139)
+## Advanced instructions (137 explicit)
 
 | Mnemonic | Source form | Operands | Example |
 |---|---|---|---|
@@ -60,11 +60,11 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `MOVN` | `MOVN` | sD | [words.fc](../examples/words.fc) |
 | `IMOV` | `IMOV` | ddDd | [moves.fc](../examples/moves.fc) |
 | `IMOVN` | `IMOVN` | ddDd | [moves.fc](../examples/moves.fc) |
-| `MOVC` | Missing | | |
+| `MOVC` | `MOVC` | xD | [records.fc](../examples/records.fc) |
 | `BMOV` | `BMOV` | dkD | [blocks.fc](../examples/blocks.fc) |
 | `IBMV` | `IBMV` | mdmd | [moves.fc](../examples/moves.fc) |
 | `IBMVN` | `IBMVN` | mdmd | [moves.fc](../examples/moves.fc) |
-| `NSET` | Missing | | |
+| `NSET` | `NSET` | ssssD | [refresh.fc](../examples/refresh.fc) |
 | `NRS` | `NRS` | ksD | [blocks.fc](../examples/blocks.fc) |
 | `XCHG` | `XCHG` | DD | [words.fc](../examples/words.fc) |
 | `TCCST` | `TCCST` | st | [moves.fc](../examples/moves.fc) |
@@ -81,7 +81,7 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `LC>` | `D0 > D1` |  | [compare.fc](../examples/compare.fc) |
 | `LC<=` | `D0 <= D1` |  | [compare.fc](../examples/compare.fc) |
 | `LC>=` | `D0 >= D1` |  | [math.fc](../examples/math.fc) |
-| `ADD` | `ADD` | ssD | [math.fc](../examples/math.fc) |
+| `ADD` | `ADD` | ssD | [macros.fc](../examples/macros.fc) |
 | `SUB` | `SUB` | ssD | [words.fc](../examples/words.fc) |
 | `MUL` | `MUL` | ssD | [math.fc](../examples/math.fc) |
 | `DIV` | `DIV` | ssD | [math.fc](../examples/math.fc) |
@@ -113,47 +113,47 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `DTDV` | `DTDV` | sD | [blocks.fc](../examples/blocks.fc) |
 | `DTCB` | `DTCB` | dD | [blocks.fc](../examples/blocks.fc) |
 | `SWAP` | `SWAP` | sD | [blocks.fc](../examples/blocks.fc) |
-| `WKTIM` | Missing | | |
-| `WKTBL` | Missing | | |
-| `WEEK` | Missing | | |
-| `YEAR` | Missing | | |
-| `MSG` | Missing | | |
-| `DISP` | Missing | | |
-| `DGRD` | Missing | | |
-| `LABEL` | No explicit labels | | |
-| `LJMP` | Missing | | |
+| `WKTIM` | `WKTIM` | dddb | [calendar.fc](../examples/calendar.fc) |
+| `WKTBL` | `WKTBL` | ddddd | [calendar.fc](../examples/calendar.fc) |
+| `WEEK` | `WEEK` | Dmb | [calendar.fc](../examples/calendar.fc) |
+| `YEAR` | `YEAR` | Dmb | [calendar.fc](../examples/calendar.fc) |
+| `MSG` | `MSG` | x | [display.fc](../examples/display.fc) |
+| `DISP` | `DISP` | db | [refresh.fc](../examples/refresh.fc) |
+| `DGRD` | `DGRD` | iqD | [refresh.fc](../examples/refresh.fc) |
+| `LABEL` | `LABEL` | k | [labels.fc](../examples/labels.fc) |
+| `LJMP` | `LJMP` | k | [labels.fc](../examples/labels.fc) |
 | `LCAL` | `void` |  | [functions.fc](../examples/functions.fc) |
 | `LRET` | WindLDR supplies subroutine returns | | |
-| `DJNZ` | Missing | | |
+| `DJNZ` | `DJNZ` | Dk | [labels.fc](../examples/labels.fc) |
 | `DI` | `DI` | k | [interrupts.fc](../examples/interrupts.fc) |
 | `EI` | `EI` | k | [interrupts.fc](../examples/interrupts.fc) |
-| `IOREF` | Missing | | |
-| `HSCRF` | Missing | | |
-| `FRQRF` | Missing | | |
-| `XYFS` | Missing | | |
-| `CVXTY` | Missing | | |
-| `CVYTX` | Missing | | |
+| `IOREF` | `IOREF` | p | [refresh.fc](../examples/refresh.fc) |
+| `HSCRF` | `HSCRF` | k | [refresh.fc](../examples/refresh.fc) |
+| `FRQRF` | `FRQRF` | k | [refresh.fc](../examples/refresh.fc) |
+| `XYFS` | `XYFS` | kkkkk | [analog.fc](../examples/analog.fc) |
+| `CVXTY` | `CVXTY` | ksD | [analog.fc](../examples/analog.fc) |
+| `CVYTX` | `CVYTX` | ksD | [analog.fc](../examples/analog.fc) |
 | `AVRG` | `AVRG` | dikDb | [buffers.fc](../examples/buffers.fc) |
-| `PULS1` | Missing | | |
-| `PULS2` | Missing | | |
-| `PULS3` | Missing | | |
-| `PULS4` | Missing | | |
-| `PWM1` | Missing | | |
-| `PWM2` | Missing | | |
-| `PWM3` | Missing | | |
-| `PWM4` | Missing | | |
-| `RAMP1` | Missing | | |
-| `RAMP2` | Missing | | |
-| `RAMPL` | Missing | | |
-| `ZRN1` | Missing | | |
-| `ZRN2` | Missing | | |
-| `ARAMP1` | Missing | | |
-| `ARAMP2` | Missing | | |
-| `ABS` | Missing | | |
-| `JOG` | Missing | | |
-| `PID` | Missing | | |
-| `PIDA` | Missing | | |
-| `PIDD` | Missing | | |
+| `PULS1` | `PULS1` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PULS2` | `PULS2` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PULS3` | `PULS3` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PULS4` | `PULS4` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PWM1` | `PWM1` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PWM2` | `PWM2` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PWM3` | `PWM3` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `PWM4` | `PWM4` | Drm | [pulse.fc](../examples/pulse.fc) |
+| `RAMP1` | `RAMP1` | Drm | [motion.fc](../examples/motion.fc) |
+| `RAMP2` | `RAMP2` | Drm | [motion.fc](../examples/motion.fc) |
+| `RAMPL` | Unavailable on FC6A-C24P1CE | | |
+| `ZRN1` | `ZRN1` | Drrm | [motion.fc](../examples/motion.fc) |
+| `ZRN2` | `ZRN2` | Drrm | [motion.fc](../examples/motion.fc) |
+| `ARAMP1` | `ARAMP1` | DrrDm | [motion.fc](../examples/motion.fc) |
+| `ARAMP2` | `ARAMP2` | DrrDm | [motion.fc](../examples/motion.fc) |
+| `ABS` | `ABS` | s | [motion.fc](../examples/motion.fc) |
+| `JOG` | `JOG` | Drrm | [motion.fc](../examples/motion.fc) |
+| `PID` | `PID` | DmddD | [process.fc](../examples/process.fc) |
+| `PIDA` | `PIDA` | Drm | [process.fc](../examples/process.fc) |
+| `PIDD` | `PIDD` | Drmd | [process.fc](../examples/process.fc) |
 | `DTML` | `DTML` | ssbD | [time.fc](../examples/time.fc) |
 | `DTIM` | `DTIM` | ssbD | [time.fc](../examples/time.fc) |
 | `DTMH` | `DTMH` | ssbD | [time.fc](../examples/time.fc) |
@@ -180,18 +180,31 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `HTOS` | `HTOS` | dD | [time.fc](../examples/time.fc) |
 | `STOH` | `STOH` | dD | [time.fc](../examples/time.fc) |
 | `HOUR` | `HOUR` | kDbD | [time.fc](../examples/time.fc) |
-| `DLOG` | Missing | | |
-| `TRACE` | Missing | | |
-| `SCRPT` | Excluded by design | | |
-| `SCALE` | Missing | | |
-| `FLWA` | Missing | | |
-| `FLWP` | Missing | | |
-| `UMACRO` | Missing | | |
-| `TXD` | Missing | | |
-| `ETXD` | Missing | | |
-| `RXD` | Missing | | |
-| `ERXD` | Missing | | |
-| `PING` | Missing | | |
-| `EMAIL` | Missing | | |
-| `COMRF` | Missing | | |
+| `DLOG` | `DLOG` | xdmD | [records.fc](../examples/records.fc) |
+| `TRACE` | `TRACE` | xdmD | [records.fc](../examples/records.fc) |
+| `SCRPT` | `SCRPT` | sD | [external.fc](../examples/external.fc) |
+| `SCALE` | `SCALE` | dDrDm | [analog.fc](../examples/analog.fc) |
+| `FLWA` | `FLWA` | drrDD | [analog.fc](../examples/analog.fc) |
+| `FLWP` | `FLWP` | drrDD | [analog.fc](../examples/analog.fc) |
+| `UMACRO` | `macro` |  | [macros.fc](../examples/macros.fc) |
+| `TXD` | `TXD` | dmD | [transfer.fc](../examples/transfer.fc) |
+| `ETXD` | `ETXD` | dmD | [transfer.fc](../examples/transfer.fc) |
+| `RXD` | `RXD` | DmD | [transfer.fc](../examples/transfer.fc) |
+| `ERXD` | `ERXD` | DmD | [transfer.fc](../examples/transfer.fc) |
+| `PING` | `PING` | dmD | [external.fc](../examples/external.fc) |
+| `EMAIL` | `EMAIL` | dmD | [external.fc](../examples/external.fc) |
+| `COMRF` | `COMRF` |  | [display.fc](../examples/display.fc) |
+
+## Additional editor macro instructions (8 explicit)
+
+| Mnemonic | Source form | Operands | Example |
+|---|---|---|---|
+| `CWRD` | `CWRD` | mDkmD | [protocol.fc](../examples/protocol.fc) |
+| `CWWT` | `CWWT` | mdkmD | [protocol.fc](../examples/protocol.fc) |
+| `MACRO` | `MACRO` | xD | [parameters.fc](../examples/parameters.fc) |
+| `PIDST` | `PIDST` | DmD | [parameters.fc](../examples/parameters.fc) |
+| `PULSST` | `PULSST` | D | [parameters.fc](../examples/parameters.fc) |
+| `PWMST` | `PWMST` | D | [parameters.fc](../examples/parameters.fc) |
+| `RAMPST` | `RAMPST` | D | [parameters.fc](../examples/parameters.fc) |
+| `ZRNST` | `ZRNST` | D | [parameters.fc](../examples/parameters.fc) |
 

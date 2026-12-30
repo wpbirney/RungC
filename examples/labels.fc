@@ -1,0 +1,9 @@
+scan {
+    when (I0) LJMP(101);
+    D0 = 3;
+    LABEL(100);
+    D1++;
+    DJNZ(D0, 100);
+    LABEL(101);
+    M0 = I0;
+}

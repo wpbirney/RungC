@@ -2,7 +2,15 @@
 
 Compile C-style source on Linux to an editable **WindLDR 9.5 ladder project** for the **IDEC FC6A-C24P1CE**. A build uses Python 3.10+ and the files in this directory. It runs offline without Wine, IDEC software, credentials or a PLC. WindLDR on Windows performs the final conversion.
 
-**Coverage is partial.** The examples exercise 127 of 181 catalog mnemonics, comprising 41 of 42 basic and 86 of 139 advanced entries. The [coverage table](docs/coverage.md) links each supported instruction to source and flags the gaps. Each entry counts once if at least one form works. Many operand types, modes, repeat counts and indirect addressing combinations remain outside the language. The catalog includes `SCRPT` for accounting. The compiler never generates it.
+**C24 ladder coverage is 186/186 explicit entries** in the [coverage table](docs/coverage.md). Each has at least one source form that converted in WindLDR. This measures mnemonic coverage. Data types, addressing modes, repeat counts, peripheral settings and combinations of operands have narrower support.
+
+| Catalog | Explicitly exercised | How the other entries are handled |
+|---|---:|---|
+| 42 basic instructions | 41 | WindLDR appends `END` |
+| 139 advanced instructions | 137 | WindLDR supplies `LRET`. `RAMPL` requires a different CPU. |
+| 8 additional WindLDR 9.5 editor macros | 8 | All exercised |
+
+The original 181 entries come from IDEC B-2342(2), chapter 3 and appendix A. The additional eight come from the C24 instruction picker. A C-style program compiles directly to ladder. Only an explicit `SCRPT` call can invoke an existing WindLDR script.
 
 ## Try it
 
@@ -34,7 +42,7 @@ The following screenshot shows the series and parallel paths at the end of [nati
 
 ![Two ladder rungs with series and parallel timer contacts](docs/native.png)
 
-`build` also accepts `compile` as its command name. Use `-o DIRECTORY` to change the output directory. Each successful build replaces the same-named output. A failed build may leave an older project on disk. Keep the source file and save manual project edits separately. Builds start with the same C24 project settings every time.
+`build` also accepts `compile` as its command name. Use `-o DIRECTORY` to change the output directory. Each successful build replaces the same-named output. A failed build may leave an older project on disk. Keep the source file and save manual project edits separately. Builds use a fixed C24 configuration with specific port settings selected for communication blocks, as described below.
 
 ## Language
 
@@ -48,11 +56,50 @@ The following screenshot shows the series and parallel paths at the end of [nati
 * [counters.fc](examples/counters.fc) shows the six counter types. Supply the address, preset, and input conditions in the manual's pin order. Double-word counters own two counter numbers. [shift.fc](examples/shift.fc) shows SFR and SFRN.
 * [compare.fc](examples/compare.fc), [blocks.fc](examples/blocks.fc), [time.fc](examples/time.fc), [float.fc](examples/float.fc) and [buffers.fc](examples/buffers.fc) show direct instructions and argument order. Float instructions operate on paired D registers. CVDT supports word-to-float, TADD and TSUB use time mode 0, and FIFO calls use format 0. DI and EI accept only the limited group selections in the compiler.
 
+### Functions, macros and labels
+
+```c
+macro advance(word value) {
+    value++;
+}
+
+scan {
+    when (rising(I0)) advance(D20);
+    when (rising(I1)) advance(D30);
+}
+```
+
+A `macro` definition before the functions declares an editable WindLDR user-defined macro with a single writable D argument. Its parameter becomes A1. Each call becomes a `UMACRO` block. WindLDR expands these calls during conversion. Macro bodies support word expressions and cannot contain other macro calls, branches to labels or master-control regions. [macros.fc](examples/macros.fc) shows two definitions. Uppercase `MACRO` is a separate editor instruction for packing character data into registers.
+
+[labels.fc](examples/labels.fc) uses explicit `LABEL`, `LJMP` and `DJNZ`. Labels are global numbers from 0 to 255. The scan reserves 0 and functions reserve successive numbers starting at 1. Jumps must target a label in the same section. Keep `LABEL` at top level and bound any backward branch to avoid excessive scan times. WindLDR supplies the function boundaries and the final program end (B-2342(2), chapters 4 and 13).
+
+### Advanced blocks
+
+| Examples | Forms and configuration |
+|---|---|
+| [refresh](examples/refresh.fc), [display](examples/display.fc) | `COMRF()` connects directly to the rail. `DISP` and `DGRD` use four BCD digits. `NSET` writes four words. `MSG` draws one line of up to 24 ASCII characters at priority zero. |
+| [records](examples/records.fc) | `MOVC` accepts 1–1023 printable ASCII bytes, with a terminator added. Quoted strings have no escape syntax. `DLOG` and `TRACE` take an alphanumeric folder name, one decimal word, completion relay and status base. Configure storage in WindLDR. |
+| [analog](examples/analog.fc) | `XYFS` uses two constant points. `SCALE`, `FLWA` and `FLWP` use the default settings of the example blocks. Review control registers and allow space for the logged data. |
+| [calendar](examples/calendar.fc) | `WKTIM` and `WKTBL` use register operands. `WEEK` and `YEAR` use one register-controlled parameter tab with sample initial values. Set the schedule and clock for your installation. |
+| [pulse](examples/pulse.fc), [motion](examples/motion.fc) | The numbered suffix selects the channel. `ABS` and `JOG` select channel 1. These disabled rungs exercise alternative output modes that can share physical terminals. Inspect initialization inputs even when execution is disabled. |
+| [process](examples/process.fc), [parameters](examples/parameters.fc) | `PID` uses the 0–4095 range. `PIDA` and `PIDD` use register I/O with example settings. PIDD instances are numbered in project order. Review tuning, limits and control direction. The setup macros use fixed initialization data. |
+| [external](examples/external.fc) | `SCRPT(D0, D10)` selects a script ID from D0 and reserves D10–D11 for results. Register the script in WindLDR Script Manager. Literal IDs 1–255 require a registered script before conversion. The compiler emits no script body. Configure e-mail and network resources separately. |
+
+The [C24P1CE hardware specifications](https://ca.idec.com/idec-ca/en/USD/medias/B-1722-0-FC6A-Users-MAN-E-23.pdf?context=bWFzdGVyfHJvb3R8MjcyOTM0NjZ8YXBwbGljYXRpb24vcGRmfGhlZC9oNTIvOTY3NDA2NDU5MjkyNi9CLTE3MjItMC1GQzZBLVVzZXJzLU1BTi1FLTIzLnBkZnxkYWJlZWEzNjEzNjliYjQ0M2RlOGU5NzhiNzk2NGFlYjU2ZDdkNTgxOWVmOTlmOTFjNTA5ZWRiYjgzY2Y2YzVl#page=52) list four pulse outputs with different frequency limits. Ordinary `RAMP1` and `RAMP2` are available. The two-axis interpolation instruction [RAMPL](https://www.jfknudtzen.no/content/uploads/2026/05/FC6A-Ladder-Programming-Manual.pdf#page=353) requires a Plus or CAN J1939 transistor-output CPU.
+
+### Communication settings
+
+Compilation and verification are offline. No device is contacted. These instructions change the **generated project's settings**, which would take effect if you download it. The CLI reports profile changes during build. Check each setting in WindLDR before use.
+
+* `TXD`, `RXD`, `CWRD` and `CWWT` select User Protocol on serial port 1 with 115200 baud, 7E1. The [protocol](examples/protocol.fc) macros take a trigger relay, local register, remote register number, completion relay base and status register base. They use a rising edge and a repeat count of one. Keep their completion and status areas separate.
+* `ETXD` and `ERXD` select User Communication Server for connection 1 on TCP port 2102, with access restricted to the placeholder IP `192.0.2.1`. Review the network configuration and access restrictions for the installation. [transfer.fc](examples/transfer.fc) uses both profiles. Its transfers use one register with no conversion.
+* Other projects keep the baseline settings. The three alternative main ladder files under `tools/` were saved by the editor for serial, TCP and combined operation.
+
 ## Limits and verification
 
 The current project targets onboard C24 I/O. I and Q addresses end in 0 through 7. The compiler reserves **M7900–M7997** and **D7900–D7999** for intermediate values. Internal relay numbers also end in 0 through 7. Keep indirect accesses, HMI writes, array ranges and work areas clear of those devices. Review device ownership, retention, peripheral settings, pulse behavior and scan time for the actual installation. The compiler cannot prove every dynamic address, timing condition, register overlap or instruction combination valid.
 
-The 19 example projects were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. Conversion allocates internal state IDs for one-shots. This check accounts for those IDs. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. No PLC communication is implemented. Review and simulate before any hardware use.
+All [33 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
 python3 -m unittest discover -s tests
@@ -73,7 +120,7 @@ This workspace already has WindLDR installed. On a fresh verification machine, `
 
 ## Implementation
 
-The parser in `idec_cc/compiler.py` produces typed statements. `lower.py` builds ordered ladder networks. `native.py` writes WindLDR 9.5 subroutine elements, coordinates, wires and operands. The fixed `tools/scan.pjw` contains the module settings and call to subroutine 0. New circuits are assembled directly from the source. There is no layout cache. The project contains no SIP script, compiled COD, or stale mnemonic cache. `project.py` reads the project member table without extracting files to the filesystem.
+The parser in `idec_cc/compiler.py` produces typed statements. `lower.py` builds ordered ladder networks. `native.py` writes WindLDR 9.5 subroutine elements, coordinates, wires and operands. The baseline `tools/scan.pjw` contains the module settings and call to subroutine 0. `settings.py` stores the fixed Settings tab data for four advanced blocks. New circuits are assembled directly from the source. There is no layout cache. New user circuits contain no mnemonic cache. Builds contain no SIP script or compiled COD. `project.py` reads the project member table without extracting files to the filesystem.
 
 The project format is based on observed editor saves and is version-specific. To extend coverage, create a small ladder example in a WindLDR subroutine, save before conversion, inspect the subroutine fields, add operand checks and drawing elements, then verify the result against WindLDR's converted project. Add a source fixture and regenerate the coverage table. Some advanced functions also need project configuration beyond their rung elements.
 

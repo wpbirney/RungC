@@ -19,7 +19,14 @@ RAD DEG SIN COS TAN ASIN ACOS ATAN LOGE LOG10 EXP POW FIFOF FIEX FOEX NDSRC
 TADD TSUB HTOS STOH HOUR DLOG TRACE SCRPT SCALE FLWA FLWP UMACRO TXD ETXD RXD ERXD
 PING EMAIL COMRF
 """.split()
-ALL = frozenset(BASIC + ADVANCED)
+# Additional choices under Macro in WindLDR 9.5 for this CPU.
+EDITOR = "CWRD CWWT MACRO PIDST PULSST PWMST RAMPST ZRNST".split()
+MANUAL = frozenset(BASIC + ADVANCED)
+ALL = MANUAL.union(EDITOR)
+AUTOMATIC = frozenset({"END", "LRET"})
+UNAVAILABLE = frozenset({"RAMPL"})
+TARGET = ALL - UNAVAILABLE
+
 TIMERS = frozenset("TIM TIMO TMH TMHO TML TMLO TMS TMSO".split())
 
 # Each of these has a lowering in the project backend. Operand forms are
@@ -50,6 +57,7 @@ IMPLEMENTED = (
     | set(EDGES.values())
     | {
         "LCAL",
+        "UMACRO",
         "BPS",
         "BRD",
         "BPP",

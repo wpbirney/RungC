@@ -1,0 +1,9 @@
+// Two-point calibration and register-based process blocks.
+scan {
+    XYFS(1, 0, 0, 100, 200);
+    CVXTY(1, D0, D1);
+    CVYTX(1, D1, D2);
+    when (0) SCALE(D10, D20, M1, D30, M10);
+    when (0) FLWA(D40, M2, M3, D50, D100);
+    when (0) FLWP(D60, M4, M5, D80, D400);
+}

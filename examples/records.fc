@@ -1,0 +1,4 @@
+// Offline tests, no SD card or connection is used during compilation.
+when (0) MOVC("Test 123", D0);
+when (0) DLOG("log", D10, M1, D40);
+when (0) TRACE("trace", D11, M2, D50);

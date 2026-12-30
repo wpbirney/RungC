@@ -75,7 +75,7 @@ def check_conversion(files, program):
     import re
     from itertools import count
 
-    from .native import SUB
+    from .native import SUB, section_path
     from .native import rung as draw_rung
 
     code(files)
@@ -84,10 +84,37 @@ def check_conversion(files, program):
     # Match the mnemonic record prefix, excluding raw device strings in cells.
     pattern = rb"[\x02-\x10]\0\0\0([A-Z0-9<>=()]+)\x01\0\0\x001\x0a\0\0\0EmptyField"
     edge_ids = count()
+    state_ids = {op: count() for op in ("DISP", "DGRD", "PID")}
+    macros = {name.split()[1]: body for name, body in program.items() if name.startswith("macro ")}
+
+    def expanded(networks):
+        # Editor macros add executable instructions to the mnemonic cache.
+        for network in networks:
+            op, *args = network.output
+            lines = [line.split()[0] for line in network.listing()]
+            if op in ("CWRD", "CWWT"):
+                yield from "CMACRO LOD SOTU TXD RXD".split()
+                continue
+            if op == "UMACRO":
+                yield from lines[:-1]
+                yield "UMSTART"
+                yield from expanded(macros[args[0]])
+                yield "UMEND"
+                continue
+            yield from lines
+            moves = {"PULSST": 3, "PWMST": 3, "RAMPST": 8, "ZRNST": 4, "PIDST": 10}
+            count = (len(args[0]) + 1) // 2 if op == "MACRO" else moves.get(op, 0)
+            yield from ["MOV(W)"] * count
+            if op == "PIDST":
+                yield from "MOV(I) MOV(I) MOV(W) MOV(I) SET RST RST RST".split()
+
     for title, networks in program.items():
-        section = files.get(f"Subroutines/{title}.sub", b"")
+        section = files.get(section_path(title), b"")
         actual = [v.decode() for v in re.findall(pattern, section)]
-        expected = [line.split()[0] for rung in networks for line in rung.listing()]
+        expected = list(expanded(networks))
+        # The mnemonic cache stores the motion family. The element check below
+        # verifies the selected axis, also for repeated calls of the same family.
+        expected = [re.sub(r"^(PULS|PWM|RAMP|ZRN|ARAMP)[1-4]$", r"\1", name) for name in expected]
         if actual != expected:
             raise CompileError(
                 f"WindLDR mnemonic mismatch in {title}\nexpected {expected}\nfound {actual}"
@@ -97,7 +124,7 @@ def check_conversion(files, program):
         # Check every drawing record, including wire geometry and operands.
         offset = 0
         for index, network in enumerate(networks, 1):
-            expected_rung, _ = draw_rung(network, index, 1, 0, edge_ids)
+            expected_rung, _ = draw_rung(network, index, 1, 0, edge_ids, state_ids)
             cells = expected_rung[23:]
             start = section.find(cells, offset)
             if start < 0:

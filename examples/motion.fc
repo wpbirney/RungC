@@ -1,0 +1,9 @@
+// Offline conversion fixture only. Mutually exclusive motion instructions.
+when (0) ABS(0);
+when (0) RAMP1(D100, M0, M10);
+when (0) RAMP2(D120, M0, M20);
+when (0) ZRN1(D140, M0, M1, M30);
+when (0) ZRN2(D160, M0, M1, M40);
+when (0) JOG(D180, M0, M1, M50);
+when (0) ARAMP1(D200, M0, M1, D220, M60);
+when (0) ARAMP2(D240, M0, M1, D260, M70);

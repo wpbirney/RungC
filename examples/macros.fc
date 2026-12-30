@@ -1,0 +1,12 @@
+// A word parameter is passed by reference to an editable ladder macro.
+macro advance(word value) {
+    value++;
+}
+macro add_offset(word value) {
+    value += 5;
+}
+scan {
+    when (I0) advance(D20);
+    when (I1) advance(D30);
+    when (I2) add_offset(D40);
+}

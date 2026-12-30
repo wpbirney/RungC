@@ -129,7 +129,37 @@ class CompilerTests(unittest.TestCase):
             "DIV(1, 2, D55999);",
             "FIEX(D10);",
             "BMOV(D10, 10, D7891);",
-            "SCRPT(1, D0);",
+            "SCRPT(0, D0);",
+            "SCRPT(256, D0);",
+            "SCRPT(D1,D7899);",
+            "SCRPT(M1,D10);",
+            "COMRF(I0);",
+            "when (I0) COMRF();",
+            "when (I0) LABEL(2);",
+            "LABEL(0);",
+            "LJMP(9);",
+            "LABEL(10); LABEL(10);",
+            "DJNZ(D0,256);",
+            "PULS1(D7893,M1,M10);",
+            "ZRN1(D1,I0,M0,M11);",
+            "PIDA(D1,M1,M7890);",
+            "PIDD(D100,M0,M10,D130);",
+            "PIDD(D100,M0,M10,D99);",
+            "ARAMP1(D10,M0,M1,D7890,M10);",
+            "RAMPL(D10,M0,M10);",
+            "XYFS(30, 1, 2, 3, 4);",
+            "XYFS(1, 2, 3, 2, 4);",
+            "DISP(D10,Q4);",
+            "DGRD(I13,Q0,D1);",
+            "NSET(1,2,3,4,D7897);",
+            'MOVC("AA", D7899);',
+            'MOVC("é", D10);',
+            'MSG("1234567890123456789012345");',
+            'DLOG("../logs", D0, M0, D10);',
+            'TRACE("log", D0, I0, D10);',
+            "CWWT(M0, D10, 1, M1, D7899);",
+            'MACRO("ABC", D55999);',
+            "when (M1) CWRD(M0,D1,2,M3,D10);",
             "FOO(D1);",
             "SIN(D7899,D0);",
             "DIV(1,0,D0);",
@@ -137,6 +167,57 @@ class CompilerTests(unittest.TestCase):
         ):
             with self.subTest(text=text), self.assertRaisesRegex(CompileError, "line 2"):
                 scan(text)
+
+    def test_explicit_script_only(self):
+        self.assertEqual(scan("SCRPT(1, D0);")[0].output, ("SCRPT", "1", "D0"))
+        self.assertEqual(scan("SCRPT(D1, D2);")[0].output, ("SCRPT", "D1", "D2"))
+        for path in Path("examples").glob("*.fc"):
+            program = lower(path.read_text())
+            self.assertEqual(
+                sum(r.output[0] == "SCRPT" for body in program.values() for r in body),
+                path.read_text().count("SCRPT("),
+            )
+
+    def test_target_diagnostics(self):
+        with self.assertRaisesRegex(CompileError, "unavailable on the FC6A-C24P1CE"):
+            scan("RAMPL(D0,M0,M10);")
+        for op in catalog.AUTOMATIC:
+            with self.assertRaisesRegex(CompileError, "automatically"):
+                scan(op + "();")
+
+    def test_label_scope(self):
+        for source in (
+            "void f(){LABEL(1);}scan{f();}",
+            "void f(){LABEL(2);}scan{LJMP(2);}",
+            "void f(){LABEL(2);}scan{LABEL(2);}",
+        ):
+            with self.assertRaises(CompileError):
+                lower(source)
+        self.assertFalse(scan("LABEL(42);")[0].tests)
+        self.assertFalse(scan("COMRF();")[0].tests)
+
+    def test_macro_scope(self):
+        for source in (
+            "macro f(word x){LABEL(5);}scan{f(D0);}",
+            "macro f(word x){x++;}scan{f(Q0);}",
+            "macro f(word x){x++;}scan{x++;}",
+            "macro f(word x){x++;}macro g(word y){f(D0);}scan{g(D2);}",
+        ):
+            with self.assertRaises(CompileError):
+                lower(source)
+        src = lower(Path("examples/macros.fc").read_text())
+        self.assertEqual(src["0 Subroutine"][2].output, ("UMACRO", "1", "D40"))
+        self.assertEqual(src["macro 0 advance"][0].output, ("INC", "A1"))
+        files = members(BytesIO(project(src)))
+        self.assertIn(b"A0001", files["UserDefinedMacros/0.umacro"])
+        self.assertIn(b"1 add_offset", files["UserDefinedMacros/1.umacro"])
+
+    def test_strings_are_literal(self):
+        net = scan('MOVC("D1",D10); MSG("a // b");')
+        sub = members(BytesIO(project_scan(net)))[SUB]
+        self.assertIn(struct.pack("<I", 2) + b"D1", sub)
+        self.assertIn(b"a // b", sub)
+        self.assertIn('MOVC "D1" D10', preview(net))
 
     def test_functions(self):
         parts = lower(Path("examples/functions.fc").read_text())
@@ -173,6 +254,27 @@ class ProjectTests(unittest.TestCase):
         self.assertIn(struct.pack("<I4H", 1001, 0, 1, 1, 1), data)
         self.assertEqual(data[-8:], struct.pack("<II", 1018, 153))
 
+    def test_controller_instances(self):
+        statement = "PIDD(D10,M0,M10,D200);"
+        program = scan(statement + "PIDD(D300,M0,M60,D500);")
+        self.assertEqual([r.instance for r in program], [0, 1])
+        data = members(BytesIO(project_scan(program)))[SUB]
+        self.assertEqual(data[data.index(b"D0500") + 5 + 4 + 6], 1)
+        with self.assertRaisesRegex(CompileError, "32 PIDD"):
+            scan(statement * 33)
+
+    def test_profiles(self):
+        baseline = members(TEMPLATE)["build.ldr"]
+        for statement, profile in (
+            ("TXD(D0,M0,D10);", "port"),
+            ("ERXD(D0,M0,D10);", "tcp"),
+            ("TXD(D0,M0,D10);ERXD(D1,M1,D20);", "both"),
+        ):
+            ladder = members(BytesIO(project_scan(scan(statement))))["build.ldr"]
+            self.assertEqual(ladder, (TEMPLATE.parent / (profile + ".ldr")).read_bytes())
+            self.assertNotEqual(ladder, baseline)
+        self.assertEqual(members(BytesIO(project_scan(scan("D0++;"))))["build.ldr"], baseline)
+
     def test_all_examples_and_coverage(self):
         base = members(TEMPLATE)
         self.assertIn(b"FC6A-C24XXXE", base["build.ldr"][:128])
@@ -185,12 +287,15 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(compiled, project(networks))
                 self.assertTrue(base.keys() <= parts.keys())
                 self.assertFalse(any(k.endswith((".sip", ".cod", ".cmt")) for k in parts))
-                self.assertNotIn(b"SCRPT", parts[SUB])
                 self.assertNotEqual(parts[SUB], base[SUB])
                 for rung in (r for section in networks.values() for r in section):
                     supported.update(line.split()[0].split("(")[0] for line in rung.listing())
         self.assertEqual(supported, catalog.IMPLEMENTED)
-        self.assertTrue(supported <= catalog.ALL)
+        self.assertEqual(supported, catalog.TARGET - catalog.AUTOMATIC)
+        self.assertEqual(catalog.UNAVAILABLE, {"RAMPL"})
+        self.assertEqual(catalog.AUTOMATIC, {"END", "LRET"})
+        self.assertEqual(len(catalog.MANUAL), 181)
+        self.assertEqual(len(supported), 186)
 
     def test_bad_archives(self):
         for payload in (b"", b"0,a,,3\nxy", b"1,x,,1\nx\n", b"0,a,,0\n\n1,a,,1\nx\n"):

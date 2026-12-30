@@ -1,0 +1,7 @@
+// WindLDR parameter setup macros. Disabled conversion fixtures.
+when (0) PULSST(D10);
+when (0) PWMST(D20);
+when (0) RAMPST(D30);
+when (0) ZRNST(D50);
+when (0) PIDST(D100, M0, D180);
+when (0) MACRO("hello", D200);

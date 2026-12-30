@@ -1,0 +1,3 @@
+// Single line, priority zero. Requires an HMI for actual display.
+when (0) MSG("Ready");
+scan { COMRF(); }

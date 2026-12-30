@@ -7,6 +7,7 @@ from struct import pack
 from .devices import CompileError
 from .forms import CONTACT_ID, FORMS
 from .project import members
+from .settings import DEFAULTS
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "tools/scan.pjw"
 SUB = "Subroutines/0 Subroutine.sub"
@@ -41,6 +42,7 @@ COIL = {
     "JMP": 1009,
     "JEND": 1010,
     "NOP": 1051,
+    "COMRF": 1315,
     "OUT": 1003,
     "OUTN": 1004,
     "SET": 1007,
@@ -86,6 +88,10 @@ def field(value):
         value = "CC" + value[2:].zfill(3)
     elif value and value[0].isalpha() and value[1:].isdigit():
         value = value[0] + value[1:].zfill(3 if value[0] in "CR" else 4)
+    return text_field(value)
+
+
+def text_field(value):
     data = value.encode("ascii")
     return pack("<I", len(data)) + data
 
@@ -103,7 +109,141 @@ def block(kind, x, end, fields, data_type=1):
     )
 
 
-def rung(r, index, line, pixel, edge_ids=None):
+# Initialization settings from WindLDR's standard-mode Settings tab.
+INITIAL = {
+    1291: "0 100 0 100000000 -1 -1",
+    1292: "0 100 0 100000000 -1 -1",
+    1293: "0 100 100 100 0 0 100000000 -1 -1",
+    1294: "0 100 0 100 -1",
+    1295: "0 0 32767 -32768 1 1 1 100 99 1 1 4095 0 100 0 100 10000 500 4095 100 1 0 0 0 0 0 1 0 0",
+    1368: "0 100 0 100.0 0.0 0.0",
+    1268: "0 0 100 100000000 -1 -1",
+    1269: "100 500 0 100000000 -1 -1 0",
+    1270: "0 100 100 100 0 0 100000000 -1 -1 0 0",
+    1287: "0 100 100 -1 100 100 100 0 0 0 0",
+}
+
+
+def strings(values):
+    return pack("<I", len(values)) + b"".join(map(field, values))
+
+
+def advanced(op, args, start, state_ids, instance):
+    """Draw an editor block. Some blocks store settings beyond the visible cells."""
+    form = FORMS[op]
+    shape = element(form.element, start, 9)
+    header = shape + pack("<I", 1)
+    if op == "MSG":
+        text = args[0]
+        # One literal LCD segment on the first line, at priority zero.
+        return (
+            header
+            + strings(["", "0"])
+            + pack("<8IB", 1, 0, 8, len(text), 0, 0, len(text) - 1, 0, 0)
+            + text_field(text)
+        )
+    if op == "MOVC":
+        text, dest = args
+        return (
+            header
+            + pack("<I", 4)
+            + field("0")
+            + text_field(text)
+            + field(dest)
+            + field(str(len(text) + 1))
+        )
+    if op in ("DLOG", "TRACE"):
+        folder, source, complete, status = args
+        # A single unsigned decimal register with repeat 1.
+        return (
+            header
+            + pack("<I", 7)
+            + field("")
+            + text_field(folder)
+            + b"".join(map(field, [complete, status, "1", source, "DECW", "1"]))
+            + pack("<HI", 4096, 0)
+        )
+
+    fields = [form.option, *args]
+    if op in ("LABEL", "HSCRF", "FRQRF"):
+        fields = args
+    elif op == "ENCO":
+        fields = [args[1], args[0], args[2]]
+    elif op == "TCCST":
+        fields[-1] = "TC" + args[-1][1:]
+    elif op == "DISP":
+        fields.append("L   L")
+    elif op in ("WEEK", "YEAR"):
+        fields.insert(3, "1")
+    elif op == "PIDA":
+        fields.append("D" + str(int(args[0][1:]) + 7))
+    elif op == "PIDD":
+        base, init, relay, pv = args
+        offset = int(base[1:])
+        fields = [
+            str(instance),
+            base,
+            init,
+            relay,
+            f"D{offset + 2}",
+            base,
+            f"D{offset + 16}",
+            pv,
+            "",
+        ]
+    elif op in ("TXD", "RXD", "ETXD", "ERXD"):
+        fields = ["1", "1", *args[1:]]
+    elif op in ("CWRD", "CWWT"):
+        trigger, local, remote, done, status = args
+        fields = ["1", trigger, local, "1", remote, done, status]
+    elif op == "MACRO":
+        text, dest = args
+        last = f"D{int(dest[1:]) + (len(text) - 1) // 2}"
+        fields = ["", str(len(text)), dest, last]
+    if form.repeat:
+        fields.append("")
+
+    if op == "JOG":
+        return (
+            shape
+            + strings(fields)
+            + b"\0"
+            + strings(["0", "100", "100", "100", "100", "0", "0", "", ""])
+        )
+    output = header + strings(fields)
+    if op == "PIDD":
+        # The number on the block is a caption. The controller ID in the
+        # Settings record is checked separately during conversion.
+        settings = bytearray(DEFAULTS[op])
+        settings[6] = instance
+        return output + settings
+    if op in DEFAULTS:
+        return output + DEFAULTS[op]
+    if op.startswith("ARAMP"):
+        return output + pack("<13I", 0, 0, 1, 1, 1, 1, 1, 100, 100, 100000000, 0, 0, 1)
+    if op == "FLWA":
+        return output + strings(["", "0", "0.1", "1"])
+    if op == "FLWP":
+        return output + strings(["0", "0", "5", "0.01", "1"])
+
+    data_type = {"": 0, "W": 1, "I": 2, "D": 3, "F": 5}[form.kind]
+    output += pack("<H", data_type)
+    if form.element in INITIAL:
+        output += pack("<I", 1) + strings(INITIAL[form.element].split())
+    elif op in ("CWRD", "CWWT"):
+        output += pack("<I", int(op == "CWWT"))
+    elif op == "MACRO":
+        output += pack("<I", 1) + strings(['"' + args[0] + '"'])
+    elif op in ("TXD", "RXD", "ETXD", "ERXD"):
+        register = int(args[0][1:])
+        output += pack("<I", 1) + strings([f"<D{register:04} -1 01>"])
+    elif op in ("AVRG", "DGRD", "DISP", "PID"):
+        ids = [] if state_ids is None or op == "AVRG" else [str(next(state_ids[op]))]
+        output += pack("<I", 1) + strings(ids)
+    return output
+
+
+def rung(r, index, line, pixel, edge_ids=None, state_ids=None):
     height = max([len(t) - 1 for t in r.tests if t[0] in ("parallel", "inputs")] or [1])
     if r.output[0] == "fork":
         height = len(r.output) - 1
@@ -151,7 +291,10 @@ def rung(r, index, line, pixel, edge_ids=None):
         else:
             raise CompileError(f"line {r.line}: unsupported contact {op}")
     op, *args = r.output
-    if op == "LCAL":
+    if op == "UMACRO":
+        start = 6
+        output = block(1500, start, 9, ["", str(10000 + int(args[0])), args[1]], 0)
+    elif op == "LCAL":
         start = 7
         output = block(1130, start, 9, ["", *args], 0)
     elif op == "fork":
@@ -176,18 +319,8 @@ def rung(r, index, line, pixel, edge_ids=None):
         start = 8
         output = element(COIL[op], start, 9, args)
     elif op in FORMS:
-        form = FORMS[op]
-        fields = [form.option, *args]
-        if op == "TCCST":
-            fields[-1] = "TC" + args[-1][1:]
-        if op == "ENCO":
-            fields = [args[1], args[0], args[2]]
-        if form.repeat:
-            fields.append("")
-        start = 9 - len(fields)
-        output = block(form.element, start, 9, fields, {"": 0, "W": 1, "F": 5}[form.kind])
-        if op == "AVRG":
-            output += pack("<II", 1, 0)
+        start = 9 - FORMS[op].width
+        output = advanced(op, args, start, state_ids, r.instance)
     elif op in WORD:
         fields = ["ADD" if op == "SUM" else "", *args]
         if op in REPEAT:
@@ -212,8 +345,22 @@ def subroutine(header, title, networks):
     prefix = header[:132]
     if not prefix.endswith(b"\x0c0 Subroutine") or b"FC6A-C24XXXE" not in prefix:
         raise CompileError("unexpected subroutine template")
-    name = title.encode("ascii")
-    data = bytearray(prefix[:-13] + bytes([len(name)]) + name + pack("<I", len(networks)))
+    if title.startswith("macro "):
+        # Macro header v3, one data-register argument (device type 6).
+        name = title.removeprefix("macro ")
+        prefix = (
+            prefix[:39]
+            + pack("<I", 3)
+            + prefix[43:73]
+            + pack("<II", 1, 6)
+            + bytes(25)
+            + prefix[93:119]
+        )
+        data = bytearray(prefix + text_field(name))
+    else:
+        name = title.encode("ascii")
+        data = bytearray(prefix[:-13] + bytes([len(name)]) + name)
+    data.extend(pack("<I", len(networks)))
     line, pixel = 1, 0
     for index, network in enumerate(networks, 1):
         encoded, height = rung(network, index, line, pixel)
@@ -224,13 +371,25 @@ def subroutine(header, title, networks):
     return data
 
 
+def section_path(title):
+    if title.startswith("macro "):
+        return f"UserDefinedMacros/{title.split()[1]}.umacro"
+    return f"Subroutines/{title}.sub"
+
+
 def project(program):
     files = members(TEMPLATE)
+    links = {r.output[0] for section in program.values() for r in section}
+    serial = bool(links & {"TXD", "RXD", "CWRD", "CWWT"})
+    ethernet = bool(links & {"ETXD", "ERXD"})
+    if serial or ethernet:
+        profile = "both" if serial and ethernet else "port" if serial else "tcp"
+        files["build.ldr"] = (TEMPLATE.parent / (profile + ".ldr")).read_bytes()
     header = files[SUB]
     if "0 Subroutine" not in program:
         raise CompileError("missing scan entry point")
     for title, networks in program.items():
-        path = f"Subroutines/{title}"
-        files[path + ".sub"] = subroutine(header, title, networks)
-        files[path + ".bmk"] = b"\0\0"
+        path = section_path(title)
+        files[path] = subroutine(header, title, networks)
+        files[path.rsplit(".", 1)[0] + ".bmk"] = b"\0\0"
     return archive(files)

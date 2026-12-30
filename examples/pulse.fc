@@ -1,0 +1,9 @@
+// Offline conversion fixture only. Leave the pulse outputs disabled.
+when (0) PULS1(D100, M1, M10);
+when (0) PULS2(D110, M2, M20);
+when (0) PULS3(D120, M3, M30);
+when (0) PULS4(D130, M4, M40);
+when (0) PWM1(D140, M1, M50);
+when (0) PWM2(D150, M2, M60);
+when (0) PWM3(D160, M3, M70);
+when (0) PWM4(D170, M4, M80);

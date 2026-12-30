@@ -1,0 +1,5 @@
+// Conversion fixtures only. Editor defaults require application-specific tuning.
+when (0) PID(D0, M0, D50, D60, D70);
+when (0) PIDA(D100, M1, M100);
+when (0) PIDD(D200, M2, M200, D350);
+when (0) PIDD(D400, M3, M300, D550);

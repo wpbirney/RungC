@@ -3,11 +3,12 @@
 import re
 from dataclasses import dataclass
 
-from .catalog import COILS, COUNTERS, EDGES, TIMERS, WORD
+from .catalog import AUTOMATIC, COILS, COUNTERS, EDGES, TIMERS, UNAVAILABLE, WORD
 from .devices import ADDRESS, CompileError, Device, device
 from .forms import ALIASES, CONTACTS, FORMS, span, validate
 
 TOKEN = re.compile(
+    r'"[^"\\\r\n]*"|'
     r"//[^\n]*|/\*.*?\*/|\s+|0[xX][a-fA-F0-9]+|[0-9]+|"
     r"[A-Za-z_]\w*(?:\.\d+)?|\+\+|--|&&|\|\||==|!=|<=|>=|<<|>>|[+*/%&|^-]=|.",
     re.ASCII | re.DOTALL,
@@ -82,6 +83,7 @@ class Parser:
         self.shifts = set()
         self.fifo = None
         self.functions = {}
+        self.macros = {}
         self.depth = 1
         self.tokens = []
         line = 1
@@ -206,7 +208,9 @@ class Parser:
             require(condition, "bit")
             self.take(")")
             return Statement(line, op, expr=condition, body=self.block())
-        if self.token in self.functions or self.token == "NOP":
+        if self.token in AUTOMATIC | UNAVAILABLE:
+            return self.action()
+        if self.token in self.functions or self.token in self.macros or self.token == "NOP":
             return self.action()
         if self.token in COUNTERS:
             return self.counter()
@@ -306,6 +310,13 @@ class Parser:
         line = self.line
         name = self.take()
         self.take("(")
+        if name in self.macros:
+            argument = self.destination()
+            if argument.bank != "D":
+                raise CompileError("macro argument must be a writable D register")
+            self.take(")")
+            self.take(";")
+            return Statement(line, "UMACRO", operands=(self.macros[name][0], argument))
         if name in self.functions:
             number, depth, _ = self.functions[name]
             self.depth = max(self.depth, depth + 1)
@@ -315,17 +326,27 @@ class Parser:
             self.take(";")
             return Statement(line, "LCAL", operands=(number,))
         op = name.upper()
+        if op in UNAVAILABLE:
+            raise CompileError(f"{op} is unavailable on the FC6A-C24P1CE")
+        if op in AUTOMATIC:
+            raise CompileError(f"WindLDR generates {op} automatically")
         args = []
         op = ALIASES.get(op, op)
         if op == "NOP":
             d = None
         elif op in FORMS:
-            for i in range(len(FORMS[op].signature)):
+            for i, kind in enumerate(FORMS[op].signature):
                 if i:
                     self.take(",")
-                args.append(
-                    self.literal() if self.token[:1].isdigit() else self.resolve(self.take())
-                )
+                if kind == "x":
+                    value = self.take()
+                    if len(value) < 2 or not value.startswith('"') or not value.endswith('"'):
+                        raise CompileError("expected quoted text")
+                    args.append(value[1:-1])
+                else:
+                    args.append(
+                        self.literal() if self.token[:1].isdigit() else self.resolve(self.take())
+                    )
             validate(op, args)
             if op == "FIFOF":
                 if self.fifo is not None:
@@ -396,16 +417,18 @@ class Parser:
         if (
             not re.fullmatch(r"[A-Za-z_]\w*", name)
             or ADDRESS.fullmatch(name)
+            or name in AUTOMATIC | UNAVAILABLE
             or name in FORMS
             or name in CONTACTS
             or name in ALIASES
+            or name in self.macros
             or name in self.functions
             or name in self.names
             or name in EDGES
             or name in WORD
             or name in COILS | TIMERS | COUNTERS
             or name
-            in "void bit word const if else scan when master skip_if NOP set reset toggle".split()
+            in "macro UMACRO void bit word const if else scan when master skip_if NOP set reset toggle".split()
         ):
             raise CompileError(f"reserved or duplicate name {name!r}")
 
@@ -422,6 +445,20 @@ class Parser:
                     raise CompileError(f"{name} must alias a {kind} device")
             self.names[name] = v
             self.take(";")
+        while self.accept("macro"):
+            name = self.take()
+            self.check_name(name)
+            if len(name) > 20 or len(self.macros) >= 256:
+                raise CompileError("macro name too long or too many macros")
+            self.take("(")
+            self.take("word")
+            arg = self.take()
+            self.check_name(arg)
+            self.take(")")
+            self.names[arg] = Device("A", 1)
+            body = self.block()
+            del self.names[arg]
+            self.macros[name] = (len(self.macros), body)
         while self.accept("void"):
             name = self.take()
             self.check_name(name)
@@ -443,6 +480,8 @@ class Parser:
         sections = {"0 Subroutine": tuple(rungs)}
         for name, (index, _, body) in self.functions.items():
             sections[f"{index} {name}"] = body
+        for name, (index, body) in self.macros.items():
+            sections[f"macro {index} {name}"] = body
         return sections
 
 

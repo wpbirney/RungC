@@ -104,8 +104,12 @@ int main(void) {
     Sleep(300);
     shortcut(main, 'M');
     HWND result = dialog("Ladder Program Conversion", 20);
-    if (!control(result, "Ladder program conversion succeeded."))
+    if (!control(result, "Ladder program conversion succeeded.")) {
+        // Allow debug screenshots to show the diagnostics in the Info Window.
+        button(result, "OK");
+        Sleep(4000);
         fail("conversion failed");
+    }
     button(result, "OK");
     dialog(NULL, 5);
     shortcut(main, 'S');

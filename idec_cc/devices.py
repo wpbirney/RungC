@@ -31,7 +31,7 @@ class Device:
             return False
         if self.bank == "D":
             return not 8000 <= self.number < 10000
-        return self.bank in ("Q", "M", "R")
+        return self.bank in ("Q", "M", "R", "A")
 
     def __str__(self):
         return f"{self.bank}{self.number}" + ("" if self.bit is None else f".{self.bit}")

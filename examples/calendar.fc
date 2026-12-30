@@ -1,0 +1,5 @@
+// Register-controlled schedules. Set parameters and clock before use.
+when (0) WKTIM(D0, D1, D2, M0);
+when (0) WKTBL(D10, D11, D12, D13, D14);
+when (0) WEEK(D100, M1, M10);
+when (0) YEAR(D110, M2, M11);

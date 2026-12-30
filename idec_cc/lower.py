@@ -41,6 +41,7 @@ class Network:
     line: int
     tests: tuple
     output: tuple
+    instance: int = 0
 
     def listing(self):
         for i, (op, *args) in enumerate(self.tests):
@@ -78,6 +79,8 @@ class Network:
                 yield action + " " + address
             return
         kind = FORMS[op].kind if op in FORMS else "W" if op in WORD else ""
+        if op in FORMS and FORMS[op].signature.startswith("x"):
+            args[0] = '"' + args[0] + '"'
         if op == "CVDT":
             yield " ".join((op, "WTOF", *args))
         else:
@@ -97,6 +100,7 @@ class Lower:
     def __init__(self):
         self.networks = []
         self.bit_index = 0
+        self.pidd_count = 0
         self.word_index = 8000
         self.line = 1
 
@@ -114,15 +118,19 @@ class Lower:
         return f"D{self.word_index}"
 
     def emit(self, tests, op, *args):
-        tests = tuple(tests) or (() if op in ("JEND", "MCR", "NOP") else (ALWAYS,))
+        tests = tuple(tests) or (
+            () if op in ("JEND", "MCR", "NOP", "LABEL", "COMRF", "CWRD", "CWWT") else (ALWAYS,)
+        )
         # Keep only one set of parallel paths in a network. Larger expressions
         # are split across relays to fit WindLDR's nine-column grid.
         while sum(t[0] == "parallel" for t in tests) > 1:
             i = next(i for i, t in enumerate(tests) if t[0] == "parallel")
             tests = (*tests[:i], self.capture((tests[i],)), *tests[i + 1 :])
         limit = 8
-        if op in FORMS:
-            limit = 8 - len(FORMS[op].signature) - int(FORMS[op].repeat)
+        if op == "UMACRO":
+            limit = 6
+        elif op in FORMS:
+            limit = 9 - FORMS[op].width
         elif op in WORD:
             limit = 4
         while sum(width(t) for t in tests) > limit:
@@ -134,7 +142,13 @@ class Lower:
             else:
                 i = 0 if width(tests[0]) > width(tests[1]) else 1
                 tests = (*tests[:i], self.capture((tests[i],)), *tests[i + 1 :])
-        self.networks.append(Network(self.line, tests, (op, *map(str, args))))
+        instance = 0
+        if op == "PIDD":
+            if self.pidd_count >= 32:
+                raise CompileError("at most 32 PIDD controllers")
+            instance = self.pidd_count
+            self.pidd_count += 1
+        self.networks.append(Network(self.line, tests, (op, *map(str, args)), instance))
 
     def arithmetic(self, expr, gate, dest=None):
         if expr.op in ("device", "literal"):
@@ -260,7 +274,7 @@ class Lower:
                 self.emit(self.condition(s.expr, ()), start)
                 self.block(s.body, controlled=True)
                 self.emit((), end)
-            elif s.op in ("LCAL", "NOP"):
+            elif s.op in ("LCAL", "NOP", "UMACRO"):
                 self.emit(gate, s.op, *s.operands)
             elif s.op in ("if", "when"):
                 tests = self.condition(s.expr, gate)
@@ -281,6 +295,8 @@ class Lower:
                 self.block(s.body, gate + tests)
                 if s.other:
                     self.block(s.other, gate + (invert(tests[0]),))
+            elif s.op in ("LABEL", "COMRF", "CWRD", "CWWT") and (gate or controlled):
+                raise CompileError(f"{s.op} must be at top level")
             elif s.op in FORMS:
                 self.emit(gate, s.op, *s.operands)
             elif s.op in COUNTERS:
@@ -334,7 +350,7 @@ def check_devices(nodes):
                 continue
             if d.bank in ("D", "M") and 7900 <= d.number < 8000:
                 raise CompileError(f"line {s.line}: {d} reserved for compiler temporaries")
-            if d.bit is not None or d.bank not in ("D", "Q", "I", "M", "T", "C", "R"):
+            if d.bit is not None or d.bank not in ("D", "Q", "I", "M", "T", "C", "R", "A"):
                 raise CompileError(f"line {s.line}: unsupported ladder device {d}")
         check_devices(s.body + s.other)
 
@@ -342,12 +358,37 @@ def check_devices(nodes):
 def lower(source, cpu="C24", expansion=False):
     sections = parse(source, cpu, expansion)
     program = {}
+    taken = set()
+    sub_count = sum(not name.startswith("macro ") for name in sections)
     compiler = Lower()
     try:
         for title, body in sections.items():
             check_devices(body)
             compiler.networks = []
             compiler.block(body)
+            labels = set()
+            for rung in compiler.networks:
+                if title.startswith("macro ") and rung.output[0] in (
+                    "UMACRO",
+                    "MCS",
+                    "MCR",
+                    "JMP",
+                    "JEND",
+                    "LCAL",
+                    "LABEL",
+                    "DJNZ",
+                    "LJMP",
+                ):
+                    raise CompileError(f"line {rung.line}: {rung.output[0]} forbidden in macro")
+                if rung.output[0] == "LABEL":
+                    label = int(rung.output[1])
+                    if label < sub_count or label in taken:
+                        raise CompileError(f"line {rung.line}: duplicate or reserved label {label}")
+                    labels.add(label)
+                    taken.add(label)
+            for rung in compiler.networks:
+                if rung.output[0] in ("DJNZ", "LJMP") and int(rung.output[-1]) not in labels:
+                    raise CompileError(f"line {rung.line}: missing local label {rung.output[-1]}")
             program[title] = tuple(compiler.networks)
     except RecursionError:
         raise CompileError("expression too deeply nested") from None

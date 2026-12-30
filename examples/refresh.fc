@@ -1,0 +1,7 @@
+// Offline fixture. Review special input assignments and I/O wiring before use.
+when (0) IOREF(I0);
+when (0) HSCRF(1);
+when (0) FRQRF(1);
+when (0) DGRD(I0, Q0, D10);
+when (0) DISP(D10, M100);
+when (0) NSET(1, 2, 3, 4, D20);

@@ -1,0 +1,8 @@
+// Offline user protocol fixture only. Input relay, local D, remote number,
+// completion relay, status registers. Never deploy this example.
+scan {
+    M1 = 0;
+    M3 = 0;
+    CWRD(M1, D10, 1, M10, D40);
+    CWWT(M3, D12, 1, M20, D80);
+}
