@@ -1,0 +1,44 @@
+// One contact of each comparison type and numeric mode.
+// The comparison result is written to a distinct internal relay.
+word raw = D0;
+int delta = D1;
+dword ticks = D2;
+long offset = D4;
+float volts = D6;
+
+scan {
+    M0 = raw == 100;
+    M1 = raw != 100;
+    M2 = raw < 100;
+    M3 = raw <= 100;
+    M4 = raw > 100;
+    M5 = raw >= 100;
+
+    M10 = delta == -10;
+    M11 = delta != -10;
+    M12 = delta < -10;
+    M13 = delta <= -10;
+    M14 = delta > -10;
+    M15 = delta >= -10;
+
+    M20 = ticks == 80000;
+    M21 = ticks != 80000;
+    M22 = ticks < 80000;
+    M23 = ticks <= 80000;
+    M24 = ticks > 80000;
+    M25 = ticks >= 80000;
+
+    M30 = offset == -90000;
+    M31 = offset != -90000;
+    M32 = offset < -90000;
+    M33 = offset <= -90000;
+    M34 = offset > -90000;
+    M35 = offset >= -90000;
+
+    M40 = volts == 1.5;
+    M41 = volts != 1.5;
+    M42 = volts < 1.5;
+    M43 = volts <= 1.5;
+    M44 = volts > 1.5;
+    M45 = volts >= 1.5;
+}

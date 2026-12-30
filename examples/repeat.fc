@@ -1,0 +1,14 @@
+// Each [] selects WindLDR's Repeat checkbox for one operand.
+long sample = D100;
+long adjusted = D120;
+float level = D140;
+float total = D160;
+
+scan {
+    when (I0) MOV(0, D10[], 8);
+    when (I1) ADD(sample[], -5, adjusted[], 4);
+    when (I2) ADD(D10[], D20, D30[], 8);
+    when (I3) MOV(1.25, level[], 4);
+    when (I3) SUM(level, 4, total);
+    when (I4) DIV(D30[], 2, D50[], 8);
+}

@@ -166,7 +166,10 @@ def validate(op, values):
             valid = (kind == "s" and isinstance(v, int)) or (
                 isinstance(v, Device)
                 and v.bank == "D"
-                and v.kind == "word"
+                and (
+                    v.kind == "word"
+                    or (v.kind == "float" and (form.kind == "F" or (op == "CVDT" and kind == "D")))
+                )
                 and (kind != "D" or v.writable)
             )
         if not valid:

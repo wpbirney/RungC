@@ -1,0 +1,50 @@
+// Offline conversion fixture. Direct calls use the destination's numeric mode.
+// Leave clearance after each base for full results, remainders and repeats.
+int signedValue = D100;
+dword maskValue = D110;
+dword otherMask = D120;
+long position = D130;
+float scale = D140;
+long quotient = D150;
+long sumValue = D160;
+float rootValue = D170;
+scan {
+    if (I0) {
+        signedValue = -32768;
+        signedValue++;
+        signedValue--;
+        MOVN(signedValue, signedValue);
+        ADD(signedValue, -1, signedValue);
+        SUB(signedValue, 1, signedValue);
+        SUM(signedValue, 2, signedValue);
+        maskValue = 0xffffffff;
+        otherMask = ~maskValue;
+        XCHG(maskValue, otherMask);
+        maskValue |= otherMask;
+        maskValue ^= 65536;
+        maskValue++;
+        maskValue--;
+        ROOT(maskValue, otherMask);
+        ADD(maskValue, 100000, otherMask);
+        SUB(otherMask, 100000, maskValue);
+        MUL(maskValue, 2, otherMask);
+        DIV(otherMask, 2, maskValue);
+        SUM(maskValue, 2, otherMask);
+        position = -2147483648;
+        position++;
+        position--;
+        MOVN(position, position);
+        SUB(position, 5, quotient);
+        MUL(quotient, -2, sumValue);
+        DIV(position, 10, quotient);
+        SUM(position, 2, sumValue);
+        scale = 1;
+        ROOT(scale, rootValue);
+    }
+    when (I1) MOVN(D0[], D20[], 4);
+    when (I1) SUB(D0[], D10[], D20[], 4);
+    when (I1) MUL(D0[], 10, D30[], 4);
+    when (I1) ANDW(D0[], 255, D40[], 4);
+    when (I1) ORW(D0[], 256, D50[], 4);
+    when (I1) XORW(D0[], 15, D60[], 4);
+}

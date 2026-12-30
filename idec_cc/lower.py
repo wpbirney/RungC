@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 
 from .catalog import COILS, COUNTERS, TIMERS, WORD
-from .compiler import parse
+from .compiler import MATH, numeric_kind, parse
 from .devices import CompileError, Device
 from .forms import CONTACT_ID, FORMS
+from .numeric import MODES, result_words, words
 
 ARITH = {
     "+": "ADD",
@@ -26,6 +27,8 @@ ALWAYS = ("+", "M8125")
 def width(test):
     if test[0] == "parallel":
         return max(map(len, test[1:]))
+    if test[0].startswith("LC"):
+        return 2
     return max(1, len(test) - 1)
 
 
@@ -42,6 +45,9 @@ class Network:
     tests: tuple
     output: tuple
     instance: int = 0
+    mode: str = "W"
+    repeat: int = 0
+    mask: int = 0
 
     def listing(self):
         for i, (op, *args) in enumerate(self.tests):
@@ -66,7 +72,7 @@ class Network:
                 if op in ("+", "-"):
                     op = ("AND" if i else "LOD") + ("N" if op == "-" else "")
                 elif op not in CONTACT_ID:
-                    op += "(W)"
+                    op += f"({args.pop()})"
                 yield " ".join((op, *args))
                 if i and op.startswith("LC"):
                     yield "ANDLOD"
@@ -78,7 +84,10 @@ class Network:
                     yield ("AND " if kind == "+" else "ANDN ") + addr
                 yield action + " " + address
             return
-        kind = FORMS[op].kind if op in FORMS else "W" if op in WORD else ""
+        kind = FORMS[op].kind if op in FORMS else self.mode if op in WORD else ""
+        if self.repeat:
+            args = [v + ("[]" if self.mask & (1 << i) else "") for i, v in enumerate(args)]
+            args.append(str(self.repeat))
         if op in FORMS and FORMS[op].signature.startswith("x"):
             args[0] = '"' + args[0] + '"'
         if op == "CVDT":
@@ -117,7 +126,7 @@ class Lower:
             raise CompileError("out of D7900..D7999 temporaries")
         return f"D{self.word_index}"
 
-    def emit(self, tests, op, *args):
+    def emit(self, tests, op, *args, mode="W", repeat=0, mask=0):
         tests = tuple(tests) or (
             () if op in ("JEND", "MCR", "NOP", "LABEL", "COMRF", "CWRD", "CWWT") else (ALWAYS,)
         )
@@ -148,42 +157,67 @@ class Lower:
                 raise CompileError("at most 32 PIDD controllers")
             instance = self.pidd_count
             self.pidd_count += 1
-        self.networks.append(Network(self.line, tests, (op, *map(str, args)), instance))
+        self.networks.append(
+            Network(self.line, tests, (op, *map(str, args)), instance, mode, repeat, mask)
+        )
 
-    def arithmetic(self, expr, gate, dest=None):
+    def arithmetic(self, expr, gate, mode, dest=None):
+        if expr.op in MATH:
+            # The math blocks consume register pairs. Materialize constants
+            # in the input mode, including word inputs to CVDT.
+            source_mode = "W" if expr.op == "float" else "F"
+            args = []
+            for arg in expr.args:
+                if arg.op == "literal":
+                    tmp = self.word(words(source_mode))
+                    self.arithmetic(arg, gate, source_mode, tmp)
+                    args.append(tmp)
+                else:
+                    args.append(self.arithmetic(arg, gate, source_mode))
+            out = dest or self.word(2)
+            self.emit(gate, MATH[expr.op], *args, out, mode="F")
+            return out
+        if expr.op == "literal" and mode == "W" and expr.value < 0:
+            out = dest or self.word()
+            self.emit(gate, "SUB", 0, -expr.value, out)
+            return out
         if expr.op in ("device", "literal"):
             value = str(expr.value)
             if dest:
-                self.emit(gate, "MOV", value, dest)
+                self.emit(gate, "MOV", value, dest, mode=mode)
             return value
         if expr.op in ("<<", ">>"):
             a, b = expr.args
             if b.kind != "literal":
                 raise CompileError("word shift needs a constant distance")
             out = dest or self.word()
-            self.arithmetic(a, gate, out)
+            self.arithmetic(a, gate, mode, out)
             if b.value:
                 self.emit(gate, "SFTL" if expr.op == "<<" else "SFTR", out, 0, 16, b.value)
             return out
         if expr.op not in ARITH:
             raise CompileError(f"no ladder lowering for {expr.op}")
-        args = [self.arithmetic(x, gate) for x in expr.args]
+        args = [self.arithmetic(x, gate, mode) for x in expr.args]
         if expr.op == "-" and len(args) == 1:
             args.insert(0, "0")
         op = ARITH[expr.op]
-        if op in ("DIV", "MUL"):
-            # Never let the second destination overwrite the next user word.
-            pair = self.word(2)
-            self.emit(gate, op, *args, pair)
-            value = f"D{self.word_index + (expr.op == '%')}"
+        size = words(mode)
+        footprint = result_words(op, mode)
+        if footprint > size:
+            # Never overwrite adjacent user registers. The template uses
+            # upper word first for products. DIV always puts quotient first.
+            base = self.word(footprint)
+            self.emit(gate, op, *args, base, mode=mode)
+            offset = size if expr.op in ("*", "%") else 0
+            value = f"D{self.word_index + offset}"
             if dest:
-                self.emit(gate, "MOV", value, dest)
+                self.emit(gate, "MOV", value, dest, mode=mode)
             return value
-        out = dest or self.word()
-        if op in ("ADD", "SUB") and args == [out, "1"]:
-            self.emit(gate, "INC" if op == "ADD" else "DEC", out)
+        out = dest or self.word(size)
+        if mode != "F" and op in ("ADD", "SUB") and args == [out, "1"]:
+            self.emit(gate, "INC" if op == "ADD" else "DEC", out, mode=mode)
         else:
-            self.emit(gate, op, *args, out)
+            self.emit(gate, op, *args, out, mode=mode)
         return out
 
     def capture(self, tests):
@@ -245,7 +279,8 @@ class Lower:
                 if neg != (expr.op in ("<=", ">=")):
                     return (("parallel", (invert(left),), (right,)),)
                 return (left, invert(right))
-            test = ("LC" + CMP[expr.op], *(self.arithmetic(a, gate) for a in expr.args))
+            mode = MODES[numeric_kind(expr.args)]
+            test = ("LC" + CMP[expr.op], *(self.arithmetic(a, gate, mode) for a in expr.args), mode)
             return (invert(test) if neg else test,)
         raise CompileError(f"unsupported condition {expr.op}")
 
@@ -284,8 +319,10 @@ class Lower:
                 first = s.body[0]
                 single = first.op in WORD.keys() | COILS | TIMERS | {"set", "reset"}
                 if first.op == "=" and first.dest.kind == "word":
-                    single = first.expr.op not in ("*", "/", "%", "<<", ">>") and all(
-                        not x.args for x in first.expr.args
+                    single = (
+                        first.expr.op not in MATH
+                        and first.expr.op not in ("*", "/", "%", "<<", ">>")
+                        and all(not x.args for x in first.expr.args)
                     )
                 if s.op == "if" and (
                     (not stable and (s.other or len(s.body) > 1 or not single))
@@ -316,15 +353,23 @@ class Lower:
             elif s.op in COILS | TIMERS:
                 self.emit(gate, s.op, d, *s.operands)
             elif s.op in WORD:
-                self.emit(gate, s.op, *s.operands, d)
+                self.emit(
+                    gate,
+                    s.op,
+                    *s.operands,
+                    d,
+                    mode=MODES[s.dest.kind],
+                    repeat=s.repeat,
+                    mask=s.mask,
+                )
             elif s.op in ("set", "reset"):
                 self.emit(gate, "SET" if s.op == "set" else "RST", d)
             elif s.op == "toggle":
                 old = self.capture((("+", d),))
                 self.emit(gate + (old,), "RST", d)
                 self.emit(gate + (invert(old),), "SET", d)
-            elif s.dest.kind == "word":
-                self.arithmetic(s.expr, gate, d)
+            elif s.dest.kind in MODES:
+                self.arithmetic(s.expr, gate, MODES[s.dest.kind], d)
             elif not gate:
                 self.emit(self.condition(s.expr, gate), "OUT", d)
             elif s.expr.op == "literal":
@@ -339,8 +384,6 @@ def check_devices(nodes):
     for s in nodes:
         pending = [s.expr] if s.expr else []
         devices = [s.dest, *s.operands]
-        if s.op in ("MUL", "DIV", "SUM"):
-            devices.append(Device("D", s.dest.number + 1))
         while pending:
             expr = pending.pop()
             devices.append(expr.value)

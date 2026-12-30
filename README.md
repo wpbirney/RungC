@@ -46,15 +46,54 @@ The following screenshot shows the series and parallel paths at the end of [nati
 
 ## Language
 
-* Declare `bit` and `word` aliases and unsigned `const` values before the program. Addresses are explicit. Aliases apply in the source. The editor displays PLC addresses.
+* Declare `bit` and numeric aliases and unsigned 16-bit `const` values before the program. Addresses are explicit. Aliases apply in the source. The editor displays PLC addresses.
 * Use `scan { ... }` for sequential code. A top-level `when (condition) INSTRUCTION(...);` emits a rung before the scan block. A program can consist entirely of these rungs. Within `scan` the same syntax emits a rung in place.
 * Use `!`, `&&` and `||` for NC contacts, series paths and parallel paths. Conditions can include comparisons. `rising(x)` and `falling(x)` use SOTU and SOTD with the PLC's native startup behavior. Logical operands represent ladder inputs and may all be evaluated.
 * Assigning a bit at scan level drives a coil each scan. Inside a conditional, assignment retains the old value when that path is skipped. Explicit `when (x) OUT(M0);` drives M0 off whenever x is false. Use `set`, `reset` and `toggle` for state changes. `toggle` operates on every enabled scan. Use an edge condition for one change per transition.
-* Integer expressions use 16-bit words. Operators include `+ - * / % & | ^ ~ << >>`, comparisons, compound arithmetic and bitwise assignments, and postfix increments and decrements. Shift amounts are constants from 0 through 15. Multiplication uses the low word, division the quotient, and remainder the next word. Native `MUL`, `DIV` and `SUM` calls write a register pair. Guard variable divisors and review arithmetic flags.
+* Numeric expressions support `+ - * /`, comparisons and compound assignments. Integer types also support `%`, `++` and `--`. Use `& | ^ ~` with `word` or `dword` and `<< >>` with a `word` and a constant distance from 0 through 15. Guard variable divisors and review arithmetic flags.
 * Use parameterless `void` functions before the scan. Define callees first. Calls compile to LCAL and each function gets its own named ladder subroutine. State lives in PLC devices. Call depth is limited to four levels including the scan. See [functions.fc](examples/functions.fc).
 * [branches.fc](examples/branches.fc) shows multiple outputs sharing an input path. [flow.fc](examples/flow.fc) demonstrates `master` and `skip_if`. These map to native master-control and jump regions with their own hold/reset semantics.
 * [counters.fc](examples/counters.fc) shows the six counter types. Supply the address, preset, and input conditions in the manual's pin order. Double-word counters own two counter numbers. [shift.fc](examples/shift.fc) shows SFR and SFRN.
 * [compare.fc](examples/compare.fc), [blocks.fc](examples/blocks.fc), [time.fc](examples/time.fc), [float.fc](examples/float.fc) and [buffers.fc](examples/buffers.fc) show direct instructions and argument order. Float instructions operate on paired D registers. CVDT supports word-to-float, TADD and TSUB use time mode 0, and FIFO calls use format 0. DI and EI accept only the limited group selections in the compiler.
+
+### Numeric registers and expressions
+
+| Alias type | WindLDR mode | Value | Registers |
+|---|---|---|---:|
+| `word` | W | unsigned 16-bit | 1 |
+| `int` | I | signed 16-bit | 1 |
+| `dword` | D | unsigned 32-bit | 2 |
+| `long` | L | signed 32-bit | 2 |
+| `float` | F | single precision | 2 |
+
+```c
+word raw = D0;
+float volts = D10;
+float magnitude = D12;
+scan {
+    volts = float(raw) * 10.0 / 4095.0;
+    magnitude = sqrt(pow(volts, 2.0) + 1.0);
+    M0 = volts >= 4.5;
+}
+```
+
+A bare D address has type `word`. Declare each wider or signed register with its type. In the example, `volts` occupies D10 and D11. The project stores the upper word first. Avoid overlapping aliases. Numeric operands must agree in type. Literals inherit the expression type, with plain decimal fractions such as `-1.25` available for floats. Use `float(word_expression)` for a native word-to-float conversion. The compiler does not promote register types automatically.
+
+The functions `sqrt`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `rad`, `deg`, `log10`, `loge` and `exp` take float expressions and return a float. Each call emits a ladder block. See [expressions.fc](examples/expressions.fc), [typed.fc](examples/typed.fc) and [relations.fc](examples/relations.fc).
+
+Expressions use the low 16 bits of a `word` or `int` product. Integer division selects the quotient for `/` and the remainder for `%`. Direct instruction calls expose the full result at the supplied base. Allow two registers for `MUL` and `SUM`, two for `DIV` in W, I or F mode, and four for `DIV` in D or L mode. The latter stores the quotient first and the remainder two registers later. See [modes.fc](examples/modes.fc) and the [numeric coverage table](docs/coverage.md#numeric-operands).
+
+### Native repeat operands
+
+```c
+long sample = D100;
+long adjusted = D120;
+scan {
+    when (I0) ADD(sample[], -5, adjusted[], 4);
+}
+```
+
+Each `[]` enables Repeat on that operand. The final count is a literal from 1 to 99. The example emits one ADD(L) block that reads four pairs starting at D100, D102, D104 and D106, subtracts five from each and writes four pairs starting at D120. Unmarked operands stay fixed. The compiler checks the entire register span, including extra result words. Use this syntax with `MOV`, `MOVN`, `ADD`, `SUB`, `MUL`, `DIV`, `ANDW`, `ORW` and `XORW`. See [repeat.fc](examples/repeat.fc).
 
 ### Functions, macros and labels
 
@@ -99,7 +138,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 
 The current project targets onboard C24 I/O. I and Q addresses end in 0 through 7. The compiler reserves **M7900–M7997** and **D7900–D7999** for intermediate values. Internal relay numbers also end in 0 through 7. Keep indirect accesses, HMI writes, array ranges and work areas clear of those devices. Review device ownership, retention, peripheral settings, pulse behavior and scan time for the actual installation. The compiler cannot prove every dynamic address, timing condition, register overlap or instruction combination valid.
 
-All [33 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
+All [38 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
 python3 -m unittest discover -s tests

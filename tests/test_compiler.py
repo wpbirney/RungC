@@ -37,7 +37,7 @@ class CompilerTests(unittest.TestCase):
             [r.output for r in program["0 Subroutine"]],
             [
                 ("MUL", "3", "16", "D7998"),
-                ("ADD", "2", "D7998", "D7997"),
+                ("ADD", "2", "D7999", "D7997"),
                 ("ADD", "D2", "D7997", "D2"),
             ],
         )

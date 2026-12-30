@@ -18,9 +18,12 @@ class Device:
     bank: str
     number: int
     bit: int | None = None
+    numeric: str | None = None
 
     @property
     def kind(self):
+        if self.numeric:
+            return self.numeric
         return (
             "bit" if self.bit is not None or self.bank in ("I", "Q", "M", "R", "T", "C") else "word"
         )

@@ -1,0 +1,26 @@
+// Numeric aliases refer to existing PLC registers. Pairs use the upper word first.
+int correction = D10;
+long distance = D12;
+long turns = D14;
+long remainder = D16;
+dword pulses = D20;
+float voltage = D30;
+float reading = D32;
+
+scan {
+    if (rising(I0)) {
+        correction = -12;
+        distance = -100000;
+        pulses = 0xffffffff;
+        voltage = 1.25;
+    }
+    correction = (correction * 3) / 2;
+    turns = distance / 2000;
+    remainder = distance % 2000;
+    pulses &= 0xffff0000;
+    reading = (voltage - 0.25) * 2.0 / 3.5;
+
+    M0 = correction < -5;
+    M1 = distance >= -120000 && pulses != 70000;
+    M2 = !(reading > 4.5);
+}

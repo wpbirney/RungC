@@ -6,6 +6,7 @@ from struct import pack
 
 from .devices import CompileError
 from .forms import CONTACT_ID, FORMS
+from .numeric import REPEAT
 from .project import members
 from .settings import DEFAULTS
 
@@ -78,7 +79,7 @@ WORD = {
     "RNDM": 1343,
     "SUM": 1348,
 }
-REPEAT = {"MOV", "MOVN", "ADD", "SUB", "MUL", "DIV", "ANDW", "ORW", "XORW"}
+DATA_TYPE = {"": 0, "W": 1, "I": 2, "D": 3, "L": 4, "F": 5}
 
 
 def field(value):
@@ -100,12 +101,12 @@ def element(kind, x, end, args=(), *, y=0, height=0):
     return pack("<I4H", kind, x, y, end, y + height) + b"".join(map(field, args))
 
 
-def block(kind, x, end, fields, data_type=1):
+def block(kind, x, end, fields, data_type=1, mask=0):
     return (
         element(kind, x, end)
         + pack("<II", 1, len(fields))
         + b"".join(map(field, fields))
-        + pack("<H", data_type)
+        + pack("<BB", data_type, mask)
     )
 
 
@@ -226,7 +227,7 @@ def advanced(op, args, start, state_ids, instance):
     if op == "FLWP":
         return output + strings(["0", "0", "5", "0.01", "1"])
 
-    data_type = {"": 0, "W": 1, "I": 2, "D": 3, "F": 5}[form.kind]
+    data_type = DATA_TYPE[form.kind]
     output += pack("<H", data_type)
     if form.element in INITIAL:
         output += pack("<I", 1) + strings(INITIAL[form.element].split())
@@ -286,7 +287,8 @@ def rung(r, index, line, pixel, edge_ids=None, state_ids=None):
             cells.append(element(CONTACT_ID[op], x, x + 1, args))
             x += 1
         elif op in COMPARE:
-            cells.append(block(COMPARE[op], x, x + 2, args))
+            mode = args.pop()
+            cells.append(block(COMPARE[op], x, x + 2, args, DATA_TYPE[mode]))
             x += 2
         else:
             raise CompileError(f"line {r.line}: unsupported contact {op}")
@@ -324,9 +326,9 @@ def rung(r, index, line, pixel, edge_ids=None, state_ids=None):
     elif op in WORD:
         fields = ["ADD" if op == "SUM" else "", *args]
         if op in REPEAT:
-            fields.append("")
+            fields.append(str(r.repeat) if r.repeat else "")
         start = 9 - len(fields)
-        output = block(WORD[op], start, 9, fields)
+        output = block(WORD[op], start, 9, fields, DATA_TYPE[r.mode], r.mask)
     else:
         raise CompileError(f"line {r.line}: unsupported block {op}")
     if x > start or x >= 9:

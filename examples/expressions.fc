@@ -1,0 +1,16 @@
+// Convert an unsigned word reading to float and process it in native ladder.
+word raw = D0;
+float volts = D10;
+float magnitude = D12;
+float angle = D14;
+float projection = D16;
+
+scan {
+    if (I0) {
+        volts = float(raw) * 10.0 / 4095.0;
+        magnitude = sqrt(pow(volts, 2.0) + 1.0);
+        angle = rad(45.0);
+        projection = magnitude * cos(angle);
+    }
+    M0 = I0 && projection > 5.0;
+}

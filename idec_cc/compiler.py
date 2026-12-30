@@ -1,15 +1,20 @@
 """Parse and type-check C-style FC6A source."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from decimal import Decimal
 
 from .catalog import AUTOMATIC, COILS, COUNTERS, EDGES, TIMERS, UNAVAILABLE, WORD
 from .devices import ADDRESS, CompileError, Device, device
 from .forms import ALIASES, CONTACTS, FORMS, span, validate
+from .numeric import MODES, check_call, check_literal, words
+
+MATH = {name.lower(): name for name, form in FORMS.items() if form.kind == "F"}
+MATH.update({"sqrt": "ROOT", "float": "CVDT"})
 
 TOKEN = re.compile(
     r'"[^"\\\r\n]*"|'
-    r"//[^\n]*|/\*.*?\*/|\s+|0[xX][a-fA-F0-9]+|[0-9]+|"
+    r"//[^\n]*|/\*.*?\*/|\s+|0[xX][a-fA-F0-9]+|[0-9]+\.[0-9]+|[0-9]+|"
     r"[A-Za-z_]\w*(?:\.\d+)?|\+\+|--|&&|\|\||==|!=|<=|>=|<<|>>|[+*/%&|^-]=|.",
     re.ASCII | re.DOTALL,
 )
@@ -22,13 +27,15 @@ class Expr:
     op: str
     kind: str
     args: tuple = ()
-    value: int | Device | None = None
+    value: int | str | Device | None = None
 
     def text(self):
         if self.op == "literal":
             return str(self.value)
         if self.op == "device":
             return f"[{self.value}]"
+        if self.op in MATH:
+            return f"{self.op}({', '.join(arg.text() for arg in self.args)})"
         if len(self.args) == 1:
             return f"({self.op}{self.args[0].text()})"
         a, b = self.args
@@ -44,33 +51,65 @@ class Statement:
     body: tuple = ()
     other: tuple = ()
     operands: tuple = ()
+    repeat: int = 0
+    mask: int = 0
 
 
 def require(expr, kind):
-    if expr.kind == kind or (expr.kind == "literal" and (kind == "word" or expr.value in (0, 1))):
+    if expr.kind == kind:
+        return
+    if expr.kind == "literal":
+        if kind in MODES:
+            if kind == "word" and isinstance(expr.value, int) and expr.value < 0:
+                # Legacy word negation is 0 - magnitude, with PLC borrow semantics.
+                check_literal(-expr.value, kind)
+            else:
+                check_literal(expr.value, kind)
+            return
+        if expr.value in (0, 1):
+            return
+    if expr.kind == "number" and kind in MODES:
+        check_operator(expr.op, kind)
+        for child in expr.args:
+            require(child, kind)
         return
     raise CompileError(f"expected {kind}, got {expr.text()}")
 
 
+def check_operator(op, kind):
+    if op in ("<<", ">>") and kind != "word":
+        raise CompileError("shifts require word operands")
+    if op in ("&", "|", "^", "~") and kind not in ("word", "dword"):
+        raise CompileError("bitwise expressions require word or dword operands")
+    if op == "%" and kind == "float":
+        raise CompileError("float division has no remainder")
+
+
+def numeric_kind(args, default="word"):
+    return next((x.kind for x in args if x.kind in MODES), default)
+
+
 def binary(op, a, b):
-    if op in ("&&", "||"):
+    comparison = op in ("==", "!=", "<", ">", "<=", ">=")
+    if op in ("&&", "||") or (comparison and "bit" in (a.kind, b.kind)):
         require(a, "bit")
         require(b, "bit")
-        kind = "bit"
-    elif op in ("==", "!=", "<", ">", "<=", ">="):
-        kind = "bit"
-        operand = "bit" if "bit" in (a.kind, b.kind) else "word"
-        require(a, operand)
-        require(b, operand)
-    else:
-        require(a, "word")
-        require(b, "word")
-        if op in ("/", "%") and b.value == 0:
-            raise CompileError("division by zero")
-        if op in ("<<", ">>") and b.kind == "literal" and b.value >= 16:
-            raise CompileError("word shift must be 0..15")
-        kind = "word"
-    return Expr(op, kind, (a, b))
+        return Expr(op, "bit", (a, b))
+    if "bit" in (a.kind, b.kind):
+        raise CompileError("expected numeric operands")
+    # Literal-only trees inherit their type from the surrounding expression.
+    kind = numeric_kind((a, b), "word" if comparison else "number")
+    if kind != "number":
+        require(a, kind)
+        require(b, kind)
+        check_operator(op, kind)
+    if op in ("/", "%") and b.op == "literal" and not Decimal(b.value):
+        raise CompileError("division by zero")
+    if op in ("<<", ">>") and (
+        b.op != "literal" or not isinstance(b.value, int) or not 0 <= b.value < 16
+    ):
+        raise CompileError("word shift must be a constant in 0..15")
+    return Expr(op, "bit" if comparison else kind, (a, b))
 
 
 class Parser:
@@ -126,12 +165,20 @@ class Parser:
 
     def literal(self, limit=65535):
         token = self.take()
-        if not token[0].isdigit() or len(token) > 16:
+        if not token[0].isdigit() or "." in token or len(token) > 16:
             raise CompileError("expected unsigned word literal")
         value = int(token, 16 if token.lower().startswith("0x") else 10)
         if value > limit:
             raise CompileError(f"literal exceeds {limit}")
         return value
+
+    def number(self):
+        if "." in self.token:
+            value = self.take()
+            if len(value) > 64 or not re.fullmatch(r"[0-9]+\.[0-9]+", value):
+                raise CompileError("invalid decimal literal")
+            return value
+        return self.literal(0xFFFFFFFF)
 
     def expression(self, minimum=1):
         if self.accept("("):
@@ -140,11 +187,36 @@ class Parser:
         elif self.token in ("!", "~", "-"):
             op = self.take()
             arg = self.expression(11)
-            kind = "bit" if op == "!" else "word"
-            require(arg, kind)
-            a = Expr(op, kind, (arg,))
+            if op == "!":
+                require(arg, "bit")
+                a = Expr(op, "bit", (arg,))
+            elif op == "-" and arg.op == "literal":
+                v = arg.value
+                if isinstance(v, str):
+                    v = v[1:] if v.startswith("-") else "-" + v
+                else:
+                    v = -v
+                a = Expr("literal", "literal", value=v)
+            else:
+                kind = numeric_kind((arg,), "number")
+                if arg.kind == "bit":
+                    raise CompileError("expected numeric operand")
+                if kind != "number":
+                    check_operator(op, kind)
+                a = Expr(op, kind, (arg,))
         elif self.token and self.token[0].isdigit():
-            a = Expr("literal", "literal", value=self.literal())
+            a = Expr("literal", "literal", value=self.number())
+        elif self.token in MATH and self.tokens[self.pos + 1][0] == "(":
+            name = self.take()
+            self.take("(")
+            args = [self.expression()]
+            if name == "pow":
+                self.take(",")
+                args.append(self.expression())
+            self.take(")")
+            for arg in args:
+                require(arg, "word" if name == "float" else "float")
+            a = Expr(name, "float", tuple(args))
         elif self.token in CONTACTS:
             op, _ = CONTACTS[self.take()]
             self.take("(")
@@ -238,8 +310,8 @@ class Parser:
         d = self.destination()
         op = self.take()
         if op in ("++", "--"):
-            if d.kind != "word":
-                raise CompileError("increment and decrement need a word")
+            if d.kind not in MODES or d.kind == "float":
+                raise CompileError("increment and decrement need an integer register")
             self.take(";")
             return Statement(line, "INC" if op == "++" else "DEC", d)
         if op not in ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="):
@@ -312,7 +384,7 @@ class Parser:
         self.take("(")
         if name in self.macros:
             argument = self.destination()
-            if argument.bank != "D":
+            if argument.bank != "D" or argument.kind != "word":
                 raise CompileError("macro argument must be a writable D register")
             self.take(")")
             self.take(";")
@@ -367,7 +439,7 @@ class Parser:
             self.timers.add(d)
             self.take(",")
             v = self.literal() if self.token[:1].isdigit() else self.resolve(self.take())
-            if not isinstance(v, int) and (v.bank != "D" or v.bit is not None):
+            if not isinstance(v, int) and (v.bank != "D" or v.kind != "word"):
                 raise CompileError("expected constant or D register preset")
             args.append(v)
         elif op in COILS:
@@ -375,38 +447,28 @@ class Parser:
             if d.bank not in ("Q", "M"):
                 raise CompileError("expected a Q or M coil")
         elif op in WORD:
-            for _ in range(WORD[op] - 1):
-                v = self.literal() if self.token[:1].isdigit() else self.resolve(self.take())
-                if not isinstance(v, int) and (v.bank != "D" or v.bit is not None):
-                    raise CompileError("expected a word or D register")
-                args.append(v)
-                self.take(",")
-            if op == "XCHG" and (isinstance(args[0], int) or not args[0].writable):
-                raise CompileError("XCHG needs two writable D registers")
-            if op == "RNDM" and (
-                not all(isinstance(v, int) for v in args) or not 0 <= args[0] < args[1] <= 32767
-            ):
-                raise CompileError("RNDM needs two increasing constants in 0..32767")
-            if op == "SUM":
-                start, count = args
-                if (
-                    isinstance(start, int)
-                    or not isinstance(count, int)
-                    or count == 0
-                    or not (
-                        start.number + count <= 7900
-                        or 10000 <= start.number
-                        and start.number + count <= 56000
-                    )
-                ):
-                    raise CompileError("invalid SUM source range")
-            if op == "DIV" and args[1] == 0:
-                raise CompileError("division by zero")
-            d = self.destination()
-            if d.kind != "word":
-                raise CompileError("expected word destination")
-            if op in ("MUL", "DIV", "SUM") and not device(f"D{d.number + 1}", self.cpu).writable:
-                raise CompileError("invalid second destination register")
+            mask = 0
+            for i in range(WORD[op]):
+                if i:
+                    self.take(",")
+                if i == WORD[op] - 1:
+                    d = self.destination()
+                elif self.token[:1].isdigit() or self.token == "-":
+                    negative = self.accept("-")
+                    v = self.number()
+                    if negative:
+                        v = -v if isinstance(v, int) else "-" + v
+                    args.append(v)
+                else:
+                    args.append(self.resolve(self.take()))
+                if self.accept("["):
+                    self.take("]")
+                    mask |= 1 << i
+            repeat = self.literal(99) if mask and self.accept(",") else 0
+            check_call(op, args, d, mask, repeat)
+            self.take(")")
+            self.take(";")
+            return Statement(line, op, d, operands=tuple(args), repeat=repeat, mask=mask)
         else:
             raise CompileError(f"unsupported ladder action {op}")
         self.take(")")
@@ -425,6 +487,7 @@ class Parser:
             or name in self.functions
             or name in self.names
             or name in EDGES
+            or name in MODES
             or name in WORD
             or name in COILS | TIMERS | COUNTERS
             or name
@@ -433,7 +496,7 @@ class Parser:
             raise CompileError(f"reserved or duplicate name {name!r}")
 
     def parse(self):
-        while self.token in ("bit", "word", "const"):
+        while self.token in ("bit", "const") or self.token in MODES:
             kind, name = self.take(), self.take()
             self.check_name(name)
             self.take("=")
@@ -441,6 +504,10 @@ class Parser:
                 v = self.literal()
             else:
                 v = self.resolve(self.take())
+                if kind in MODES and isinstance(v, Device) and v.bank == "D" and v.kind == "word":
+                    if words(MODES[kind]) > 1:
+                        span(v, 2)
+                    v = replace(v, numeric=kind)
                 if not isinstance(v, Device) or v.kind != kind:
                     raise CompileError(f"{name} must alias a {kind} device")
             self.names[name] = v

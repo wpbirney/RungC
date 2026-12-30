@@ -10,15 +10,23 @@ sys.path.insert(0, str(root))
 from idec_cc import catalog
 from idec_cc.forms import ALIASES, CONTACTS, FORMS
 from idec_cc.lower import lower
+from idec_cc.numeric import MODES, REPEAT, SUPPORTED
 
 uses = {}
+variants = {}
+repeats = {}
 for example in sorted((root / "examples").glob("*.fc")):
     sections = lower(example.read_text())
     for networks in sections.values():
         for rung in networks:
+            if rung.repeat:
+                repeats.setdefault(rung.output[0], example.name)
             for item in rung.listing():
                 op = item.split()[0].split("(")[0]
                 uses.setdefault(op, set()).add(example.name)
+                if op in catalog.WORD or op in catalog.COMPARE:
+                    mode = item.split()[0].split("(")[1].rstrip(")")
+                    variants.setdefault((op, mode), example.name)
 
 if uses.keys() != catalog.IMPLEMENTED:
     raise SystemExit(f"Coverage discrepancy {uses.keys() ^ catalog.IMPLEMENTED}")
@@ -90,3 +98,24 @@ for title, group in [
         file = sorted(uses[op])[0]
         print(f"| `{op}` | `{src}` | {sig} | [{file}](../examples/{file}) |")
     print()
+
+
+def example_link(name):
+    return f"[{name.removesuffix('.fc')}](../examples/{name})" if name else "—"
+
+
+modes = {**SUPPORTED, **dict.fromkeys(sorted(catalog.COMPARE), "".join(MODES.values()))}
+expected = {(op, m) for op, letters in modes.items() for m in letters}
+if variants.keys() != expected or repeats.keys() != REPEAT:
+    raise SystemExit("Numeric examples do not match supported modes or repeat instructions")
+print("## Numeric operands\n")
+print(
+    f"The examples cover {len(variants)} instruction and type combinations in this table. "
+    "Each link points to a source using the indicated mode. The final column shows one "
+    "repeat example per supported block. A dash indicates no coverage in this compiler.\n"
+)
+print("| Instruction | W | I | D | L | F | Repeat |\n|---|---|---|---|---|---|---|")
+for op in modes:
+    cells = [example_link(variants.get((op, mode))) for mode in MODES.values()]
+    cells.append(example_link(repeats.get(op)))
+    print(f"| `{op}` | " + " | ".join(cells) + " |")
