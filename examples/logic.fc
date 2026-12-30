@@ -1,0 +1,14 @@
+// Each scan evaluates the branch condition before changing its inputs.
+bit enabled = M0;
+word count = D50;
+scan {
+    if (enabled) {
+        reset(enabled);
+        count++;
+    } else {
+        enabled = I0 && !I1;
+    }
+    M3 = I2 != I3;
+    D60 = count << 2;
+    D61 = D60 >> 1;
+}

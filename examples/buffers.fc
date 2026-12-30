@@ -1,0 +1,9 @@
+// Offline conversion fixture. Format 0, four words per record, eight records.
+// Initialize before use. M20, M21 and M22 hold the FIFO status.
+scan {
+    when (I0) FIFOF(4, 8, D200, M20);
+    when (I1) FIEX(D100);
+    when (I2) FOEX(D110);
+    when (I3) AVRG(D0, I4, 10, D120, M24);
+    when (I5) ICMP_GE(10, D1, 20, M25);
+}

@@ -1,0 +1,5 @@
+// Conversion fixture only. No interrupt handlers have been configured.
+scan {
+    when (I2) DI(1);
+    when (I3) EI(1);
+}

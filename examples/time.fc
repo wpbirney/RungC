@@ -1,0 +1,15 @@
+// Conversion fixture. Time mode 0 uses three words for hours, minutes and seconds.
+scan {
+    if (I0) {
+        TADD(D0, D10, D20);
+        TSUB(D20, D10, D30);
+        HOUR(2, D40, M0, D50);
+        HTOS(D10, D60);
+        STOH(D60, D70);
+    }
+    when (I1) DTML(10, 5, M1, D80);
+    when (I2) DTIM(10, 5, M2, D90);
+    when (I3) DTMH(100, 50, M3, D100);
+    when (I4) DTMS(200, 50, M4, D110);
+    when (I5) TTIM(D120);
+}

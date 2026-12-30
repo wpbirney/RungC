@@ -1,0 +1,18 @@
+// Conversion fixture for all eight timer modes and the four output actions.
+// Internal relays only. One tick is 1 s, 100 ms, 10 ms or 1 ms.
+when (I0) TML(T0, 1);
+when (I0) TIM(T1, 10);
+when (I0) TMH(T2, 100);
+when (I0) TMS(T3, 1000);
+when (I1) TMLO(T4, 1);
+when (I1) TIMO(T5, 10);
+when (I1) TMHO(T6, 100);
+when (I1) TMSO(T7, 1000);
+when (!I2) OUT(M10);
+when (I3) OUTN(M11);
+when (I4) SET(M12);
+when (I5) RST(M12);
+scan {
+    M13 = T0 && T1 && T2 && T3;
+    M14 = T4 || T5 || T6 || T7;
+}

@@ -1,0 +1,19 @@
+// Compare instructions and parallel paths.
+scan {
+    CNT(C0, 20, I0, I1);
+    M0 = CC_EQ(C0, 2);
+    M1 = CC_GE(C0, 3);
+    M2 = DC_EQ(D0, 2);
+    M3 = DC_GE(D0, 3);
+    M4 = D0 == D1;
+    M5 = D0 != D1;
+    M6 = D0 > D1;
+    M7 = D0 <= D1;
+    M10 = (I0 && I1) || (I2 && I3);
+    when (I0) CMP_EQ(D0, 7, M11);
+    when (I0) CMP_NE(D0, 7, M12);
+    when (I0) CMP_LT(D0, 7, M13);
+    when (I0) CMP_GT(D0, 7, M14);
+    when (I0) CMP_LE(D0, 7, M15);
+    when (I0) CMP_GE(D0, 7, M16);
+}

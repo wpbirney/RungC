@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Recreate the dedicated compiler prefix interactively from the 5.1 suite.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+export WINEPREFIX="$PWD/.local/prefix" WINEDEBUG=-all
+if [[ -e "$WINEPREFIX" ]]; then
+    echo "The compiler prefix already exists at $WINEPREFIX" >&2
+    exit 1
+fi
+test -f AutomationOrganizerSetup050100.exe
+mkdir -p .local
+wineboot -i
+mkdir -p "$WINEPREFIX/drive_c/stage"
+# InstallShield can fail on the optional device driver after extracting WindLDR.
+wine AutomationOrganizerSetup050100.exe /stage_only 'ISRootStagePath=C:\stage' /silent || echo "Checking staged WindLDR package..." >&2
+package="$WINEPREFIX/drive_c/stage/{90D94C38-35C4-4B64-9D9E-5DCCB5431575}/WindLDRSetup.exe"
+# Integrity check against the size and checksum in the suite's file table.
+test "$(stat -c%s "$package")" = 628876664
+printf '%s  %s\n' 49eeb86416e74ecb904c75be4d1d5ff9 "$package" | md5sum --check
+cd "$(dirname "$package")"
+wine WindLDRSetup.exe /L1033

@@ -1,0 +1,22 @@
+// Conversion fixture for array, bit and conversion instructions.
+scan {
+    if (I0) {
+        NRS(5, 7, D0);
+        BMOV(D0, 5, D10);
+        SWAP(D10, D20);
+        HTOA(D10, 4, D30);
+        ATOH(D30, 4, D40);
+        BTOA(D20, 4, D50);
+        ATOB(D50, 4, D60);
+        BCNT(D10, 16, D70);
+        NDSRC(7, D10, 5, D80);
+        SFTL(D90, 0, 16, 3);
+        SFTR(D91, 0, 16, 5);
+        WSFT(D10, 3, D100);
+        DTDV(D10, D110);
+        DTCB(D110, D120);
+        ENCO(D10, 16, D130);
+        DECO(D0, D140);
+        ALT(M0);
+    }
+}

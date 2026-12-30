@@ -1,0 +1,6 @@
+// Three outputs share the same enable contact.
+when (I0) {
+    when (I1) OUT(M1);
+    when (I2) OUT(M2);
+    when (!I3) OUT(M3);
+}

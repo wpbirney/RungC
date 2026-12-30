@@ -1,0 +1,10 @@
+// Structured master control and jump regions.
+scan {
+    master (I0) {
+        M0 = I1;
+    }
+    skip_if (I2) {
+        M1 = I3;
+    }
+    NOP();
+}

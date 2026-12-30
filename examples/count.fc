@@ -1,0 +1,14 @@
+// One increment per scan while the input is on, up to 100.
+bit enable = I0;
+word count = D102;
+const limit = 100;
+
+scan {
+    if (enable) {
+        if (count < limit) {
+            count += 1;
+        }
+    } else {
+        count = 0;
+    }
+}

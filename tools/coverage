@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Map the user-facing instruction catalog to executable example sources."""
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root))
+
+from idec_cc import catalog
+from idec_cc.forms import ALIASES, CONTACTS, FORMS
+from idec_cc.lower import lower
+
+uses = {}
+for example in sorted((root / "examples").glob("*.fc")):
+    sections = lower(example.read_text())
+    for networks in sections.values():
+        for rung in networks:
+            for item in rung.listing():
+                op = item.split()[0].split("(")[0]
+                uses.setdefault(op, set()).add(example.name)
+
+if uses.keys() != catalog.IMPLEMENTED:
+    raise SystemExit(f"Coverage discrepancy {uses.keys() ^ catalog.IMPLEMENTED}")
+
+names = {v: k for k, v in ALIASES.items()}
+names.update({v[0]: k for k,v in CONTACTS.items()})
+names.update({
+    "LOD": "I0", "LODN": "!I0", "AND": "I0 && I1", "ANDN": "I0 && !I1",
+    "OR": "I0 || I1", "ORN": "I0 || !I1", "ORLOD": "(I0 && I1) || (I2 && I3)",
+    "ANDLOD": "I3 && (M0 || !M1)", "SOTU": "rising(I1)", "SOTD": "falling(I1)",
+    "MCS": "master", "MCR": "master", "JMP": "skip_if", "JEND": "skip_if", "LCAL": "void",
+    **{op: "when (...) { ... }" for op in ("BPS", "BRD", "BPP")},
+})
+for op in catalog.COMPARE:
+    names[op] = "D0 " + {"=": "==", "<>": "!="}.get(op[2:], op[2:]) + " D1"
+
+print("# Instruction coverage\n")
+print(f"Examples emit {len(uses)} of the {len(catalog.ALL)} catalog entries. "
+      "One working form qualifies. See the [README](../README.md) for limits.\n")
+print("In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D register "
+      "or a constant, and `k` requires a constant. `b` is an M or Q coil, `m` an M relay, "
+      "`i` an input, and `t` a timer. See each linked example for the specific operand order.\n")
+for title, group in [("Basic", catalog.BASIC), ("Advanced", catalog.ADVANCED)]:
+    print(f"## {title} instructions ({len(set(group) & uses.keys())}/{len(group)})\n")
+    print("| Mnemonic | Source form | Operands | Example |\n|---|---|---|---|")
+    for op in group:
+        if op not in uses:
+            reason = {"SCRPT": "Excluded by design", "END": "Main program boundary only",
+                      "LRET": "WindLDR supplies subroutine returns", "LABEL": "No explicit labels"}.get(op,"Missing")
+            print(f"| `{op}` | {reason} | | |")
+            continue
+        src = names.get(op, op).replace("|", "\\|")
+        sig = FORMS[op].signature if op in FORMS else ""
+        if op in catalog.WORD:
+            sig = {"XCHG": "DD", "SUM": "dkD", "RNDM": "kkD"}.get(op, "s"*(catalog.WORD[op]-1)+"D")
+        if op in catalog.COILS:
+            sig = "b"
+        file = sorted(uses[op])[0]
+        print(f"| `{op}` | `{src}` | {sig} | [{file}](../examples/{file}) |")
+    print()

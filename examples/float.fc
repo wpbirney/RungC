@@ -1,0 +1,18 @@
+// Conversion fixture. Each float occupies two consecutive D registers.
+// Provide valid floating-point inputs in each pair before enabling.
+scan {
+    if (I0) {
+        RAD(D0, D100);
+        DEG(D2, D102);
+        SIN(D4, D104);
+        COS(D6, D106);
+        TAN(D10, D110);
+        ASIN(D12, D112);
+        ACOS(D14, D114);
+        ATAN(D16, D116);
+        LOGE(D20, D120);
+        LOG10(D22, D122);
+        EXP(D24, D124);
+        POW(D26, D28, D126);
+    }
+}

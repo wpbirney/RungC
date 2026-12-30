@@ -1,0 +1,14 @@
+// Count rising edges of the enabled input. No physical outputs.
+bit signal = I0;
+bit inhibit = I1;
+bit active = M0;
+bit previous = M1;
+word edges = D100;
+
+scan {
+    active = signal && !inhibit;
+    if (active && !previous) {
+        edges += 1;
+    }
+    previous = active;
+}

@@ -1,0 +1,18 @@
+// A call appears as a ladder LCAL instruction. State lives in PLC devices.
+bit enabled = I0;
+word count = D100;
+void increment() {
+    count++;
+}
+void update() {
+    if (count < 100) {
+        increment();
+    }
+}
+scan {
+    if (enabled) {
+        update();
+    } else {
+        count = 0;
+    }
+}

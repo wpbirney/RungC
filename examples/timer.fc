@@ -1,0 +1,12 @@
+// Set M3 after five seconds. Drop immediately on inhibit.
+bit enable = I0;
+bit inhibit = I1;
+bit ready = M3;
+bit done = T1;
+
+when (enable && !inhibit) TIM(done, 50);
+when (done) OUT(ready);
+
+scan {
+    M4 = ready;
+}

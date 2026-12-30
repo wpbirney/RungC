@@ -1,0 +1,14 @@
+scan {
+    when (I0) XCHG(D0, D1);
+    when (I1) RNDM(1, 25, D2);
+    when (I2) SUM(D10, 5, D30);
+    when (I3) ROOT(D4, D5);
+    when (I4) HTOB(D6, D7);
+    when (I5) BTOH(D7, D8);
+    when (I6) DEC(D9);
+    D40 = ~D41;
+    D42 = D40 & 255;
+    D43 = D42 | 256;
+    D44 = D43 ^ 15;
+    D45 = D44 - 3;
+}

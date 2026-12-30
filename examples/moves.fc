@@ -1,0 +1,15 @@
+// Offline fixture. Keep offsets zero and use internal destinations only.
+scan {
+    D2 = 0;
+    D3 = 0;
+    when (I0) IMOV(D10, D2, D20, D3);
+    when (I1) IMOVN(D10, D2, D20, D3);
+    when (I2) IBMV(M0, D2, M10, D3);
+    when (I3) IBMVN(M0, D2, M10, D3);
+    when (I4) ROTL(D30, 3);
+    when (I5) ROTR(D31, 2);
+    when (I6) BCDLS(D40, 2);
+    when (I7) CVDT(D10, D50);
+    when (I10) TIM(T0, 100);
+    when (I11) TCCST(D60, T0);
+}

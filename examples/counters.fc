@@ -1,0 +1,12 @@
+// Counter address, preset, then input pins in WindLDR order.
+scan {
+    CNT(C0, 20, I0, I1);
+    CDP(C1, 50, I0, I1, I2);
+    CUD(C2, 10, I0, I3, I4);
+    CNTD(C4, 100000, I0, I1);
+    CDPD(C6, 90000, I0, I1, I2);
+    CUDD(C8, 80000, I0, I3, I4);
+    M0 = C0 && C4;
+    M1 = rising(I1);
+    M2 = falling(I2);
+}

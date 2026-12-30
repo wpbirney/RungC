@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Open the editor on the normal desktop. Keep GUI preferences separate from builds.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+export WINEPREFIX="$root/.local/editor" WINEDEBUG=-all
+if [[ ! -d "$WINEPREFIX" ]]; then
+    cp -a --reflink=auto "$root/.local/prefix" "$WINEPREFIX"
+fi
+args=()
+if [[ $# -gt 0 ]]; then
+    args+=("$(winepath -w "$(realpath -e "$1")")")
+fi
+cd "$WINEPREFIX/drive_c/Program Files (x86)/IDEC/IDEC Automation Organizer/WindLDR"
+exec wine WINDLDR.exe "${args[@]}"
