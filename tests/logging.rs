@@ -44,6 +44,34 @@ fn codes_are_stable_and_conflicts_are_diagnostics() {
 }
 
 #[test]
+fn startup_work_is_in_init_even_when_only_a_function_logs() {
+    let p = compile(
+        r#"
+        void record() { log(10, "Started"); }
+        scan { if (I0) record(); }
+    "#,
+    )
+    .unwrap();
+    let runtime = &p.sections["0 RungC Runtime"];
+    let init = &p.sections["1 RungC Init"];
+    assert_eq!(runtime[0].listing(), ["LOD M8120", "LCAL 1"]);
+    assert_eq!(runtime[1].listing(), ["LOD I0", "LCAL 2"]);
+    assert!(runtime.iter().all(|r| r.op != "FIFOF"));
+    assert!(runtime.iter().any(|r| r.op == "DLOG"));
+    assert_eq!(init.last().unwrap().op, "FIFOF");
+    assert!(init.iter().all(|r| r.listing()[0] == "LOD M8125"));
+    assert!(p.sections["2 record"].iter().any(|r| r.op == "FIEX"));
+    assert_eq!(p.listing().matches("M8120").count(), 1);
+
+    let p = compile(r#"init { log(1, "Ready"); } scan { D0++; }"#).unwrap();
+    let init = &p.sections["1 RungC Init"];
+    let setup = init.iter().position(|r| r.op == "FIFOF").unwrap();
+    let enqueue = init.iter().position(|r| r.op == "FIEX").unwrap();
+    assert!(setup < enqueue);
+    assert_eq!(p.sections.len(), 2);
+}
+
+#[test]
 fn reserved_storage_and_fifo_number_are_distinct() {
     let p = compile(
         r#"word first; bit relay;

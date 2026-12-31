@@ -35,7 +35,7 @@ After the optional controller declaration, write these parts in order. Include a
 5. Write any top-level `when` rungs.
 6. Write up to one `scan { ... }` block.
 
-Main Program calls **Programs → Subroutines → 0 RungC Scan** with `LCAL 0`. On the first scan it calls `init` if present. On **every scan**, including the first, top-level `when` rungs run in source order followed by the statements inside `scan`. Functions have separate subroutines that run when called. End simple statements with `;` and group statements with braces.
+Main Program calls **Programs → Subroutines → 0 RungC Runtime** with `LCAL 0`. Runtime calls **1 RungC Init** on the first scan if the program uses `init` or `log()`. On **every scan**, including the first, top-level `when` rungs run in source order followed by the statements inside `scan`. Functions have separate subroutines that run when called. End simple statements with `;` and group statements with braces.
 
 ### Startup with init
 
@@ -58,9 +58,9 @@ scan {
 }
 ```
 
-On FC6A the compiler uses the first-scan relay `M8120` to call **RungC Init**. Later scans skip that subroutine entirely. A bit assignment there executes its `OUT` once. An assignment to the same device later in the scan can overwrite it. Use `scan` for outputs that must track a condition continuously.
+On FC6A the first rung of Runtime uses `M8120` to enable `LCAL 1`. Later scans skip that subroutine entirely. A bit assignment there executes its `OUT` once. An assignment to the same device later in the scan can overwrite it. Use `scan` for outputs that must track a condition continuously.
 
-The event queue is initialized before `init`, so a startup message can be logged immediately. A program with only `init` is valid. The generated scan still services pending log writes on subsequent scans.
+When a program uses `log()`, RungC puts the event queue setup at the beginning of **1 RungC Init**, before any statements in your `init` block. You can log a message there immediately. A program with only `init` is valid. The generated scan still services pending log writes on subsequent scans.
 
 ## Declarations and addresses
 
@@ -376,7 +376,7 @@ scan {
 }
 ```
 
-Each function becomes a named WindLDR subroutine. A call emits `LCAL`. Define at most 255 functions (254 with `init`), with names up to 20 characters. Call depth is limited to four levels including the scan. A call from `init` starts at level three. See [functions.rc](../examples/functions.rc) and [typed calls](../examples/parameters_values.rc).
+Each function becomes a named WindLDR subroutine. A call emits `LCAL`. Define at most 255 functions (254 with `init` or `log()`), with names up to 20 characters. Call depth is limited to four levels including the scan. A call from `init` starts at level three. See [functions.rc](../examples/functions.rc) and [typed calls](../examples/parameters_values.rc).
 
 Use `void`, `bit` or a numeric result type. Parameters are typed scalars passed by value. The compiler writes arguments directly to parameter slots when safe and saves intermediate values across nested calls. A value-returning function must end with one `return expression;`. Nested calls and calls inside expressions are supported. Recursion and early returns are unavailable.
 
@@ -399,7 +399,7 @@ scan {
 
 A `macro` definition before the functions declares an editable WindLDR user-defined macro with a single writable D argument. Its parameter becomes A1. Each call becomes a `UMACRO` block. WindLDR expands these calls during conversion. Macro bodies support word expressions and cannot contain other macro calls, branches to labels or master-control regions. [macros.rc](../examples/macros.rc) shows two definitions. Uppercase `MACRO` is a separate editor instruction for packing character data into registers.
 
-[labels.rc](../examples/labels.rc) uses explicit `LABEL`, `LJMP` and `DJNZ`. Labels are global numbers from 0 to 255. The scan reserves 0 and functions reserve successive numbers starting at 1. If present, `init` reserves the next number after the functions. Jumps must target a label in the same section. Keep `LABEL` at top level and bound any backward branch to avoid excessive scan times. WindLDR supplies the function boundaries and the final program end (B-2342(2), chapters 4 and 13).
+[labels.rc](../examples/labels.rc) uses explicit `LABEL`, `LJMP` and `DJNZ`. Labels are global numbers from 0 to 255. Runtime reserves 0. Programs using `init` or `log()` reserve 1 for Init and assign user functions successive labels starting at 2. Otherwise user functions start at 1. Jumps must target a label in the same section. Keep `LABEL` at top level and bound any backward branch to avoid excessive scan times. WindLDR supplies the function boundaries and the final program end (B-2342(2), chapters 4 and 13).
 
 ## Standard library
 
@@ -437,9 +437,9 @@ The viewer expects two columns in order, log time and unsigned decimal code. It 
 
 RungC emits native ladder and allocates persistent work devices after user declarations. Run `./rungc map examples/logging/pump.rc` for the assigned addresses. The logger needs 262 words (including a contiguous 257-word FIFO) and eight internal relays, plus any scratch for conditions. Keep HMI writes and indirect accesses clear of them.
 
-* On the initialization pulse `M8120`, the scan clears the FIFO pointers and pending write, then initializes `FIFOF` format 1. Restarting discards unwritten events. Explicit user FIFO instructions keep format 0.
+* On the initialization pulse `M8120`, **1 RungC Init** clears the FIFO pointers and pending write, then initializes `FIFOF` format 1. Restarting discards unwritten events. Explicit user FIFO instructions keep format 0.
 * Each executed call uses `FIEX` immediately, preserving execution order even for consecutive calls in the same scan. The queue has 254 usable slots. If the write pointer fails to advance, the new event is lost and `rcLogOverflow` latches until initialization. A sustained producer faster than the SD card will exhaust the queue.
-* At the end of the scan, `FOEX` takes the oldest record when the writer is free. One `DLOG` writes `rcLogEvent` into `EVENTS/YYYYMMDD.csv`. A further 254 events can wait during this write. The timestamp is the PLC time at logging, which can lag the event during a backlog.
+* At the end of **0 RungC Runtime**, `FOEX` takes the oldest record when the writer is free. One `DLOG` writes `rcLogEvent` into `EVENTS/YYYYMMDD.csv`. A further 254 events can wait during this write. The timestamp is the PLC time at logging, which can lag the event during a backlog.
 * `rcLogDone` signals completion, including errors. `rcLogStatus` holds the DLOG result (32 while busy, 0 for success). An error keeps the current event and blocks later writes until a retry succeeds. The next rising edge of the one-second clock `M8121` releases the retry. Disabling this clock prevents retries. A failed write that reached the card before reporting an error could produce a duplicate.
 * Configure SD storage in WindLDR. The logger uses one of the 48 DLOG instructions and reserves the `EVENTS` folder for its data. Other DLOG or TRACE instructions can contend for the card. Inspect the status and overflow tags in WindLDR when commissioning.
 

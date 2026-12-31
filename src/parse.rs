@@ -24,7 +24,10 @@ fn action_name(n: &str) -> bool {
 }
 
 pub struct Parsed {
-    pub sections: IndexMap<String, Vec<Stmt>>,
+    pub scan: Vec<Stmt>,
+    pub init: Vec<Stmt>,
+    pub functions: IndexMap<String, Vec<Stmt>>,
+    pub macros: IndexMap<String, Vec<Stmt>>,
     pub memory: Memory,
     pub events: crate::stdlib::Events,
     pub storage: Storage,
@@ -1023,9 +1026,9 @@ impl<'a> Parser<'a> {
             let kind = self.input.take()?;
             let name = self.input.take()?;
             self.name(name)?;
-            let number = subs.len() + 1;
+            let index = subs.len();
             ensure!(
-                name.len() <= 20 && number <= 255,
+                name.len() <= 20 && index < 255,
                 "function name too long or too many functions"
             );
             self.input.expect("(")?;
@@ -1054,7 +1057,7 @@ impl<'a> Parser<'a> {
                 Ok((
                     Function {
                         name: name.into(),
-                        number,
+                        index,
                         depth: p.depth,
                         params,
                         result,
@@ -1064,35 +1067,22 @@ impl<'a> Parser<'a> {
             })?;
             self.storage.next();
             self.functions.insert(name, f);
-            subs.insert(format!("{number} {name}"), body);
+            subs.insert(name.to_owned(), body);
         }
 
-        let mut scan = vec![];
-        if self.input.token() == "init" {
-            let line = self.input.line();
-            let number = subs.len() + 1;
-            ensure!(number <= 255, "init needs a free subroutine label");
-            self.input.take()?;
+        let mut init = vec![];
+        if self.input.accept("init") {
             self.depth = 1;
-            let mut body = self.block(None)?;
-            self.annotate(&mut body);
+            init = self.block(None)?;
+            self.annotate(&mut init);
             ensure!(
                 self.depth < 4,
                 "LCAL depth exceeds four levels including the scan and init"
             );
             self.storage.next();
-            subs.insert(format!("{number} RungC Init"), body);
-
-            // Gate the call, not the individual rungs. An OUT in init must
-            // not execute with false power on every subsequent scan.
-            let mut call = Stmt::new(line, "LCAL");
-            call.args.push(Value::Int(number as i64));
-            let mut startup = Stmt::new(line, "when");
-            startup.expr = Expr::from_value(Value::Dev(Device::new("M", 8120)));
-            startup.body.push(call);
-            scan.push(startup);
         }
 
+        let mut scan = vec![];
         self.depth = 1;
         while self.input.token() == "when" {
             let mut s = self.statement()?;
@@ -1109,20 +1099,19 @@ impl<'a> Parser<'a> {
             "only one init block is allowed, before when and scan"
         );
         ensure!(
-            self.input.token().is_empty() && !scan.is_empty(),
+            self.input.token().is_empty() && (!scan.is_empty() || !init.is_empty()),
             "expected when or scan"
         );
         if let Some(notes) = self.input.notes.get(&self.input.pos) {
-            let s = scan.last_mut().unwrap();
+            let s = scan.last_mut().or_else(|| init.last_mut()).unwrap();
             s.comment = format!("{}\n{}", s.comment, notes.join("\n")).trim().into()
         }
 
-        let mut sections = IndexMap::new();
-        sections.insert("0 RungC Scan".into(), scan);
-        sections.extend(subs);
-        sections.extend(macros);
         Ok(Parsed {
-            sections,
+            scan,
+            init,
+            functions: subs,
+            macros,
             memory: mem::take(&mut self.memory),
             events: mem::take(&mut self.events),
             storage: mem::take(&mut self.storage),

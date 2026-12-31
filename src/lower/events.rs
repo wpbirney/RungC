@@ -71,9 +71,8 @@ fn fifo(c: &mut Lower, guard: &[Test], op: &str, args: Vec<String>) -> Result<()
 impl Log {
     pub(super) fn init(&self, c: &mut Lower) -> Result<()> {
         c.line = 0;
-        let start = [on("M8120")];
         for dest in [&self.fifo, &self.head, &self.current, &self.status] {
-            c.emit(&start, "MOV", args![0, dest], "W")?;
+            c.emit(&[], "MOV", args![0, dest], "W")?;
         }
         c.networks[0].comment = "RungC log - initialize event queue".into();
         for dest in [
@@ -83,9 +82,9 @@ impl Log {
             &self.done,
             &self.retry,
         ] {
-            c.emit(&start, "RST", args![dest], "W")?;
+            c.emit(&[], "RST", args![dest], "W")?;
         }
-        fifo(c, &start, "FIFOF", args![1, RECORDS, self.fifo, self.flags])
+        fifo(c, &[], "FIFOF", args![1, RECORDS, self.fifo, self.flags])
     }
 
     pub(super) fn enqueue(&self, c: &mut Lower, g: &[Test], id: &str) -> Result<()> {

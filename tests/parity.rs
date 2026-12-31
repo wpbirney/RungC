@@ -34,7 +34,7 @@ fn python_reference() {
                 // before comparing the complete listing and project hashes.
                 assert_eq!(
                     p.sections.replace_index(0, "0 Subroutine".into()).unwrap(),
-                    "0 RungC Scan"
+                    "0 RungC Runtime"
                 );
                 if hash(p.listing()) != v["listing"] {
                     failures.push(format!("{label} listing mismatch"))

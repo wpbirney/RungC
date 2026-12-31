@@ -17,7 +17,7 @@ use std::{
 
 pub type Members = IndexMap<String, Vec<u8>>;
 
-pub const SUB: &str = "Subroutines/0 RungC Scan.sub";
+pub const SUB: &str = "Subroutines/0 RungC Runtime.sub";
 
 pub const TEMPLATE: &[u8] = include_bytes!("../tools/scan.pjw");
 

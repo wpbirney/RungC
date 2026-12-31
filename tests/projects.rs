@@ -61,8 +61,8 @@ fn editable_ladder_only() {
                 .all(|k| files.contains_key(k))
         );
         assert_eq!(files["build.bmk"], template["build.bmk"]);
-        assert_eq!(files["Subroutines/0 RungC Scan.bmk"], [0, 0]);
-        assert_eq!(&files[SUB][119..132], b"\x0c0 RungC Scan");
+        assert_eq!(files["Subroutines/0 RungC Runtime.bmk"], [0, 0]);
+        assert_eq!(&files[SUB][119..135], b"\x0f0 RungC Runtime");
         assert_eq!(
             files
                 .keys()
@@ -90,10 +90,10 @@ fn editable_ladder_only() {
 fn geometry_and_comments() {
     let files = build("scan{M0=I0;}");
     let data = &files[SUB];
-    assert_eq!(data.len(), 321);
-    assert_eq!(&data[132..136], &1u32.to_le_bytes());
-    assert_eq!(&data[159..163], &11u32.to_le_bytes());
-    assert_eq!(&data[317..], &85u32.to_le_bytes());
+    assert_eq!(data.len(), 324);
+    assert_eq!(&data[135..139], &1u32.to_le_bytes());
+    assert_eq!(&data[162..166], &11u32.to_le_bytes());
+    assert_eq!(&data[320..], &85u32.to_le_bytes());
     let files = build("scan{M0=I0 || I1;}");
     let data = &files[SUB];
     assert_eq!(&data[data.len() - 4..], &153u32.to_le_bytes());

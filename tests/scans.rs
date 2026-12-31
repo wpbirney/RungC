@@ -182,10 +182,10 @@ fn init_runs_once_per_run_before_when_and_scan() {
     .unwrap();
     assert!(
         p.listing()
-            .starts_with("// 0 RungC Scan\n\nLOD M8120\nLCAL 2\n")
+            .starts_with("// 0 RungC Runtime\n\nLOD M8120\nLCAL 1\n")
     );
     assert_eq!(
-        p.sections["2 RungC Init"][0].comment,
+        p.sections["1 RungC Init"][0].comment,
         "Load the starting value"
     );
     let mut m = Memory::from([("M8125".into(), 1)]);

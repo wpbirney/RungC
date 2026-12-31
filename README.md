@@ -52,7 +52,7 @@ OUT Q1
 
 **Bit assignment drives an `OUT` coil.** The fan turns off when any contact opens. Use [`set` and `reset`](docs/language.md#coils-and-scan-order) for a latch. RungC compiles directly to native ladder. Only an explicit `SCRPT` call invokes a registered WindLDR script.
 
-Copy `build/fan.pjw` to Windows. In WindLDR 9.5, check the module configuration, open **Programs → Subroutines → 0 RungC Scan** and run **Convert** (Ctrl+M). The [walkthrough](docs/getting-started.md) shows how to follow a program across scans and find its tags and comments.
+Copy `build/fan.pjw` to Windows. In WindLDR 9.5, check the module configuration, open **Programs → Subroutines → 0 RungC Runtime** and run **Convert** (Ctrl+M). The [walkthrough](docs/getting-started.md) shows how to follow a program across scans and find its tags and comments.
 
 `build` also accepts `compile` as its command name. Use `-o DIRECTORY` to change the output directory. Each successful build replaces the same-named output. A failed build may leave an older project on disk. Keep the source file and save manual project edits separately. Some instructions change the [project's communication settings](docs/language.md#communication-settings).
 
@@ -75,7 +75,7 @@ scan {
 
 Here `raw` reserves D0, `temperature` uses D1–D2 and `above_limit` uses M0. Save as `temperature.rc` and run `./rungc map temperature.rc` to see the assignments. Review the map after edits because automatic addresses can move. See [automatic addresses](docs/language.md#automatic-addresses) for arrays, scan behavior and reserved ranges.
 
-For first-scan setup, put an optional [`init { ... }` block](docs/language.md#startup-with-init) before `scan`. It runs once each time the PLC enters RUN, before any top-level `when` rungs or `scan` statements.
+For first-scan setup, put an optional [`init { ... }` block](docs/language.md#startup-with-init) before `scan`. It runs once each time the PLC enters RUN, before any top-level `when` rungs or `scan` statements. If you use `init` or `log()`, the first rung of `0 RungC Runtime` calls `1 RungC Init` through `M8120`. The logger sets up its FIFO in Init before your startup code runs.
 
 ## Event logging
 
@@ -114,7 +114,7 @@ The following screenshot shows the series and parallel paths at the end of [nati
 
 The current project targets onboard C24 I/O. I and Q addresses end in 0 through 7. The compiler reserves **M7900–M7997** and **D7900–D7999** for intermediate values. Internal relay numbers also end in 0 through 7. Keep indirect accesses, HMI writes, array ranges and work areas clear of those devices. Review device ownership, retention, peripheral settings, pulse behavior and scan time for the actual installation. The compiler cannot prove every dynamic address, timing condition, register overlap or instruction combination valid.
 
-All [50 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The archived project hashes predate the rename of subroutine 0 to `0 RungC Scan`. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
+All [50 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The archived project hashes predate the rename of subroutine 0 to `0 RungC Runtime`. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
 cargo test --locked

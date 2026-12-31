@@ -51,6 +51,7 @@ mod events;
 #[derive(Default)]
 struct Lower<'a> {
     log: Option<&'a events::Log>,
+    first_function: usize,
     networks: Vec<Network>,
     line: usize,
     pidd: u8,
@@ -224,7 +225,7 @@ impl Lower<'_> {
             }
         }
 
-        self.emit(g, "LCAL", args![f.number], "W")?;
+        self.emit(g, "LCAL", args![self.first_function + f.index], "W")?;
         Ok(f.result
             .as_ref()
             .map(ToString::to_string)
@@ -861,6 +862,22 @@ fn bind_devices(stmts: &mut [Stmt], bases: &[i64]) -> Result<()> {
 
 pub fn lower(parsed: Parsed) -> Result<Program> {
     let (layout, log) = events::allocate(parsed.memory, parsed.events.first_line)?;
+    // A log call anywhere in the program needs the same first-scan setup as
+    // an explicit init block. Assign function labels only after parsing both.
+    const RUNTIME: &str = "0 RungC Runtime";
+    const INIT: &str = "1 RungC Init";
+    let has_init = log.is_some() || !parsed.init.is_empty();
+    let mut sections = vec![(RUNTIME.to_owned(), parsed.scan)];
+    if has_init {
+        sections.push((INIT.to_owned(), parsed.init));
+    }
+    let first_function = sections.len();
+    let count = first_function + parsed.functions.len();
+    ensure!(count <= 256, "init needs a free subroutine label");
+    for (name, body) in parsed.functions {
+        sections.push((format!("{} {name}", sections.len()), body));
+    }
+    sections.extend(parsed.macros);
     let mut p = Program {
         tags: layout.tags,
         events: parsed.events.messages,
@@ -869,6 +886,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
     };
     let mut c = Lower {
         log: log.as_ref(),
+        first_function,
         bit_limit: 80 - parsed.storage.peak_bits,
         word_limit: 7900 + parsed.storage.peak_regs,
         low_word: 8000,
@@ -876,26 +894,22 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
     };
 
     let mut taken = HashSet::new();
-    let count = parsed
-        .sections
-        .keys()
-        .filter(|k| !k.starts_with("macro "))
-        .count();
-
-    for (title, mut body) in parsed.sections {
+    for (title, mut body) in sections {
         bind_devices(&mut body, &layout.bases)?;
 
         // Keep live caller scratch storage separate from every callee.
         c.word_index = c.low_word;
         c.bit_index = c.max_bits;
-        let scan_log = c.log.filter(|_| title == "0 RungC Scan");
-        if let Some(log) = scan_log {
+        if title == RUNTIME && has_init {
+            c.emit(&[on("M8120")], "LCAL", args![1], "W")?;
+        }
+        if let Some(log) = c.log.filter(|_| title == INIT) {
             log.init(&mut c)?;
         }
         c.block(&body, &[], false)
             .map_err(|e| anyhow!("line {}: {e}", c.line))?;
 
-        if let Some(log) = scan_log {
+        if let Some(log) = c.log.filter(|_| title == RUNTIME) {
             log.flush(&mut c)?;
         }
         let mut labels = HashSet::new();

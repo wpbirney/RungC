@@ -233,7 +233,7 @@ impl fmt::Display for Value {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Function {
     pub name: String,
-    pub number: usize,
+    pub index: usize,
     pub depth: usize,
     pub params: Vec<Device>,
     pub result: Option<Device>,
