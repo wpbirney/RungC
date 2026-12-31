@@ -83,6 +83,20 @@ fn instruction_work_areas_include_extra_results_and_repeated_operands() {
 }
 
 #[test]
+fn multi_relay_operands_cannot_overwrite_adjacent_locals() {
+    for src in [
+        "scan { bit flags; bit allow=I1; when(I0) SCALE(D0,D10,I2,D20,flags); Q0=allow; }",
+        "scan { bit busy; bit allow=I1; when(I0) PULS1(D10,I2,busy); Q0=allow; }",
+        "void scale(bit flags) { SCALE(D0,D10,I2,D20,flags); } scan { scale(I1); }",
+    ] {
+        let err = compile(src).err().unwrap().to_string();
+        assert!(err.contains("a local bit cannot provide"), "{err}");
+    }
+    let p = compile("bit flags; bit allow; scan { bit run=I0; when(run) SCALE(D0,D10,I2,D20,flags); Q0=allow; }").unwrap();
+    assert_eq!(p.tags["M2"], "allow");
+}
+
+#[test]
 fn relays_skip_invalid_digits_and_align_status_groups() {
     let p = compile("bit status; bit flag; scan { M0 = I0; RAMP1(D0, M1, status); flag = I1; }")
         .unwrap();

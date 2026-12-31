@@ -148,6 +148,8 @@ The last digit of I, Q and M must be 0 through 7. For example, I10 follows I7. T
 
 **Reserve M7900–M7997 and D7900–D7999 for the compiler.** Keep array spans, indirect writes, instruction work areas and HMI writes clear of both ranges. Runtime array indexing also uses P15. A valid address can still overlap another device's data or have a special role in the project.
 
+Use a global bit for an instruction that writes several consecutive status relays, such as `SCALE` or `PULS1`. Each local bit and bit parameter owns only one relay. The compiler rejects a local bit as the base of a group.
+
 ## Coils and scan order
 
 ```c

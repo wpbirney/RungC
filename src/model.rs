@@ -145,6 +145,12 @@ impl Device {
     }
 
     pub fn span(&self, size: i64, memory: &mut Memory) -> Result<()> {
+        // Local bits and bit parameters each own just one scratch relay.
+        // Only a global can grow to accommodate a wider instruction result.
+        ensure!(
+            !(self.internal && self.bank == "M" && size > 1),
+            "a local bit cannot provide {size} consecutive relays, use a global bit"
+        );
         memory.reserve(self, size);
         if self.bank != "D" {
             return Ok(());
