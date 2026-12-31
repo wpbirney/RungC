@@ -1,4 +1,5 @@
 //! WindLDR gzip member tables. Member paths are opaque and never extracted.
+
 use crate::{
     drawing::{padded, subroutine},
     ladder::Program,
@@ -15,10 +16,14 @@ use std::{
 };
 
 pub type Members = IndexMap<String, Vec<u8>>;
+
 pub const SUB: &str = "Subroutines/0 Subroutine.sub";
+
 pub const TEMPLATE: &[u8] = include_bytes!("../tools/scan.pjw");
+
 static HEADER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^([0-9]{1,6}),([^,\n]+),,([0-9]{1,10})\n$").unwrap());
+
 pub fn members(input: impl Read) -> Result<Members> {
     let mut file = BufReader::new(MultiGzDecoder::new(input));
     let mut files = Members::new();
@@ -48,6 +53,7 @@ pub fn members(input: impl Read) -> Result<Members> {
             "duplicate member or oversized PJW"
         );
         remaining -= size;
+
         let mut payload = vec![0; size + 1];
         ensure!(
             file.read_exact(&mut payload).is_ok() && payload.pop() == Some(b'\n'),
@@ -55,9 +61,11 @@ pub fn members(input: impl Read) -> Result<Members> {
         );
         files.insert(name.into(), payload);
     }
+
     ensure!(!files.is_empty(), "empty project");
     Ok(files)
 }
+
 pub fn code(files: &Members) -> Result<&[u8]> {
     let mut entries = files
         .iter()
@@ -69,6 +77,7 @@ pub fn code(files: &Members) -> Result<&[u8]> {
     );
     Ok(data)
 }
+
 fn archive(files: Members) -> Result<Vec<u8>> {
     let mut records = vec![];
     for (i, (name, data)) in files.into_iter().enumerate() {
@@ -80,6 +89,7 @@ fn archive(files: Members) -> Result<Vec<u8>> {
         records.extend(data);
         records.push(b'\n');
     }
+
     let mut z = GzBuilder::new()
         .mtime(0)
         .operating_system(255)
@@ -87,6 +97,7 @@ fn archive(files: Members) -> Result<Vec<u8>> {
     z.write_all(&records)?;
     Ok(z.finish()?)
 }
+
 pub fn section_path(title: &str) -> String {
     if let Some(m) = title.strip_prefix("macro ") {
         format!(
@@ -97,8 +108,10 @@ pub fn section_path(title: &str) -> String {
         format!("Subroutines/{title}.sub")
     }
 }
+
 pub fn build(p: &Program) -> Result<Vec<u8>> {
     let mut files = members(TEMPLATE)?;
+
     let mut tags = std::str::from_utf8(&files["build.tag"])?.to_owned();
     let mut added = String::new();
     for (d, name) in &p.tags {
@@ -109,13 +122,16 @@ pub fn build(p: &Program) -> Result<Vec<u8>> {
         } else {
             writeln!(
                 added,
-                "{prefix}{name}\" Com=\"\">\n<Key>{key}</Key>\n<ChangedTag>\n</ChangedTag>\n</Device>"
+                "{prefix}{name}\" Com=\"\">\n\
+                 <Key>{key}</Key>\n\
+                 <ChangedTag>\n</ChangedTag>\n</Device>"
             )?
         }
     }
     files["build.tag"] = tags
         .replace("</TagInfo>", &(added + "</TagInfo>"))
         .into_bytes();
+
     let profile: Option<&[u8]> = match p.links() {
         (true, true) => Some(include_bytes!("../tools/both.ldr")),
         (true, false) => Some(include_bytes!("../tools/port.ldr")),
@@ -125,6 +141,7 @@ pub fn build(p: &Program) -> Result<Vec<u8>> {
     if let Some(profile) = profile {
         files["build.ldr"] = profile.to_vec()
     }
+
     let header = files[SUB].clone();
     ensure!(
         p.sections.contains_key("0 Subroutine"),

@@ -1,4 +1,5 @@
 //! Optional, offline conversion of a disposable project using licensed WindLDR.
+
 use crate::{
     drawing::{Drawing, comment, padded},
     ladder::{Network, Program},
@@ -21,6 +22,7 @@ static CACHE: LazyLock<Regex> = LazyLock::new(|| {
     )
     .unwrap()
 });
+
 fn expand(rs: &[Network], macros: &HashMap<&str, &[Network]>, out: &mut Vec<String>) -> Result<()> {
     for r in rs {
         let op = r.op.as_str();
@@ -32,6 +34,7 @@ fn expand(rs: &[Network], macros: &HashMap<&str, &[Network]>, out: &mut Vec<Stri
             );
             continue;
         }
+
         for line in r.listing() {
             let mut name = line.split_whitespace().next().unwrap();
             if let Some(base) = name.strip_suffix(['1', '2', '3', '4'])
@@ -41,6 +44,7 @@ fn expand(rs: &[Network], macros: &HashMap<&str, &[Network]>, out: &mut Vec<Stri
             }
             out.push(name.into());
         }
+
         if op == "UMACRO" {
             out.pop();
             out.push("UMSTART".into());
@@ -51,6 +55,7 @@ fn expand(rs: &[Network], macros: &HashMap<&str, &[Network]>, out: &mut Vec<Stri
             out.push("UMEND".into());
             continue;
         }
+
         let n = match op {
             "MACRO" => r.args[0].len().div_ceil(2),
             "PULSST" | "PWMST" => 3,
@@ -70,6 +75,7 @@ fn expand(rs: &[Network], macros: &HashMap<&str, &[Network]>, out: &mut Vec<Stri
     }
     Ok(())
 }
+
 pub fn check(files: &Members, p: &Program) -> Result<()> {
     code(files)?;
     ensure!(
@@ -79,6 +85,7 @@ pub fn check(files: &Members, p: &Program) -> Result<()> {
                 .any(|n| n.to_ascii_lowercase().ends_with(".sip")),
         "missing subroutine or unexpected script in project"
     );
+
     if !p.tags.is_empty() {
         let data = files
             .get("build.tag")
@@ -97,6 +104,7 @@ pub fn check(files: &Members, p: &Program) -> Result<()> {
             )
         }
     }
+
     let mut drawing = Drawing::converted();
     let macros = p
         .sections
@@ -108,6 +116,7 @@ pub fn check(files: &Members, p: &Program) -> Result<()> {
             ))
         })
         .collect();
+
     for (title, rs) in &p.sections {
         let section = files
             .get(&section_path(title))
@@ -122,6 +131,7 @@ pub fn check(files: &Members, p: &Program) -> Result<()> {
             actual == expected,
             "WindLDR mnemonic mismatch in {title}\nexpected {expected:?}\nfound {actual:?}"
         );
+
         let mut offset = 0;
         for (i, r) in rs.iter().enumerate() {
             let (cells, _, _) = drawing.cells(r)?;
@@ -149,6 +159,7 @@ pub fn check(files: &Members, p: &Program) -> Result<()> {
     }
     Ok(())
 }
+
 fn checked(cmd: &mut Command) -> Result<()> {
     let status = cmd.status()?;
     ensure!(
@@ -158,6 +169,7 @@ fn checked(cmd: &mut Command) -> Result<()> {
     );
     Ok(())
 }
+
 pub fn run(root: &Path, bytes: &[u8], program: &Program) -> Result<()> {
     let local = root.canonicalize()?.join(".local");
     let prefix = local.join("prefix");
@@ -166,6 +178,7 @@ pub fn run(root: &Path, bytes: &[u8], program: &Program) -> Result<()> {
         prefix.join(wind).join("WINDLDR.exe").is_file(),
         "WindLDR missing in .local/prefix (see README)"
     );
+
     let tmp = tempfile::tempdir_in(&local)?;
     let clone = tmp.path().join("wine");
     let helper = tmp.path().join("driver.exe");
@@ -185,6 +198,7 @@ pub fn run(root: &Path, bytes: &[u8], program: &Program) -> Result<()> {
     )?;
     let project = clone.join("drive_c/build.pjw");
     fs::write(&project, bytes)?;
+
     let mut display = Command::new("Xvfb")
         .args([
             "-displayfd",
@@ -198,6 +212,7 @@ pub fn run(root: &Path, bytes: &[u8], program: &Program) -> Result<()> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?;
+
     // Always shut down this copy's Wine server and display, including on failure.
     let result = (|| -> Result<()> {
         let mut number = String::new();
@@ -234,6 +249,7 @@ pub fn run(root: &Path, bytes: &[u8], program: &Program) -> Result<()> {
     let _ = display.kill();
     let _ = display.wait();
     result?;
+
     let files = project::members(fs::File::open(project)?)?;
     ensure!(
         files.get("build.ldr").is_some_and(|b| !b.is_empty()),

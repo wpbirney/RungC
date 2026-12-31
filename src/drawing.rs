@@ -1,39 +1,53 @@
 //! WindLDR 9.5 drawing records. Conversion supplies the compiled offsets,
 //! mnemonic cache and state IDs, which are absent in editable projects.
+
 use crate::{
     catalog::*,
     ladder::{Network, Test, Test::*},
 };
 use anyhow::{Result, bail, ensure};
 use std::collections::HashMap;
+
 type Bytes = Vec<u8>;
+
 trait Fields {
     fn u32(&mut self, n: usize);
+
     fn u16(&mut self, n: usize);
+
     fn ints(&mut self, v: &[usize]);
+
     fn text(&mut self, s: &str);
+
     fn field(&mut self, s: &str);
+
     fn strings(&mut self, s: &[String]);
 }
+
 impl Fields for Bytes {
     fn u32(&mut self, n: usize) {
         self.extend((n as u32).to_le_bytes())
     }
+
     fn u16(&mut self, n: usize) {
         self.extend((n as u16).to_le_bytes())
     }
+
     fn ints(&mut self, v: &[usize]) {
         for &n in v {
             self.u32(n)
         }
     }
+
     fn text(&mut self, s: &str) {
         self.u32(s.len());
         self.extend(s.as_bytes())
     }
+
     fn field(&mut self, s: &str) {
         self.text(&padded(s))
     }
+
     fn strings(&mut self, s: &[String]) {
         self.u32(s.len());
         for v in s {
@@ -41,12 +55,15 @@ impl Fields for Bytes {
         }
     }
 }
+
 macro_rules! values {
     ($($v:expr),* $(,)?) => { [$(($v).to_string()),*] };
 }
+
 macro_rules! fields {
     ($($v:expr),* $(,)?) => { Vec::from(values![$($v),*]) };
 }
+
 pub fn padded(s: &str) -> String {
     if let Some(d) = s.strip_prefix('D').and_then(|s| s.strip_suffix(":P15")) {
         return format!("D{d:0>4}:P15");
@@ -69,6 +86,7 @@ pub fn padded(s: &str) -> String {
     }
     s.into()
 }
+
 fn cell(id: u32, x: usize, end: usize, y: usize, height: usize) -> Bytes {
     let mut data = Vec::with_capacity(24);
     data.extend(id.to_le_bytes());
@@ -77,6 +95,7 @@ fn cell(id: u32, x: usize, end: usize, y: usize, height: usize) -> Bytes {
     }
     data
 }
+
 fn element(id: u32, x: usize, end: usize, args: &[String]) -> Bytes {
     let mut b = cell(id, x, end, 0, 0);
     for v in args {
@@ -84,6 +103,7 @@ fn element(id: u32, x: usize, end: usize, args: &[String]) -> Bytes {
     }
     b
 }
+
 fn block(id: u32, x: usize, end: usize, args: &[String], ty: u8, mask: u8) -> Bytes {
     let mut b = cell(id, x, end, 0, 0);
     b.u32(1);
@@ -91,12 +111,14 @@ fn block(id: u32, x: usize, end: usize, args: &[String], ty: u8, mask: u8) -> By
     b.extend([ty, mask]);
     b
 }
+
 #[derive(Default)]
 pub struct Drawing {
     pub converted: bool,
     edge: usize,
     ids: HashMap<String, usize>,
 }
+
 impl Drawing {
     pub fn converted() -> Self {
         Self {
@@ -104,8 +126,10 @@ impl Drawing {
             ..Self::default()
         }
     }
+
     fn advanced(&mut self, r: &Network, f: &Form, start: usize) -> Result<Bytes> {
         let a = &r.args;
+
         let op = r.op.as_str();
         let mut b = cell(f.id, start, 9, 0, 0);
         if op != "JOG" {
@@ -141,6 +165,7 @@ impl Drawing {
             }
             _ => {}
         }
+
         let reg = |i: usize| a[i][1..].parse::<usize>();
         let mut fields = fields![f.option];
         fields.extend_from_slice(a);
@@ -250,6 +275,7 @@ impl Drawing {
         if !r.paths.is_empty() {
             height = r.paths.len()
         }
+
         let mut cells = vec![cell(1036, 0, 0, 0, height)];
         let mut lower = vec![];
         let mut x = 0;
@@ -315,6 +341,7 @@ impl Drawing {
                 }
             }
         }
+
         let op = r.op.as_str();
         let a = &r.args;
         let id = crate::catalog::element(op);
@@ -323,6 +350,7 @@ impl Drawing {
         } else {
             r.repeat.to_string()
         };
+
         let (start, output) = match op {
             "UMACRO" => (
                 6,
@@ -412,12 +440,14 @@ impl Drawing {
         Ok((cells.concat(), height, cells.len()))
     }
 }
+
 fn contact_cell(t: &Test, x: usize, y: usize) -> Bytes {
     let Contact(a, n) = t else { unreachable!() };
     let mut b = cell(if *n { 1002 } else { 1001 }, x, x + 1, y, 0);
     b.field(a);
     b
 }
+
 fn wires(cells: &mut Vec<Bytes>, path: &[Test], x: usize, end: usize, y: usize) {
     for (k, t) in path.iter().enumerate() {
         cells.push(contact_cell(t, x + k, y))
@@ -426,6 +456,7 @@ fn wires(cells: &mut Vec<Bytes>, path: &[Test], x: usize, end: usize, y: usize) 
         cells.push(cell(1016, k, k + 1, y, 0))
     }
 }
+
 pub fn comment(s: &str) -> Bytes {
     let mut b = vec![];
     if s.is_empty() {
@@ -442,6 +473,7 @@ pub fn comment(s: &str) -> Bytes {
     }
     b
 }
+
 pub fn subroutine(header: &[u8], title: &str, rs: &[Network]) -> Result<Bytes> {
     ensure!((1..=65535).contains(&rs.len()), "invalid ladder rung count");
     let mut b = vec![];
@@ -460,6 +492,7 @@ pub fn subroutine(header: &[u8], title: &str, rs: &[Network]) -> Result<Bytes> {
     }
     b.u32(rs.len());
     let (mut line, mut pixel) = (1, 0);
+
     let mut drawing = Drawing::default();
     for (i, r) in rs.iter().enumerate() {
         let (cells, height, count) = drawing.cells(r)?;
@@ -477,6 +510,7 @@ pub fn subroutine(header: &[u8], title: &str, rs: &[Network]) -> Result<Bytes> {
         line += height;
         pixel += height * 68 + 17 + 17 * lines
     }
+
     b.ints(&[1018, pixel]);
     Ok(b)
 }

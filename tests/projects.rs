@@ -5,11 +5,13 @@ use idec_cc::{
     verify,
 };
 use std::{fs, io::Write, path::Path, process::Command};
+
 fn archive(payload: &[u8]) -> Vec<u8> {
     let mut z = GzEncoder::new(vec![], Compression::best());
     z.write_all(payload).unwrap();
     z.finish().unwrap()
 }
+
 #[test]
 fn corrupt_projects() {
     for raw in [
@@ -37,9 +39,11 @@ fn corrupt_projects() {
     files.insert("another.COD".into(), vec![1]);
     assert!(project::code(&files).is_err());
 }
+
 fn build(src: &str) -> Members {
     project::members(&project::build(&compile(src).unwrap()).unwrap()[..]).unwrap()
 }
+
 #[test]
 fn editable_ladder_only() {
     let template = project::members(project::TEMPLATE).unwrap();
@@ -67,6 +71,7 @@ fn editable_ladder_only() {
         );
     }
 }
+
 #[test]
 fn geometry_and_comments() {
     let files = build("scan{M0=I0;}");
@@ -82,6 +87,7 @@ fn geometry_and_comments() {
     assert!(String::from_utf8_lossy(&files[SUB]).contains("a &amp; b &lt; c</KEY>"));
     assert!(String::from_utf8_lossy(&files["build.tag"]).contains("Name=\"Q0001\" Tag=\"fan\""));
 }
+
 #[test]
 fn coverage_matches_documentation() {
     assert_eq!(
@@ -98,6 +104,7 @@ fn coverage_matches_documentation() {
         186
     );
 }
+
 #[test]
 fn standalone_cli() {
     let dir = tempfile::tempdir().unwrap();
@@ -145,6 +152,7 @@ fn deep_expressions() {
         "line 1: program too deeply nested"
     );
 }
+
 #[test]
 fn split_at_preset_contacts() {
     let src = "scan{if (I0 && I1 && I2 && CC_GE(C1,2)) D0=D1+8;}";

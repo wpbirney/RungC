@@ -1,4 +1,5 @@
 //! Lower typed source into ordered networks, preserving scan and branch semantics.
+
 use crate::{
     catalog::*,
     check::{comparison, numeric_kind},
@@ -14,18 +15,23 @@ use std::{
 };
 
 type Path = Vec<Test>;
+
 fn on(a: impl ToString) -> Test {
     Contact(a.to_string(), false)
 }
+
 fn off(a: impl ToString) -> Test {
     Contact(a.to_string(), true)
 }
+
 fn series(g: &[Test], tests: impl IntoIterator<Item = Test>) -> Path {
     g.iter().cloned().chain(tests).collect()
 }
+
 fn contacts(path: &[Test]) -> bool {
     path.iter().all(|c| matches!(c, Contact(..)))
 }
+
 macro_rules! args {
     ($($v:expr),* $(,)?) => { vec![$(($v).to_string()),*] };
 }
@@ -39,6 +45,7 @@ struct Drive {
     needs_original: bool,
     written: Option<String>,
 }
+
 #[derive(Default)]
 struct Lower {
     networks: Vec<Network>,
@@ -55,6 +62,7 @@ struct Lower {
     breaks: Vec<String>,
     continues: Vec<String>,
 }
+
 impl Lower {
     fn bit(&mut self) -> Result<String> {
         let n = self.bit_index;
@@ -63,6 +71,7 @@ impl Lower {
         self.max_bits = self.max_bits.max(self.bit_index);
         Ok(format!("M{}", 7997 - n / 8 * 10 - n % 8))
     }
+
     fn word(&mut self, w: i64) -> Result<String> {
         self.word_index -= w;
         self.low_word = self.low_word.min(self.word_index);
@@ -72,11 +81,13 @@ impl Lower {
         );
         Ok(format!("D{}", self.word_index))
     }
+
     fn capture(&mut self, path: &[Test]) -> Result<Test> {
         let tmp = self.bit()?;
         self.emit(path, "OUT", args![tmp], "W")?;
         Ok(on(tmp))
     }
+
     fn emit(&mut self, tests: &[Test], op: &str, args: Vec<String>, m: &str) -> Result<()> {
         let mut path = tests.to_vec();
         if path.is_empty()
@@ -87,12 +98,14 @@ impl Lower {
         {
             path.push(on("M8125"))
         }
+
         // WindLDR allows nine columns including the output and one parallel group.
         let parallel = |t: &Test| matches!(t, Parallel(_));
         while path.iter().filter(|t| parallel(t)).count() > 1 {
             let i = path.iter().position(parallel).unwrap();
             path[i] = self.capture(&path[i..=i])?;
         }
+
         let limit = if op == "UMACRO" {
             6
         } else if let Some(f) = form(op) {
@@ -113,6 +126,7 @@ impl Lower {
             let t = self.capture(&path[i..i + n])?;
             path.splice(i..i + n, [t]);
         }
+
         let instance = if op == "PIDD" {
             ensure!(self.pidd < 32, "at most 32 PIDD controllers");
             self.pidd += 1;
@@ -131,10 +145,12 @@ impl Lower {
         });
         Ok(())
     }
+
     fn array(&mut self, d: &Device, g: &[Test], write: Option<String>) -> Result<String> {
         let m = mode(d.kind());
         let stride = words(m);
         let index = d.index.as_deref().unwrap();
+
         // Widen once per statement, then guard both the P15 calculation and access.
         let pos = if let Some(p) = self.indices.get(index) {
             p.clone()
@@ -145,6 +161,7 @@ impl Lower {
             self.emit(g, "CVDT", args![value, p], "WTOL")?;
             p
         };
+
         let valid = series(
             g,
             [Compare(
@@ -159,6 +176,7 @@ impl Lower {
         } else {
             self.emit(&valid, "MOV", args![pos, "P15"], "L")?
         }
+
         let indirect = format!("{d}:P15");
         if let Some(v) = write {
             self.emit(&valid, "MOV", args![v, indirect], m)?;
@@ -169,6 +187,7 @@ impl Lower {
         self.emit(&valid, "MOV", args![indirect, out], m)?;
         Ok(out)
     }
+
     fn call(&mut self, e: &Expr, g: &[Test]) -> Result<String> {
         let f = e.function.as_ref().unwrap();
         let staged = e.args.iter().skip(1).any(coils::calls);
@@ -191,6 +210,7 @@ impl Lower {
             }
             values.push(out);
         }
+
         if staged {
             for (p, v) in f.params.iter().zip(values) {
                 if p.kind() == "bit" {
@@ -200,12 +220,14 @@ impl Lower {
                 }
             }
         }
+
         self.emit(g, "LCAL", args![f.number], "W")?;
         Ok(f.result
             .as_ref()
             .map(ToString::to_string)
             .unwrap_or_default())
     }
+
     fn arithmetic(
         &mut self,
         e: &Expr,
@@ -216,12 +238,14 @@ impl Lower {
         let op = e.op.as_str();
         let size = words(m);
         let output = |s: &mut Self| dest.clone().map_or_else(|| s.word(size), Ok);
+
         if op == "call" {
             let v = self.call(e, g)?;
             let out = output(self)?;
             self.emit(g, "MOV", args![v, out], m)?;
             return Ok(out);
         }
+
         if !mode(op).is_empty() || !math(op).is_empty() {
             let src = if !mode(op).is_empty() {
                 mode(&e.value.to_string())
@@ -247,6 +271,7 @@ impl Lower {
             }
             return Ok(out);
         }
+
         if op == "literal"
             && m == "W"
             && let Some(n) = e.value.int()
@@ -267,6 +292,7 @@ impl Lower {
             }
             return Ok(value);
         }
+
         if matches!(op, "<<" | ">>") {
             let out = output(self)?;
             self.arithmetic(&e.args[0], g, m, Some(out.clone()))?;
@@ -281,6 +307,7 @@ impl Lower {
             }
             return Ok(out);
         }
+
         let instr = match op {
             "+" => "ADD",
             "-" => "SUB",
@@ -300,6 +327,7 @@ impl Lower {
             args.insert(0, "0".into())
         }
         let footprint = result_words(instr, m);
+
         // Products store their upper word first. DIV stores quotient then remainder.
         if footprint > size {
             args.push(self.word(footprint)?);
@@ -322,9 +350,11 @@ impl Lower {
         }
         Ok(out)
     }
+
     fn condition(&mut self, e: &Expr, g: &[Test]) -> Result<Path> {
         self.predicate(e, g, false, false)
     }
+
     fn one_contact(&mut self, e: &Expr, g: &[Test]) -> Result<Test> {
         let mut tests = self.condition(e, g)?;
         if tests.len() == 1 && contacts(&tests) {
@@ -333,6 +363,7 @@ impl Lower {
             self.capture(&tests)
         }
     }
+
     fn predicate(&mut self, e: &Expr, g: &[Test], neg: bool, nested: bool) -> Result<Path> {
         let op = e.op.as_str();
         let test = match op {
@@ -433,6 +464,7 @@ impl Lower {
         };
         Ok(vec![if neg { test.inverse() } else { test }])
     }
+
     fn parallel(&mut self, parts: Vec<Path>) -> Result<Path> {
         let mut branches = vec![];
         for mut part in parts {
@@ -452,6 +484,7 @@ impl Lower {
         }
         Ok(vec![Parallel(branches)])
     }
+
     // Alternative arms contribute to one coil. Preserve previous contributions
     // only where a later assignment does not supersede them.
     fn drive(&mut self, dest: &str, g: &[Test], tests: Path, comments: bool) -> Result<()> {
@@ -497,6 +530,7 @@ impl Lower {
         self.drives.insert(dest.into(), d);
         Ok(())
     }
+
     fn push_break(&mut self, s: &Stmt, g: &[Test]) -> Result<Path> {
         let mut path = g.to_vec();
         let mut stop = String::new();
@@ -508,6 +542,7 @@ impl Lower {
         self.breaks.push(stop);
         Ok(path)
     }
+
     fn for_loop(&mut self, s: &Stmt, g: &[Test], controlled: bool) -> Result<()> {
         let gate = self.push_break(s, g)?;
         let skip = if transfers(&s.body, "continue") {
@@ -528,6 +563,7 @@ impl Lower {
         self.breaks.pop();
         Ok(())
     }
+
     fn switch(&mut self, s: &Stmt, g: &[Test], controlled: bool) -> Result<()> {
         let selector = self.word(words(&s.mode))?;
         self.arithmetic(&s.expr, g, &s.mode, Some(selector.clone()))?;
@@ -559,9 +595,11 @@ impl Lower {
         self.breaks.pop();
         Ok(())
     }
+
     fn branch(&mut self, s: &Stmt, g: &[Test], joins: &[String]) -> Result<()> {
         let mut tests = self.condition(&s.expr, g)?;
         let first = &s.body[0];
+
         // Snapshot a mutable condition before using it on multiple networks.
         if s.op == "when" && first.op == "call" && !first.expr.args.is_empty()
             || s.op == "if"
@@ -571,6 +609,7 @@ impl Lower {
         {
             tests = vec![self.capture(&tests)?]
         }
+
         self.block(&s.body, &series(g, tests.clone()), false)?;
         if !s.other.is_empty() {
             for addr in joins {
@@ -585,6 +624,7 @@ impl Lower {
         }
         Ok(())
     }
+
     fn block(&mut self, stmts: &[Stmt], g: &[Test], controlled: bool) -> Result<()> {
         let mut comments = vec![];
         for raw in stmts {
@@ -593,10 +633,12 @@ impl Lower {
             if !s.comment.is_empty() {
                 comments.push(s.comment.clone())
             }
+
             let start = self.networks.len();
             let mark = (self.word_index, self.bit_index);
             self.line = s.line;
             self.indices.clear();
+
             let mut joins = vec![];
             for addr in coils::shared(s) {
                 if !self.drives.contains_key(&addr) {
@@ -612,6 +654,7 @@ impl Lower {
                     joins.push(addr)
                 }
             }
+
             let op = s.op.as_str();
             let e = &s.expr;
             let d = &s.dest;
@@ -726,6 +769,7 @@ impl Lower {
                 }
                 _ => bail!("unsupported statement {op}"),
             }
+
             for addr in joins {
                 let drive = self.drives.remove(&addr).unwrap();
                 let last = drive
@@ -738,18 +782,21 @@ impl Lower {
                     }
                 }
             }
+
             if !comments.is_empty() && self.networks.len() > start {
                 let first = &mut self.networks[start];
                 comments.push(mem::take(&mut first.comment));
                 first.comment = comments.join("\n").trim().into();
                 comments.clear();
             }
+
             // Only parent temporaries stay live across statements.
             (self.word_index, self.bit_index) = mark;
         }
         Ok(())
     }
 }
+
 fn transfers(stmts: &[Stmt], op: &str) -> bool {
     stmts.iter().any(|s| {
         s.op == op
@@ -758,6 +805,7 @@ fn transfers(stmts: &[Stmt], op: &str) -> bool {
                 && (transfers(&s.body, op) || transfers(&s.other, op))
     })
 }
+
 fn check_devices(stmts: &[Stmt]) -> Result<()> {
     for s in stmts {
         let mut pending = vec![&s.expr];
@@ -801,9 +849,11 @@ fn check_devices(stmts: &[Stmt]) -> Result<()> {
     }
     Ok(())
 }
+
 pub fn compile(source: &str) -> Result<Program> {
     compile_for(source, Target::default())
 }
+
 pub fn compile_for(source: &str, target: Target) -> Result<Program> {
     // Deep expression trees need more stack than the default Rust test or
     // application thread provides. Reserve virtual space for the parser,
@@ -817,6 +867,7 @@ pub fn compile_for(source: &str, target: Target) -> Result<Program> {
             .unwrap_or_else(|err| std::panic::resume_unwind(err))
     })
 }
+
 fn lower(source: &str, target: Target) -> Result<Program> {
     let parsed = parse(source, target)?;
     let mut p = Program {
@@ -829,19 +880,23 @@ fn lower(source: &str, target: Target) -> Result<Program> {
         low_word: 8000,
         ..Lower::default()
     };
+
     let mut taken = HashSet::new();
     let count = parsed
         .sections
         .keys()
         .filter(|k| !k.starts_with("macro "))
         .count();
+
     for (title, body) in parsed.sections {
         check_devices(&body)?;
+
         // Keep live caller scratch storage separate from every callee.
         c.word_index = c.low_word;
         c.bit_index = c.max_bits;
         c.block(&body, &[], false)
             .map_err(|e| anyhow!("line {}: {e}", c.line))?;
+
         let mut labels = HashSet::new();
         for r in &c.networks {
             let op = r.op.as_str();

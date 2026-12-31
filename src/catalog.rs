@@ -1,4 +1,5 @@
 //! FC6A ladder catalog (B2342(2), ch. 3) and WindLDR 9.5 drawing records.
+
 pub struct Form {
     pub id: u32,
     pub sig: &'static str,
@@ -8,6 +9,7 @@ pub struct Form {
     pub repeat: bool,
     pub columns: usize,
 }
+
 impl Form {
     pub fn width(&self, args: usize) -> usize {
         if self.sig == "s...D" {
@@ -19,136 +21,164 @@ impl Form {
         }
     }
 }
+
 // Element ID, operand signature, type, register widths, option, repeat cell, fixed columns.
-#[rustfmt::skip]
-pub fn form(op:&str)->Option<Form>{
- let (id,sig,kind,spans,option,repeat,columns):(u32,_,_,&[i64],_,_,_)=match op {
-    "CWRD" => (1261, "mDkmD", "", &[1, 1, 1, 1, 6], "", false, 7),
-    "CWWT" => (1261, "mdkmD", "", &[1, 1, 1, 1, 6], "", false, 7),
-    "MACRO" => (1050, "xD", "", &[], "", false, 4),
-    "PULSST" => (1292, "D", "", &[8], "", false, 0),
-    "PWMST" => (1291, "D", "", &[8], "", false, 0),
-    "RAMPST" => (1293, "D", "", &[12], "", false, 0),
-    "ZRNST" => (1294, "D", "", &[14], "", false, 0),
-    "PIDST" => (1295, "DmD", "", &[40, 1, 16], "", false, 0),
-    "COMRF" => (1315, "", "", &[], "", false, 0),
-    "MSG" => (1366, "x", "", &[], "", false, 0),
-    "MOVC" => (1382, "xD", "", &[], "", false, 4),
-    "PID" => (1310, "DmddD", "I", &[40, 1, 1, 1, 1], "0-4095", false, 0),
-    "PIDA" => (1375, "Drm", "", &[40, 1, 1], "", false, 5),
-    "PIDD" => (1378, "Drmd", "", &[100, 1, 1, 2], "", false, 7),
-    "WKTIM" => (1267, "dddb", "", &[], "0", false, 0),
-    "WKTBL" => (1120, "ddddd", "", &[], "", false, 0),
-    "WEEK" => (1362, "Dmb", "", &[3, 1, 1], "", false, 5),
-    "YEAR" => (1361, "Dmb", "", &[4, 1, 1], "", false, 5),
-    "TXD" => (1090, "dmD", "", &[1, 1, 2], "", false, 0),
-    "RXD" => (1091, "DmD", "", &[1, 1, 2], "", false, 0),
-    "ETXD" => (1355, "dmD", "", &[1, 1, 2], "", false, 0),
-    "ERXD" => (1356, "DmD", "", &[1, 1, 2], "", false, 0),
-    "DLOG" => (1359, "xdmD", "", &[1, 1, 1, 2], "", false, 4),
-    "TRACE" => (1360, "xdmD", "", &[1, 1, 1, 2], "", false, 4),
-    "PING" => (1351, "dmD", "", &[2, 1, 2], "", false, 0),
-    "EMAIL" => (1352, "dmD", "", &[1, 1, 2], "", false, 0),
-    "SCRPT" => (1358, "sD", "", &[1, 2], "", false, 0),
-    "LABEL" => (1132, "k", "", &[], "", false, 1),
-    "LJMP" => (1129, "k", "", &[], "", false, 0),
-    "DJNZ" => (1131, "Dk", "", &[], "", false, 0),
-    "NSET" => (1097, "s...D", "W", &[], "", false, 0),
-    "DISP" => (1078, "db", "", &[], "BCD4", false, 4),
-    "DGRD" => (1079, "iqD", "", &[], "BCD4", false, 0),
-    "IOREF" => (1271, "p", "", &[], "", false, 0),
-    "HSCRF" => (1309, "k", "", &[], "", false, 1),
-    "FRQRF" => (1314, "k", "", &[], "", false, 1),
-    "XYFS" => (1134, "kkkkk", "W", &[], "", false, 0),
-    "SCALE" => (1368, "dDrDm", "W", &[1, 8, 1, 6, 1], "", false, 0),
-    "FLWA" => (1369, "drrDD", "", &[2, 1, 1, 10, 212], "", false, 0),
-    "FLWP" => (1370, "drrDD", "D", &[2, 1, 1, 16, 212], "", false, 0),
-    "CVXTY" => (1135, "ksD", "W", &[], "", false, 0),
-    "CVYTX" => (1136, "ksD", "W", &[], "", false, 0),
-    "ABS" => (1371, "s", "", &[2], "1", false, 0),
-    "JOG" => (1372, "Drrm", "", &[12, 1, 1, 1], "1", false, 0),
-    "DI" => (1284, "k", "", &[], "", false, 0),
-    "EI" => (1283, "k", "", &[], "", false, 0),
-    "IMOV" => (1054, "ddDd", "W", &[], "", true, 0),
-    "IMOVN" => (1055, "ddDd", "W", &[], "", true, 0),
-    "IBMV" => (1273, "mdmd", "", &[], "", true, 0),
-    "IBMVN" => (1274, "mdmd", "", &[], "", true, 0),
-    "ICMP>=" => (1102, "sssb", "W", &[], "", false, 0),
-    "TCCST" => (1333, "st", "W", &[], "", true, 0),
-    "BCDLS" => (1286, "Dk", "", &[2, 1], "", false, 0),
-    "ROTL" => (1071, "Dk", "W", &[], "", false, 0),
-    "ROTR" => (1072, "Dk", "W", &[], "", false, 0),
-    "CVDT" => (1296, "dD", "W", &[], "", true, 0),
-    "AVRG" => (1137, "dikDb", "W", &[1, 1, 1, 3, 1], "", false, 0),
-    "FIFOF" => (1340, "kkDm", "W", &[], "0", false, 0),
-    "FIEX" => (1341, "d", "W", &[], "0", false, 0),
-    "FOEX" => (1342, "D", "W", &[], "0", false, 0),
-    "DTDV" => (1117, "sD", "W", &[1, 2], "", false, 0),
-    "DTCB" => (1118, "dD", "W", &[2, 1], "", false, 0),
-    "ALT" => (1278, "b", "", &[], "", false, 0),
-    "ENCO" => (1275, "dkD", "", &[], "", false, 3),
-    "DECO" => (1276, "dD", "", &[1, 16], "1", false, 0),
-    "DTIM" => (1279, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
-    "DTMH" => (1280, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
-    "DTMS" => (1281, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
-    "DTML" => (1282, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
-    "TTIM" => (1285, "D", "", &[3], "", false, 0),
-    "NRS" => (1098, "ksD", "W", &[], "", false, 0),
-    "BMOV" => (1096, "dkD", "W", &[], "", false, 0),
-    "SWAP" => (1319, "sD", "W", &[], "", true, 0),
-    "HTOA" => (1113, "dkD", "W", &[], "", false, 0),
-    "ATOH" => (1114, "dkD", "W", &[], "", false, 0),
-    "BTOA" => (1115, "dkD", "W", &[], "", false, 0),
-    "ATOB" => (1116, "dkD", "W", &[], "", false, 0),
-    "BCNT" => (1277, "dkD", "", &[], "", false, 0),
-    "NDSRC" => (1344, "sdkD", "W", &[], "", false, 0),
-    "SFTL" => (1312, "Dkkk", "", &[], "", false, 0),
-    "SFTR" => (1313, "Dkkk", "", &[], "", false, 0),
-    "WSFT" => (1272, "skD", "", &[], "", false, 0),
-    "TADD" => (1345, "ddD", "", &[3, 3, 3], "0", false, 0),
-    "TSUB" => (1346, "ddD", "", &[3, 3, 3], "0", false, 0),
-    "HOUR" => (1347, "kDbD", "", &[1, 3, 1, 2], "", false, 0),
-    "HTOS" => (1349, "dD", "", &[3, 2], "", false, 0),
-    "STOH" => (1350, "dD", "", &[2, 3], "", false, 0),
-    "POW" => (1308, "ddD", "F", &[2, 2, 2], "", false, 0),
-    "PULS1" => (1268, "Drm", "", &[8, 1, 1], "1", false, 0),
-    "PWM1" => (1269, "Drm", "", &[8, 1, 1], "1", false, 0),
-    "RAMP1" => (1270, "Drm", "", &[12, 1, 1], "1", false, 0),
-    "ZRN1" => (1287, "Drrm", "", &[14, 1, 1, 1], "1", false, 0),
-    "ARAMP1" => (1363, "DrrDm", "", &[10, 1, 1, 11, 1], "1", false, 0),
-    "PULS2" => (1268, "Drm", "", &[8, 1, 1], "2", false, 0),
-    "PWM2" => (1269, "Drm", "", &[8, 1, 1], "2", false, 0),
-    "RAMP2" => (1270, "Drm", "", &[12, 1, 1], "2", false, 0),
-    "ZRN2" => (1287, "Drrm", "", &[14, 1, 1, 1], "2", false, 0),
-    "ARAMP2" => (1363, "DrrDm", "", &[10, 1, 1, 11, 1], "2", false, 0),
-    "PULS3" => (1268, "Drm", "", &[8, 1, 1], "3", false, 0),
-    "PWM3" => (1269, "Drm", "", &[8, 1, 1], "3", false, 0),
-    "PULS4" => (1268, "Drm", "", &[8, 1, 1], "4", false, 0),
-    "PWM4" => (1269, "Drm", "", &[8, 1, 1], "4", false, 0),
-    "RAD" => (1297, "dD", "F", &[2, 2], "", false, 0),
-    "DEG" => (1298, "dD", "F", &[2, 2], "", false, 0),
-    "SIN" => (1299, "dD", "F", &[2, 2], "", false, 0),
-    "COS" => (1300, "dD", "F", &[2, 2], "", false, 0),
-    "TAN" => (1301, "dD", "F", &[2, 2], "", false, 0),
-    "ASIN" => (1302, "dD", "F", &[2, 2], "", false, 0),
-    "ACOS" => (1303, "dD", "F", &[2, 2], "", false, 0),
-    "ATAN" => (1304, "dD", "F", &[2, 2], "", false, 0),
-    "LOG10" => (1305, "dD", "F", &[2, 2], "", false, 0),
-    "EXP" => (1306, "dD", "F", &[2, 2], "", false, 0),
-    "LOGE" => (1307, "dD", "F", &[2, 2], "", false, 0),
-    "CMP=" => (1334, "ssb", "W", &[], "", true, 0),
-    "CMP<>" => (1335, "ssb", "W", &[], "", true, 0),
-    "CMP<" => (1336, "ssb", "W", &[], "", true, 0),
-    "CMP>" => (1337, "ssb", "W", &[], "", true, 0),
-    "CMP<=" => (1338, "ssb", "W", &[], "", true, 0),
-    "CMP>=" => (1339, "ssb", "W", &[], "", true, 0),
-_=>return None,}; Some(Form{id,sig,kind,spans,option,repeat,columns})}
+pub fn form(op: &str) -> Option<Form> {
+    let (id, sig, kind, spans, option, repeat, columns): (u32, _, _, &[i64], _, _, _) = match op {
+        "CWRD" => (1261, "mDkmD", "", &[1, 1, 1, 1, 6], "", false, 7),
+        "CWWT" => (1261, "mdkmD", "", &[1, 1, 1, 1, 6], "", false, 7),
+        "MACRO" => (1050, "xD", "", &[], "", false, 4),
+
+        "PULSST" => (1292, "D", "", &[8], "", false, 0),
+        "PWMST" => (1291, "D", "", &[8], "", false, 0),
+        "RAMPST" => (1293, "D", "", &[12], "", false, 0),
+        "ZRNST" => (1294, "D", "", &[14], "", false, 0),
+        "PIDST" => (1295, "DmD", "", &[40, 1, 16], "", false, 0),
+
+        "COMRF" => (1315, "", "", &[], "", false, 0),
+        "MSG" => (1366, "x", "", &[], "", false, 0),
+        "MOVC" => (1382, "xD", "", &[], "", false, 4),
+
+        "PID" => (1310, "DmddD", "I", &[40, 1, 1, 1, 1], "0-4095", false, 0),
+        "PIDA" => (1375, "Drm", "", &[40, 1, 1], "", false, 5),
+        "PIDD" => (1378, "Drmd", "", &[100, 1, 1, 2], "", false, 7),
+
+        "WKTIM" => (1267, "dddb", "", &[], "0", false, 0),
+        "WKTBL" => (1120, "ddddd", "", &[], "", false, 0),
+        "WEEK" => (1362, "Dmb", "", &[3, 1, 1], "", false, 5),
+        "YEAR" => (1361, "Dmb", "", &[4, 1, 1], "", false, 5),
+
+        "TXD" => (1090, "dmD", "", &[1, 1, 2], "", false, 0),
+        "RXD" => (1091, "DmD", "", &[1, 1, 2], "", false, 0),
+        "ETXD" => (1355, "dmD", "", &[1, 1, 2], "", false, 0),
+        "ERXD" => (1356, "DmD", "", &[1, 1, 2], "", false, 0),
+        "DLOG" => (1359, "xdmD", "", &[1, 1, 1, 2], "", false, 4),
+        "TRACE" => (1360, "xdmD", "", &[1, 1, 1, 2], "", false, 4),
+        "PING" => (1351, "dmD", "", &[2, 1, 2], "", false, 0),
+        "EMAIL" => (1352, "dmD", "", &[1, 1, 2], "", false, 0),
+        "SCRPT" => (1358, "sD", "", &[1, 2], "", false, 0),
+
+        "LABEL" => (1132, "k", "", &[], "", false, 1),
+        "LJMP" => (1129, "k", "", &[], "", false, 0),
+        "DJNZ" => (1131, "Dk", "", &[], "", false, 0),
+        "NSET" => (1097, "s...D", "W", &[], "", false, 0),
+        "DISP" => (1078, "db", "", &[], "BCD4", false, 4),
+        "DGRD" => (1079, "iqD", "", &[], "BCD4", false, 0),
+        "IOREF" => (1271, "p", "", &[], "", false, 0),
+        "HSCRF" => (1309, "k", "", &[], "", false, 1),
+        "FRQRF" => (1314, "k", "", &[], "", false, 1),
+
+        "XYFS" => (1134, "kkkkk", "W", &[], "", false, 0),
+        "SCALE" => (1368, "dDrDm", "W", &[1, 8, 1, 6, 1], "", false, 0),
+        "FLWA" => (1369, "drrDD", "", &[2, 1, 1, 10, 212], "", false, 0),
+        "FLWP" => (1370, "drrDD", "D", &[2, 1, 1, 16, 212], "", false, 0),
+        "CVXTY" => (1135, "ksD", "W", &[], "", false, 0),
+        "CVYTX" => (1136, "ksD", "W", &[], "", false, 0),
+        "ABS" => (1371, "s", "", &[2], "1", false, 0),
+        "JOG" => (1372, "Drrm", "", &[12, 1, 1, 1], "1", false, 0),
+        "DI" => (1284, "k", "", &[], "", false, 0),
+        "EI" => (1283, "k", "", &[], "", false, 0),
+
+        "IMOV" => (1054, "ddDd", "W", &[], "", true, 0),
+        "IMOVN" => (1055, "ddDd", "W", &[], "", true, 0),
+        "IBMV" => (1273, "mdmd", "", &[], "", true, 0),
+        "IBMVN" => (1274, "mdmd", "", &[], "", true, 0),
+        "ICMP>=" => (1102, "sssb", "W", &[], "", false, 0),
+        "TCCST" => (1333, "st", "W", &[], "", true, 0),
+        "BCDLS" => (1286, "Dk", "", &[2, 1], "", false, 0),
+        "ROTL" => (1071, "Dk", "W", &[], "", false, 0),
+        "ROTR" => (1072, "Dk", "W", &[], "", false, 0),
+
+        "CVDT" => (1296, "dD", "W", &[], "", true, 0),
+        "AVRG" => (1137, "dikDb", "W", &[1, 1, 1, 3, 1], "", false, 0),
+        "FIFOF" => (1340, "kkDm", "W", &[], "0", false, 0),
+        "FIEX" => (1341, "d", "W", &[], "0", false, 0),
+        "FOEX" => (1342, "D", "W", &[], "0", false, 0),
+        "DTDV" => (1117, "sD", "W", &[1, 2], "", false, 0),
+        "DTCB" => (1118, "dD", "W", &[2, 1], "", false, 0),
+        "ALT" => (1278, "b", "", &[], "", false, 0),
+        "ENCO" => (1275, "dkD", "", &[], "", false, 3),
+        "DECO" => (1276, "dD", "", &[1, 16], "1", false, 0),
+
+        "DTIM" => (1279, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
+        "DTMH" => (1280, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
+        "DTMS" => (1281, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
+        "DTML" => (1282, "ssbD", "", &[1, 1, 1, 2], "", false, 0),
+        "TTIM" => (1285, "D", "", &[3], "", false, 0),
+
+        "NRS" => (1098, "ksD", "W", &[], "", false, 0),
+        "BMOV" => (1096, "dkD", "W", &[], "", false, 0),
+        "SWAP" => (1319, "sD", "W", &[], "", true, 0),
+        "HTOA" => (1113, "dkD", "W", &[], "", false, 0),
+        "ATOH" => (1114, "dkD", "W", &[], "", false, 0),
+        "BTOA" => (1115, "dkD", "W", &[], "", false, 0),
+        "ATOB" => (1116, "dkD", "W", &[], "", false, 0),
+        "BCNT" => (1277, "dkD", "", &[], "", false, 0),
+        "NDSRC" => (1344, "sdkD", "W", &[], "", false, 0),
+        "SFTL" => (1312, "Dkkk", "", &[], "", false, 0),
+        "SFTR" => (1313, "Dkkk", "", &[], "", false, 0),
+        "WSFT" => (1272, "skD", "", &[], "", false, 0),
+
+        "TADD" => (1345, "ddD", "", &[3, 3, 3], "0", false, 0),
+        "TSUB" => (1346, "ddD", "", &[3, 3, 3], "0", false, 0),
+        "HOUR" => (1347, "kDbD", "", &[1, 3, 1, 2], "", false, 0),
+        "HTOS" => (1349, "dD", "", &[3, 2], "", false, 0),
+        "STOH" => (1350, "dD", "", &[2, 3], "", false, 0),
+        "POW" => (1308, "ddD", "F", &[2, 2, 2], "", false, 0),
+
+        "PULS1" => (1268, "Drm", "", &[8, 1, 1], "1", false, 0),
+        "PWM1" => (1269, "Drm", "", &[8, 1, 1], "1", false, 0),
+        "RAMP1" => (1270, "Drm", "", &[12, 1, 1], "1", false, 0),
+        "ZRN1" => (1287, "Drrm", "", &[14, 1, 1, 1], "1", false, 0),
+        "ARAMP1" => (1363, "DrrDm", "", &[10, 1, 1, 11, 1], "1", false, 0),
+        "PULS2" => (1268, "Drm", "", &[8, 1, 1], "2", false, 0),
+        "PWM2" => (1269, "Drm", "", &[8, 1, 1], "2", false, 0),
+        "RAMP2" => (1270, "Drm", "", &[12, 1, 1], "2", false, 0),
+        "ZRN2" => (1287, "Drrm", "", &[14, 1, 1, 1], "2", false, 0),
+        "ARAMP2" => (1363, "DrrDm", "", &[10, 1, 1, 11, 1], "2", false, 0),
+        "PULS3" => (1268, "Drm", "", &[8, 1, 1], "3", false, 0),
+        "PWM3" => (1269, "Drm", "", &[8, 1, 1], "3", false, 0),
+        "PULS4" => (1268, "Drm", "", &[8, 1, 1], "4", false, 0),
+        "PWM4" => (1269, "Drm", "", &[8, 1, 1], "4", false, 0),
+
+        "RAD" => (1297, "dD", "F", &[2, 2], "", false, 0),
+        "DEG" => (1298, "dD", "F", &[2, 2], "", false, 0),
+        "SIN" => (1299, "dD", "F", &[2, 2], "", false, 0),
+        "COS" => (1300, "dD", "F", &[2, 2], "", false, 0),
+        "TAN" => (1301, "dD", "F", &[2, 2], "", false, 0),
+        "ASIN" => (1302, "dD", "F", &[2, 2], "", false, 0),
+        "ACOS" => (1303, "dD", "F", &[2, 2], "", false, 0),
+        "ATAN" => (1304, "dD", "F", &[2, 2], "", false, 0),
+        "LOG10" => (1305, "dD", "F", &[2, 2], "", false, 0),
+        "EXP" => (1306, "dD", "F", &[2, 2], "", false, 0),
+        "LOGE" => (1307, "dD", "F", &[2, 2], "", false, 0),
+
+        "CMP=" => (1334, "ssb", "W", &[], "", true, 0),
+        "CMP<>" => (1335, "ssb", "W", &[], "", true, 0),
+        "CMP<" => (1336, "ssb", "W", &[], "", true, 0),
+        "CMP>" => (1337, "ssb", "W", &[], "", true, 0),
+        "CMP<=" => (1338, "ssb", "W", &[], "", true, 0),
+        "CMP>=" => (1339, "ssb", "W", &[], "", true, 0),
+        _ => return None,
+    };
+    Some(Form {
+        id,
+        sig,
+        kind,
+        spans,
+        option,
+        repeat,
+        columns,
+    })
+}
+
 pub const BASIC: &[&str] = &[
     "AND", "ANDLOD", "ANDN", "BPP", "BPS", "BRD", "CC=", "CC>=", "CDP", "CDPD", "CNT", "CNTD",
     "CUD", "CUDD", "DC=", "DC>=", "END", "JEND", "JMP", "LOD", "LODN", "MCR", "MCS", "OR", "ORLOD",
     "ORN", "OUT", "OUTN", "RST", "SET", "SFR", "SFRN", "SOTD", "SOTU", "TIM", "TIMO", "TMH",
     "TMHO", "TML", "TMLO", "TMS", "TMSO",
 ];
+
 pub const ADVANCED: &[&str] = &[
     "NOP", "MOV", "MOVN", "IMOV", "IMOVN", "MOVC", "BMOV", "IBMV", "IBMVN", "NSET", "NRS", "XCHG",
     "TCCST", "CMP=", "CMP<>", "CMP<", "CMP>", "CMP<=", "CMP>=", "ICMP>=", "LC=", "LC<>", "LC<",
@@ -163,24 +193,34 @@ pub const ADVANCED: &[&str] = &[
     "FIEX", "FOEX", "NDSRC", "TADD", "TSUB", "HTOS", "STOH", "HOUR", "DLOG", "TRACE", "SCRPT",
     "SCALE", "FLWA", "FLWP", "UMACRO", "TXD", "ETXD", "RXD", "ERXD", "PING", "EMAIL", "COMRF",
 ];
+
 pub const EDITOR: &[&str] = &[
     "CWRD", "CWWT", "MACRO", "PIDST", "PULSST", "PWMST", "RAMPST", "ZRNST",
 ];
+
 pub const TYPED: &[&str] = &[
     "CMP<", "CMP<=", "CMP<>", "CMP=", "CMP>", "CMP>=", "CVDT", "NRS", "NSET",
 ];
+
 pub const REPEAT: &[&str] = &[
     "ADD", "ANDW", "DIV", "MOV", "MOVN", "MUL", "ORW", "SUB", "XORW",
 ];
+
 pub const TIMERS: &[&str] = &["TIM", "TIMO", "TMH", "TMHO", "TML", "TMLO", "TMS", "TMSO"];
+
 pub const COILS: &[&str] = &["OUT", "OUTN", "RST", "SET"];
+
 pub const COUNTERS: &[&str] = &["CDP", "CDPD", "CNT", "CNTD", "CUD", "CUDD", "SFR", "SFRN"];
+
 pub const MODES: &[&str] = &["word", "int", "dword", "long", "float"];
+
 pub const NUMERIC: &[&str] = &[
     "MOV", "ADD", "SUB", "MUL", "DIV", "SUM", "INC", "DEC", "MOVN", "ROOT", "XCHG", "ANDW", "ORW",
     "XORW", "HTOB", "BTOH", "RNDM",
 ];
+
 pub const COMPARE: &[&str] = &["LC<", "LC<=", "LC<>", "LC=", "LC>", "LC>="];
+
 pub fn element(op: &str) -> u32 {
     match op {
         "SFR" => 1024,
@@ -239,6 +279,7 @@ pub fn element(op: &str) -> u32 {
         _ => 0,
     }
 }
+
 pub fn arity(op: &str) -> usize {
     match op {
         "INC" => 1,
@@ -261,6 +302,7 @@ pub fn arity(op: &str) -> usize {
         _ => 0,
     }
 }
+
 pub fn data_type(op: &str) -> u8 {
     match op {
         "" => 0,
@@ -272,6 +314,7 @@ pub fn data_type(op: &str) -> u8 {
         _ => 0,
     }
 }
+
 pub fn mode(op: &str) -> &'static str {
     match op {
         "word" => "W",
@@ -282,6 +325,7 @@ pub fn mode(op: &str) -> &'static str {
         _ => "",
     }
 }
+
 pub fn supported(op: &str) -> &'static str {
     match op {
         "MOV" => "WIDLF",
@@ -304,6 +348,7 @@ pub fn supported(op: &str) -> &'static str {
         _ => "",
     }
 }
+
 pub fn alias(op: &str) -> &'static str {
     match op {
         "CMP_EQ" => "CMP=",
@@ -316,6 +361,7 @@ pub fn alias(op: &str) -> &'static str {
         _ => "",
     }
 }
+
 pub fn contact(op: &str) -> &'static str {
     match op {
         "CC_EQ" => "CC=",
@@ -325,6 +371,7 @@ pub fn contact(op: &str) -> &'static str {
         _ => "",
     }
 }
+
 pub fn edge(op: &str) -> &'static str {
     match op {
         "rising" => "SOTU",
@@ -334,6 +381,7 @@ pub fn edge(op: &str) -> &'static str {
         _ => "",
     }
 }
+
 pub fn math(op: &str) -> &'static str {
     match op {
         "pow" => "POW",
@@ -352,6 +400,7 @@ pub fn math(op: &str) -> &'static str {
         _ => "",
     }
 }
+
 pub fn initial(op: u32) -> &'static str {
     match op {
         1291 => "0 100 0 100000000 -1 -1",
@@ -359,7 +408,8 @@ pub fn initial(op: u32) -> &'static str {
         1293 => "0 100 100 100 0 0 100000000 -1 -1",
         1294 => "0 100 0 100 -1",
         1295 => {
-            "0 0 32767 -32768 1 1 1 100 99 1 1 4095 0 100 0 100 10000 500 4095 100 1 0 0 0 0 0 1 0 0"
+            "0 0 32767 -32768 1 1 1 100 99 1 1 4095 0 100 0 100 10000 \
+             500 4095 100 1 0 0 0 0 0 1 0 0"
         }
         1368 => "0 100 0 100.0 0.0 0.0",
         1268 => "0 0 100 100000000 -1 -1",
@@ -369,6 +419,7 @@ pub fn initial(op: u32) -> &'static str {
         _ => "",
     }
 }
+
 pub fn precedence(op: &str) -> u8 {
     match op {
         "||" => 1,
@@ -392,6 +443,7 @@ pub fn precedence(op: &str) -> u8 {
         _ => 0,
     }
 }
+
 // Fixed settings from the WindLDR Settings tab. PIDD instance IDs go at offset six.
 pub fn settings(op: &str) -> &'static [u8] {
     match op {

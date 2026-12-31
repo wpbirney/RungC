@@ -12,6 +12,7 @@ pub enum Cpu {
     D16,
     D32,
 }
+
 #[derive(Clone, Copy, Default)]
 pub struct Target {
     pub cpu: Cpu,
@@ -21,6 +22,7 @@ pub struct Target {
 static ADDRESS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(TC|TP|CC|CP|[IQMDRTC])([0-9]{1,6})(?:\.([0-9]{1,2}))?$").unwrap()
 });
+
 pub fn address(name: &str) -> bool {
     ADDRESS.is_match(&name.to_ascii_uppercase())
 }
@@ -35,6 +37,7 @@ pub struct Device {
     pub index: Option<Box<Expr>>,
     pub internal: bool,
 }
+
 impl Device {
     pub fn new(bank: &str, n: i64) -> Self {
         Self {
@@ -43,6 +46,7 @@ impl Device {
             ..Self::default()
         }
     }
+
     pub fn parse(name: &str, target: Target) -> Result<Self> {
         let upper = name.to_ascii_uppercase();
         let Some(m) = ADDRESS.captures(&upper) else {
@@ -112,6 +116,7 @@ impl Device {
             ..Self::new(bank, n)
         })
     }
+
     pub fn kind(&self) -> &'static str {
         self.numeric.unwrap_or(
             if self.bit.is_some() || matches!(self.bank.as_str(), "I" | "Q" | "M" | "R" | "T" | "C")
@@ -122,6 +127,7 @@ impl Device {
             },
         )
     }
+
     pub fn writable(&self) -> bool {
         match self.bank.as_str() {
             "M" => !(8000..10000).contains(&self.n),
@@ -130,6 +136,7 @@ impl Device {
             _ => false,
         }
     }
+
     pub fn span(&self, size: i64) -> Result<()> {
         if self.bank != "D" {
             return Ok(());
@@ -150,6 +157,7 @@ impl Device {
         Ok(())
     }
 }
+
 impl fmt::Display for Device {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}{}", self.bank, self.n)?;
@@ -159,6 +167,7 @@ impl fmt::Display for Device {
         Ok(())
     }
 }
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Value {
     Dev(Device),
@@ -167,6 +176,7 @@ pub enum Value {
     #[default]
     None,
 }
+
 impl Value {
     pub fn dev(&self) -> Option<&Device> {
         if let Self::Dev(d) = self {
@@ -175,6 +185,7 @@ impl Value {
             None
         }
     }
+
     pub fn int(&self) -> Option<i64> {
         if let Self::Int(n) = self {
             Some(*n)
@@ -182,12 +193,14 @@ impl Value {
             None
         }
     }
+
     pub fn span(&self, n: i64) -> Result<()> {
         if let Some(d) = self.dev() {
             d.span(n)?
         }
         Ok(())
     }
+
     pub fn zero(&self) -> bool {
         match self {
             Self::Int(0) => true,
@@ -196,6 +209,7 @@ impl Value {
         }
     }
 }
+
 impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -206,6 +220,7 @@ impl fmt::Display for Value {
         }
     }
 }
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Function {
     pub name: String,
@@ -214,6 +229,7 @@ pub struct Function {
     pub params: Vec<Device>,
     pub result: Option<Device>,
 }
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Expr {
     pub op: String,
@@ -222,6 +238,7 @@ pub struct Expr {
     pub value: Value,
     pub function: Option<Box<Function>>,
 }
+
 impl Expr {
     pub fn new(op: &str, kind: &'static str, args: Vec<Self>) -> Self {
         Self {
@@ -231,6 +248,7 @@ impl Expr {
             ..Self::default()
         }
     }
+
     pub fn from_value(value: Value) -> Self {
         let (op, kind) = if let Some(d) = value.dev() {
             ("device", d.kind())
@@ -242,9 +260,11 @@ impl Expr {
             ..Self::new(op, kind, vec![])
         }
     }
+
     pub fn lit(n: i64) -> Self {
         Self::from_value(Value::Int(n))
     }
+
     pub fn text(&self) -> String {
         let a: Vec<_> = self.args.iter().map(Self::text).collect();
         let op = &self.op;
@@ -258,6 +278,7 @@ impl Expr {
         }
     }
 }
+
 #[derive(Debug, Clone, Default)]
 pub struct Stmt {
     pub line: usize,
@@ -272,6 +293,7 @@ pub struct Stmt {
     pub mode: String,
     pub comment: String,
 }
+
 impl Stmt {
     pub fn new(line: usize, op: &str) -> Self {
         Self {
@@ -281,13 +303,16 @@ impl Stmt {
             ..Self::default()
         }
     }
+
     pub fn bit_write(&self) -> bool {
         self.op == "=" && self.dest.kind() == "bit"
     }
 }
+
 pub fn words(m: &str) -> i64 {
     if matches!(m, "D" | "L" | "F") { 2 } else { 1 }
 }
+
 pub fn result_words(op: &str, m: &str) -> i64 {
     match op {
         "MUL" | "SUM" => 2,
@@ -303,6 +328,7 @@ pub struct Storage {
     pub peak_bits: i64,
     pub peak_regs: i64,
 }
+
 impl Storage {
     pub fn alloc(&mut self, k: &'static str) -> Result<Device> {
         let mut d = if k == "bit" {
@@ -326,6 +352,7 @@ impl Storage {
         d.internal = true;
         Ok(d)
     }
+
     pub fn next(&mut self) {
         self.bits = self.peak_bits;
         self.regs = self.peak_regs

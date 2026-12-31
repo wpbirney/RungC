@@ -1,4 +1,5 @@
 //! Expression types, numeric footprints and instruction operand checks.
+
 use crate::{catalog::*, model::*};
 use anyhow::{Result, bail, ensure};
 
@@ -22,6 +23,7 @@ pub fn literal(v: &Value, k: &str) -> Result<()> {
         }
         return Ok(());
     }
+
     let (lo, hi) = match k {
         "word" => (0, 65535),
         "int" => (-32768, 32767),
@@ -35,6 +37,7 @@ pub fn literal(v: &Value, k: &str) -> Result<()> {
     );
     Ok(())
 }
+
 pub fn operator(op: &str, k: &str) -> Result<()> {
     ensure!(
         !matches!(op, "<<" | ">>") || k == "word",
@@ -47,6 +50,7 @@ pub fn operator(op: &str, k: &str) -> Result<()> {
     ensure!(op != "%" || k != "float", "float division has no remainder");
     Ok(())
 }
+
 pub fn require(e: &Expr, k: &str) -> Result<()> {
     if e.kind == k {
         return Ok(());
@@ -74,6 +78,7 @@ pub fn require(e: &Expr, k: &str) -> Result<()> {
     }
     bail!("expected {k}, got {}", e.text())
 }
+
 pub fn cast_source(e: &Expr) -> &'static str {
     if !mode(e.kind).is_empty() {
         return e.kind;
@@ -93,15 +98,18 @@ pub fn cast_source(e: &Expr) -> &'static str {
     }
     source
 }
+
 pub fn comparison(op: &str) -> bool {
     matches!(op, "==" | "!=" | "<" | ">" | "<=" | ">=")
 }
+
 pub fn numeric_kind(a: &[Expr], fallback: &'static str) -> &'static str {
     a.iter()
         .map(|x| x.kind)
         .find(|k| !mode(k).is_empty())
         .unwrap_or(fallback)
 }
+
 pub fn binary(op: &str, a: Expr, b: Expr) -> Result<Expr> {
     let cmp = comparison(op);
     let bits = a.kind == "bit" || b.kind == "bit";
@@ -130,6 +138,7 @@ pub fn binary(op: &str, a: Expr, b: Expr) -> Result<Expr> {
     );
     Ok(Expr::new(op, if cmp { "bit" } else { k }, args))
 }
+
 pub fn index(e: &Expr) -> Result<i64> {
     let n = match &e.args[..] {
         [] => e
@@ -165,6 +174,7 @@ pub fn index(e: &Expr) -> Result<i64> {
     literal(&Value::Int(n), "word")?;
     Ok(n)
 }
+
 pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> Result<()> {
     let k = d.kind();
     let m = mode(k);
@@ -178,6 +188,7 @@ pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> 
             "{op} repeat needs [] on a register and a count of 1..99"
         )
     }
+
     if op == "XCHG" {
         ensure!(
             args[0].dev().is_some_and(Device::writable),
@@ -226,6 +237,7 @@ pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> 
     }
     Ok(())
 }
+
 pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String> {
     let Some(d) = args
         .last()
@@ -235,6 +247,7 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
         bail!("{op} requires a writable D destination")
     };
     let mut m = mode(d.kind());
+
     if op == "CVDT" {
         let Some(src) = args[0]
             .dev()
@@ -254,6 +267,7 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
         d.span(words(m) * if mask & 2 != 0 { count } else { 1 })?;
         return Ok(format!("{source}TO{m}"));
     }
+
     let (n, sources) = if op == "NRS" {
         ensure!(
             args.len() == 3 && matches!(args[0], Value::Int(1..=65535)),
@@ -282,6 +296,7 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
     }
     Ok(m.into())
 }
+
 pub fn compare(op: &str, args: &[Value], dest: &Device) -> Result<String> {
     ensure!(
         matches!(dest.bank.as_str(), "Q" | "M"),
@@ -304,6 +319,7 @@ pub fn compare(op: &str, args: &[Value], dest: &Device) -> Result<String> {
     }
     Ok(mode(k).into())
 }
+
 pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
     for (k, v) in f.sig.chars().zip(args) {
         let dev = v.dev();
@@ -311,7 +327,12 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
         let writable = dev.is_some_and(Device::writable);
         let valid = match k {
             'x' => {
-                matches!(v,Value::Text(t) if (1..=1023).contains(&t.len())&&t.bytes().all(|b|(32..127).contains(&b)))
+                matches!(
+                    v,
+                    Value::Text(t)
+                        if (1..=1023).contains(&t.len())
+                            && t.bytes().all(|b| (32..127).contains(&b))
+                )
             }
             'k' => v.int().is_some(),
             'r' => matches!(b, "I" | "M"),
@@ -332,6 +353,7 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
         };
         ensure!(valid, "invalid {op} operand {v}");
     }
+
     let mut widths = if f.spans.is_empty() {
         vec![1; args.len()]
     } else {
@@ -345,6 +367,7 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
     let last = || n(args.len() - 1);
     let text = || args[0].to_string();
     let alnum = || text().bytes().all(|x| x.is_ascii_alphanumeric());
+
     match op {
         "MACRO" => {
             ensure!(
@@ -456,6 +479,7 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
         }
         _ => {}
     }
+
     for (v, w) in args.iter().zip(widths) {
         v.span(w)?
     }

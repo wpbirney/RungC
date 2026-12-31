@@ -1,4 +1,5 @@
 //! Reference CLI outputs captured from the last Python revision, e4d5268.
+
 use idec_cc::compile;
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -9,6 +10,7 @@ fn hash(data: impl AsRef<[u8]>) -> String {
         .map(|x| format!("{x:02x}"))
         .collect()
 }
+
 #[test]
 fn python_reference() {
     let mut failures = vec![];

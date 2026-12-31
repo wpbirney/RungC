@@ -1,6 +1,8 @@
 //! Safe simplifications of bit assignments and shared branch conditions.
+
 use crate::{catalog::*, check::comparison, ladder::Test, model::*};
 use std::collections::BTreeSet;
+
 pub fn calls(e: &Expr) -> bool {
     e.op == "call"
         || e.value
@@ -9,6 +11,7 @@ pub fn calls(e: &Expr) -> bool {
             .is_some_and(calls)
         || e.args.iter().any(calls)
 }
+
 pub fn can_retest(tests: &[Test], stmt: &Stmt) -> bool {
     let mut contacts = vec![];
     let mut compares = false;
@@ -44,14 +47,17 @@ pub fn can_retest(tests: &[Test], stmt: &Stmt) -> bool {
             && !s.dest.index.as_deref().is_some_and(calls)
     })
 }
+
 fn atom(e: &Expr) -> bool {
     matches!(e.op.as_str(), "literal" | "device") && e.value.dev().is_none_or(|d| d.index.is_none())
 }
+
 fn simple(e: &Expr) -> bool {
     atom(e)
         || (matches!(e.op.as_str(), "!" | "&&" | "||") || comparison(&e.op))
             && e.args.iter().all(simple)
 }
+
 pub fn single(s: &Stmt) -> bool {
     let op = s.op.as_str();
     let e = &s.expr;
@@ -74,9 +80,11 @@ pub fn single(s: &Stmt) -> bool {
         || TIMERS.contains(&op)
         || matches!(op, "set" | "reset" | "break" | "continue")
 }
+
 fn bit(op: &str, a: Expr, b: Expr) -> Expr {
     Expr::new(op, "bit", vec![a, b])
 }
+
 fn choose(c: Expr, y: Expr, n: Expr) -> Option<Expr> {
     let neg = Expr::new("!", "bit", vec![c.clone()]);
     if y.op == "literal" && n.op == "literal" && y.value != n.value {
@@ -103,6 +111,7 @@ fn choose(c: Expr, y: Expr, n: Expr) -> Option<Expr> {
         bit("||", bit("&&", c, y), bit("&&", neg, n))
     })
 }
+
 pub fn fold(s: &Stmt, nested: bool) -> Option<Stmt> {
     if s.op == "switch" {
         return switch(s);
@@ -130,6 +139,7 @@ pub fn fold(s: &Stmt, nested: bool) -> Option<Stmt> {
         .join("\n");
     Some(y)
 }
+
 fn switch(s: &Stmt) -> Option<Stmt> {
     if s.expr.op != "device" || !atom(&s.expr) || s.body.len() > 8 {
         return None;
@@ -187,6 +197,7 @@ fn switch(s: &Stmt) -> Option<Stmt> {
         .join("\n");
     Some(a)
 }
+
 fn destinations(body: &[Stmt], out: &mut BTreeSet<String>) {
     for s in body {
         if s.bit_write() {
@@ -196,6 +207,7 @@ fn destinations(body: &[Stmt], out: &mut BTreeSet<String>) {
         destinations(&s.other, out)
     }
 }
+
 pub fn shared(s: &Stmt) -> BTreeSet<String> {
     let mut seen = BTreeSet::new();
     let mut shared = BTreeSet::new();
@@ -218,6 +230,7 @@ pub fn shared(s: &Stmt) -> BTreeSet<String> {
     }
     shared
 }
+
 pub fn reads(body: &[Stmt], addr: &str) -> bool {
     fn expr(e: &Expr, addr: &str) -> bool {
         e.op == "device" && e.value.to_string() == addr || e.args.iter().any(|a| expr(a, addr))

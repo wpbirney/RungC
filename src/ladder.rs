@@ -1,4 +1,5 @@
 //! Editable ladder networks shared by the listing and project backends.
+
 use crate::catalog::*;
 use indexmap::IndexMap;
 
@@ -11,7 +12,9 @@ pub enum Test {
     Compare(String, String, String, String),
     Preset(String, String, String),
 }
+
 use Test::*;
+
 impl Test {
     pub fn width(&self) -> usize {
         match self {
@@ -21,6 +24,7 @@ impl Test {
             _ => 1,
         }
     }
+
     pub fn inverse(&self) -> Self {
         match self {
             Contact(a, n) => Contact(a.clone(), !*n),
@@ -42,6 +46,7 @@ impl Test {
             _ => unreachable!("complex tests must be captured before inversion"),
         }
     }
+
     pub fn rename(&mut self, old: &str, new: &str) {
         match self {
             Contact(a, _) if a == old => *a = new.into(),
@@ -58,11 +63,13 @@ impl Test {
             _ => {}
         }
     }
+
     fn contact_line(&self, op: &str) -> String {
         let Contact(a, n) = self else { unreachable!() };
         format!("{op}{} {a}", if *n { "N" } else { "" })
     }
 }
+
 #[derive(Debug, Clone, Default)]
 pub struct Network {
     pub line: usize,
@@ -76,6 +83,7 @@ pub struct Network {
     pub mask: u8,
     pub comment: String,
 }
+
 impl Network {
     pub fn listing(&self) -> Vec<String> {
         let mut out = vec![];
@@ -158,11 +166,13 @@ impl Network {
         out
     }
 }
+
 #[derive(Default)]
 pub struct Program {
     pub sections: IndexMap<String, Vec<Network>>,
     pub tags: IndexMap<String, String>,
 }
+
 impl Program {
     pub fn listing(&self) -> String {
         let mut parts = vec![];
@@ -183,9 +193,11 @@ impl Program {
         }
         parts.join("\n\n") + "\n"
     }
+
     pub fn networks(&self) -> impl Iterator<Item = &Network> {
         self.sections.values().flatten()
     }
+
     pub fn links(&self) -> (bool, bool) {
         (
             self.networks()

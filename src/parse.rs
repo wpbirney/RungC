@@ -1,4 +1,5 @@
 //! Tokenization, scoped names and type-checked FC6A statements.
+
 use crate::{catalog::*, check::*, model::*};
 use anyhow::{Result, anyhow, bail, ensure};
 use indexmap::IndexMap;
@@ -10,8 +11,16 @@ use std::{
 };
 
 static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?s)"[^"\\\r\n]*"|//[^\n]*|/\*.*?\*/|[ \t\r\n\x0b\x0c]+|0[xX][a-fA-F0-9]+|[0-9]+\.[0-9]+|[0-9]+|[A-Za-z_][A-Za-z_0-9]*(?:\.[0-9]+)?|\+\+|--|&&|\|\||==|!=|<=|>=|<<|>>|[+*/%&|^\-]=|."#).unwrap()
+    Regex::new(concat!(
+        r#"(?s)"[^"\\\r\n]*"|"#,
+        r"//[^\n]*|/\*.*?\*/|[ \t\r\n\x0b\x0c]+|",
+        r"0[xX][a-fA-F0-9]+|[0-9]+\.[0-9]+|[0-9]+|",
+        r"[A-Za-z_][A-Za-z_0-9]*(?:\.[0-9]+)?|",
+        r"\+\+|--|&&|\|\||==|!=|<=|>=|<<|>>|[+*/%&|^\-]=|.",
+    ))
+    .unwrap()
 });
+
 fn ty(t: &str) -> Option<&'static str> {
     if t == "bit" {
         Some("bit")
@@ -19,9 +28,11 @@ fn ty(t: &str) -> Option<&'static str> {
         MODES.iter().copied().find(|&k| k == t)
     }
 }
+
 fn digit(t: &str) -> bool {
     t.as_bytes().first().is_some_and(u8::is_ascii_digit)
 }
+
 fn action_name(n: &str) -> bool {
     matches!(n, "NOP" | "RAMPL" | "END" | "LRET")
         || arity(n) > 0
@@ -30,17 +41,20 @@ fn action_name(n: &str) -> bool {
         || form(n).is_some()
         || !alias(n).is_empty()
 }
+
 pub struct Parsed {
     pub sections: IndexMap<String, Vec<Stmt>>,
     pub tags: IndexMap<String, String>,
     pub storage: Storage,
 }
+
 #[derive(Default)]
 struct Devices {
     timers: HashSet<i64>,
     counters: HashSet<i64>,
     shifts: HashSet<i64>,
 }
+
 #[derive(Default)]
 struct Parser<'a> {
     target: Target,
@@ -62,12 +76,14 @@ struct Parser<'a> {
     depth: usize,
     nesting: usize,
 }
+
 pub fn parse(src: &str, target: Target) -> Result<Parsed> {
     let mut p = Parser {
         target,
         ..Parser::default()
     };
     let mut line = 1;
+
     for m in TOKEN.find_iter(src) {
         let t = m.as_str();
         if t.starts_with("//") || t.starts_with("/*") {
@@ -81,6 +97,7 @@ pub fn parse(src: &str, target: Target) -> Result<Parsed> {
                 .map(|s| s.trim().strip_prefix('*').unwrap_or(s).trim())
                 .collect::<Vec<_>>()
                 .join("\n");
+
             let mut i = p.tokens.len();
             if i > 0 && p.tokens[i - 1].1 == line && matches!(p.tokens[i - 1].0, ";" | "}") {
                 i -= 1
@@ -93,19 +110,24 @@ pub fn parse(src: &str, target: Target) -> Result<Parsed> {
         }
         line += t.matches('\n').count();
     }
+
     p.tokens.push(("", line));
     p.program().map_err(|e| anyhow!("line {}: {e}", p.line()))
 }
+
 impl<'a> Parser<'a> {
     fn at(&self, offset: usize) -> &'a str {
         self.tokens.get(self.pos + offset).map_or("", |x| x.0)
     }
+
     fn token(&self) -> &'a str {
         self.at(0)
     }
+
     fn line(&self) -> usize {
         self.tokens[self.pos].1
     }
+
     fn take(&mut self) -> Result<&'a str> {
         let t = self.token();
         ensure!(!t.is_empty(), "expected token, got end of file");
@@ -115,12 +137,14 @@ impl<'a> Parser<'a> {
         self.pos += 1;
         Ok(t)
     }
+
     fn accept(&mut self, t: &str) -> bool {
         if self.token() != t {
             return false;
         }
         self.take().is_ok()
     }
+
     fn expect(&mut self, t: &str) -> Result<()> {
         if self.accept(t) {
             return Ok(());
@@ -138,6 +162,7 @@ impl<'a> Parser<'a> {
             }
         )
     }
+
     fn name(&self, n: &str) -> Result<()> {
         ensure!(
             !n.is_empty()
@@ -180,6 +205,7 @@ impl<'a> Parser<'a> {
         );
         Ok(())
     }
+
     fn resolve(&mut self, dynamic: bool, repeat: bool) -> Result<Value> {
         let n = self.take()?;
         if let Some((mut d, len)) = self.arrays.get(n).cloned() {
@@ -210,12 +236,14 @@ impl<'a> Parser<'a> {
         }
         Ok(Value::Dev(Device::parse(n, self.target)?))
     }
+
     fn dest(&mut self, dynamic: bool, repeat: bool) -> Result<Device> {
         match self.resolve(dynamic, repeat)? {
             Value::Dev(d) if d.writable() => Ok(d),
             v => bail!("cannot write to {v}"),
         }
     }
+
     fn unsigned(&mut self, limit: i64) -> Result<i64> {
         let t = self.take()?;
         ensure!(
@@ -230,6 +258,7 @@ impl<'a> Parser<'a> {
         ensure!(n <= limit, "literal exceeds {limit}");
         Ok(n)
     }
+
     fn operand(&mut self, max: i64) -> Result<Value> {
         if digit(self.token()) {
             Ok(Value::Int(self.unsigned(max)?))
@@ -237,11 +266,13 @@ impl<'a> Parser<'a> {
             self.resolve(false, false)
         }
     }
+
     fn constant(&mut self) -> Result<i64> {
         self.operand(65535)?
             .int()
             .ok_or_else(|| anyhow!("expected an unsigned constant"))
     }
+
     fn number(&mut self) -> Result<Value> {
         if self.token().contains('.') {
             let t = self.take()?;
@@ -251,6 +282,7 @@ impl<'a> Parser<'a> {
             Ok(Value::Int(self.unsigned(4294967295)?))
         }
     }
+
     fn numeric(&mut self, repeat: bool) -> Result<Value> {
         if self.accept("-") {
             Self::negative(self.number()?)
@@ -260,6 +292,7 @@ impl<'a> Parser<'a> {
             self.resolve(false, repeat)
         }
     }
+
     fn negative(v: Value) -> Result<Value> {
         match v {
             Value::Int(x) => Ok(Value::Int(-x)),
@@ -271,6 +304,7 @@ impl<'a> Parser<'a> {
             _ => bail!("expected literal"),
         }
     }
+
     fn expr(&mut self, min: u8) -> Result<Expr> {
         self.nesting += 1;
         ensure!(self.nesting <= 991, "program too deeply nested");
@@ -358,6 +392,7 @@ impl<'a> Parser<'a> {
             }
             _ => Expr::from_value(self.resolve(true, false)?),
         };
+
         let mut chain = 0;
         while precedence(self.token()) >= min {
             chain += 1;
@@ -368,6 +403,7 @@ impl<'a> Parser<'a> {
         self.nesting -= 1;
         Ok(e)
     }
+
     fn condition(&mut self, close_first: bool) -> Result<Expr> {
         self.expect("(")?;
         let v = self.expr(1)?;
@@ -380,6 +416,7 @@ impl<'a> Parser<'a> {
         }
         Ok(v)
     }
+
     fn call(&mut self, name: &str) -> Result<Expr> {
         let f = self.functions[name].clone();
         let mut args = vec![];
@@ -392,6 +429,7 @@ impl<'a> Parser<'a> {
             args.push(a)
         }
         self.expect(")")?;
+
         self.depth = self.depth.max(f.depth + 1);
         ensure!(
             self.depth <= 4,
@@ -403,6 +441,7 @@ impl<'a> Parser<'a> {
             ..Expr::new("call", k, args)
         })
     }
+
     fn scoped<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let names = self.names.clone();
         let old = (self.storage.bits, self.storage.regs);
@@ -411,6 +450,7 @@ impl<'a> Parser<'a> {
         (self.storage.bits, self.storage.regs) = old;
         result
     }
+
     fn block(&mut self, ret: Option<&Device>) -> Result<Vec<Stmt>> {
         self.expect("{")?;
         self.scoped(|p| {
@@ -441,6 +481,7 @@ impl<'a> Parser<'a> {
             Ok(body)
         })
     }
+
     fn body(&mut self) -> Result<Vec<Stmt>> {
         if self.token() == "{" {
             self.block(None)
@@ -448,6 +489,7 @@ impl<'a> Parser<'a> {
             self.scoped(|p| Ok(vec![p.statement()?]))
         }
     }
+
     fn annotate(&mut self, body: &mut [Stmt]) {
         if !self.pending.is_empty()
             && let Some(s) = body.first_mut()
@@ -457,6 +499,7 @@ impl<'a> Parser<'a> {
             self.pending.clear()
         }
     }
+
     fn statement(&mut self) -> Result<Stmt> {
         self.nesting += 1;
         ensure!(self.nesting <= 128, "program too deeply nested");
@@ -467,6 +510,7 @@ impl<'a> Parser<'a> {
         self.nesting -= 1;
         Ok(s)
     }
+
     fn stmt(&mut self) -> Result<Stmt> {
         let t = self.token();
         let mut s = Stmt::new(self.line(), t);
@@ -604,6 +648,7 @@ impl<'a> Parser<'a> {
         }
         Ok(s)
     }
+
     fn bound(&mut self) -> Result<i64> {
         let x = self.expr(1)?;
         ensure!(
@@ -613,6 +658,7 @@ impl<'a> Parser<'a> {
         require(&x, "word")?;
         index(&x)
     }
+
     fn for_loop(&mut self, s: &mut Stmt) -> Result<()> {
         self.expect("(")?;
         let kind = self.take()?;
@@ -633,6 +679,7 @@ impl<'a> Parser<'a> {
         );
         let end = self.bound()?;
         self.expect(";")?;
+
         let update = if matches!(self.token(), "++" | "--") {
             let op = self.take()?;
             self.expect(name)?;
@@ -661,6 +708,7 @@ impl<'a> Parser<'a> {
             relation != "!=" || ((end - start) * step >= 0 && (end - start) % step == 0),
             "for step cannot reach the bound"
         );
+
         let stop = end
             + match relation {
                 "<=" => 1,
@@ -674,8 +722,10 @@ impl<'a> Parser<'a> {
             self.expansions <= 65535,
             "for expansion exceeds 65535 iterations"
         );
+
         let first = self.pos;
         self.loops += 1;
+
         // Validate zero-trip bodies without claiming any of their devices or slots.
         let saved = (count == 0).then(|| {
             (
@@ -685,6 +735,7 @@ impl<'a> Parser<'a> {
                 self.storage.clone(),
             )
         });
+
         for i in 0..count.max(1) {
             let v = Value::Int(start + i as i64 * step);
             literal(&v, kind)?;
@@ -700,12 +751,14 @@ impl<'a> Parser<'a> {
                 })
             }
         }
+
         if let Some(old) = saved {
             (self.devices, self.fifo, self.depth, self.storage) = old
         }
         self.loops -= 1;
         Ok(())
     }
+
     fn switch(&mut self, s: &mut Stmt) -> Result<()> {
         self.expect("(")?;
         s.expr = self.expr(1)?;
@@ -748,6 +801,7 @@ impl<'a> Parser<'a> {
         ensure!(!s.body.is_empty(), "empty switch");
         Ok(())
     }
+
     fn counter(&mut self, s: &mut Stmt) -> Result<()> {
         let op = self.take()?;
         self.expect("(")?;
@@ -807,6 +861,7 @@ impl<'a> Parser<'a> {
         self.expect(")")?;
         self.expect(";")
     }
+
     fn mark_repeat(&mut self, s: &mut Stmt, i: usize) -> Result<()> {
         if self.accept("[") {
             self.expect("]")?;
@@ -814,6 +869,7 @@ impl<'a> Parser<'a> {
         }
         Ok(())
     }
+
     fn action(&mut self) -> Result<Stmt> {
         let line = self.line();
         let name = self.take()?;
@@ -948,6 +1004,7 @@ impl<'a> Parser<'a> {
         self.expect(";")?;
         Ok(s)
     }
+
     fn global(&mut self) -> Result<()> {
         let k = self.take()?;
         let name = self.take()?;
@@ -992,10 +1049,12 @@ impl<'a> Parser<'a> {
         }
         self.expect(";")
     }
+
     fn program(&mut self) -> Result<Parsed> {
         while (ty(self.token()).is_some() || self.token() == "const") && self.at(2) != "(" {
             self.global()?
         }
+
         let mut macros = IndexMap::new();
         let mut subs = IndexMap::new();
         while self.accept("macro") {
@@ -1019,6 +1078,7 @@ impl<'a> Parser<'a> {
             self.macros.insert(name, id);
             self.storage.next()
         }
+
         while self.token() == "void" || ty(self.token()).is_some() {
             let kind = self.take()?;
             let name = self.take()?;
@@ -1029,6 +1089,7 @@ impl<'a> Parser<'a> {
                 "function name too long or too many functions"
             );
             self.expect("(")?;
+
             self.depth = 1;
             let (f, body) = self.scoped(|p| {
                 let mut params = vec![];
@@ -1065,6 +1126,7 @@ impl<'a> Parser<'a> {
             self.functions.insert(name, f);
             subs.insert(format!("{number} {name}"), body);
         }
+
         self.depth = 1;
         let mut scan = vec![];
         while self.token() == "when" {
@@ -1085,6 +1147,7 @@ impl<'a> Parser<'a> {
             let s = scan.last_mut().unwrap();
             s.comment = format!("{}\n{}", s.comment, notes.join("\n")).trim().into()
         }
+
         let mut sections = IndexMap::new();
         sections.insert("0 Subroutine".into(), scan);
         sections.extend(subs);

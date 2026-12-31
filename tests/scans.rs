@@ -1,22 +1,27 @@
 //! Independent single-scan interpreter for the arithmetic, indexing and
 //! control-flow subset exercised by the original compiler tests.
+
 use idec_cc::{
     compile,
     ladder::{Program, Test},
 };
 use serde_json::Value;
 use std::{collections::BTreeMap, fs};
+
 type Memory = BTreeMap<String, i64>;
+
 fn address(mem: &Memory, key: &str) -> String {
     if let Some(base) = key.strip_suffix(":P15") {
         return format!("D{}", base[1..].parse::<i64>().unwrap() + mem["P15"]);
     }
     key.into()
 }
+
 fn read(mem: &Memory, key: &str) -> i64 {
     key.parse()
         .unwrap_or_else(|_| mem.get(&address(mem, key)).copied().unwrap_or(0))
 }
+
 fn energized(mem: &Memory, t: &Test) -> bool {
     match t {
         Test::Contact(a, neg) => (read(mem, a) != 0) != *neg,
@@ -36,6 +41,7 @@ fn energized(mem: &Memory, t: &Test) -> bool {
         _ => panic!("unexpected test {t:?}"),
     }
 }
+
 fn run(p: &Program, section: usize, mem: &mut Memory) {
     for r in &p.sections[section] {
         let enabled = r.tests.iter().all(|t| energized(mem, t));
@@ -65,6 +71,7 @@ fn run(p: &Program, section: usize, mem: &mut Memory) {
         mem.insert(address(mem, dest), v);
     }
 }
+
 #[test]
 fn scan_results() {
     let mut programs = BTreeMap::new();

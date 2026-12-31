@@ -18,10 +18,12 @@ struct Args {
     #[command(subcommand)]
     action: Action,
 }
+
 #[derive(Subcommand)]
 enum Action {
     /// Preview the generated ladder mnemonics
     List { source: PathBuf },
+
     /// Write an editable WindLDR project
     #[command(visible_alias = "compile")]
     Build {
@@ -29,29 +31,36 @@ enum Action {
         #[arg(short, long, default_value = "build")]
         out: PathBuf,
     },
+
     /// Convert an isolated copy with local WindLDR under Wine
     Verify { source: PathBuf },
+
     /// List project members and optionally extract the compiled code
     Inspect {
         project: PathBuf,
         #[arg(long)]
         extract_cod: Option<PathBuf>,
     },
+
     /// List C24 ladder coverage and model exclusions
     Catalog,
+
     /// Check the examples and generate the instruction coverage report
     Coverage,
 }
+
 fn run(action: Action) -> Result<()> {
     let source = match &action {
         Action::Catalog => {
             print!("{}", coverage::catalog());
             return Ok(());
         }
+
         Action::Coverage => {
             print!("{}", coverage::report(Path::new("examples"))?);
             return Ok(());
         }
+
         Action::Inspect {
             project: path,
             extract_cod,
@@ -68,10 +77,12 @@ fn run(action: Action) -> Result<()> {
             }
             return Ok(());
         }
+
         Action::List { source } | Action::Build { source, .. } | Action::Verify { source } => {
             source
         }
     };
+
     let src = fs::read_to_string(source)
         .with_context(|| source.display().to_string())?
         .replace("\r\n", "\n")
@@ -81,20 +92,24 @@ fn run(action: Action) -> Result<()> {
         print!("{}", program.listing());
         return Ok(());
     }
+
     let (serial, ethernet) = program.links();
     if serial {
         println!("Project settings change port 1 to User Protocol (115200, 7E1).")
     }
     if ethernet {
         println!(
-            "Project settings change connection 1 to User Communication Server (TCP 2102, allowed IP 192.0.2.1)."
+            "Project settings change connection 1 to User Communication Server \
+             (TCP 2102, allowed IP 192.0.2.1)."
         )
     }
     if program.networks().any(|r| r.op == "SCRPT") {
         println!(
-            "Register scripts in WindLDR Script Manager. Literal IDs require registration before conversion."
+            "Register scripts in WindLDR Script Manager. \
+             Literal IDs require registration before conversion."
         )
     }
+
     let data = project::build(&program)?;
     if let Action::Build { out, .. } = &action {
         let mut name = source.file_stem().unwrap().to_os_string();
@@ -104,6 +119,7 @@ fn run(action: Action) -> Result<()> {
             output.canonicalize().ok() != Some(source.canonicalize()?),
             "output would overwrite the source"
         );
+
         fs::create_dir_all(out)?;
         fs::write(&output, data)?;
         println!(
@@ -120,6 +136,7 @@ fn run(action: Action) -> Result<()> {
     }
     Ok(())
 }
+
 fn main() -> ExitCode {
     let args = Args::parse();
     match run(args.action) {
