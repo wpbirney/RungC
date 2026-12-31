@@ -49,7 +49,7 @@ fn editable_ladder_only() {
     let template = project::members(project::TEMPLATE).unwrap();
     for entry in fs::read_dir("examples").unwrap() {
         let path = entry.unwrap().path();
-        if path.extension().is_none_or(|s| s != "fc") {
+        if path.extension().is_none_or(|s| s != "rc") {
             continue;
         }
         let src = fs::read_to_string(&path).unwrap();
@@ -117,11 +117,11 @@ fn standalone_cli() {
             .unwrap()
     };
     let src = "scan{if(I4 && I1 && Q4) Q1=1;}";
-    fs::write(dir.path().join("sample.fc"), src).unwrap();
-    let list = run(&["list", "sample.fc"]);
+    fs::write(dir.path().join("sample.rc"), src).unwrap();
+    let list = run(&["list", "sample.rc"]);
     assert_eq!(list.stdout, b"LOD I4\nAND I1\nAND Q4\nOUT Q1\n");
     for op in ["compile", "build"] {
-        let res = run(&[op, "sample.fc", "-o", "out"]);
+        let res = run(&[op, "sample.rc", "-o", "out"]);
         assert!(res.status.success());
         assert_eq!(res.stdout, b"out/sample.pjw (rungs 1, sections 1)\n")
     }

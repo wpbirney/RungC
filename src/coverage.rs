@@ -82,7 +82,7 @@ fn signature(op: &str) -> &'static str {
 
 fn link(name: Option<&String>) -> String {
     if let Some(n) = name {
-        format!("[{}](../examples/{n})", n.trim_end_matches(".fc"))
+        format!("[{}](../examples/{n})", n.trim_end_matches(".rc"))
     } else {
         "—".into()
     }
@@ -102,7 +102,7 @@ pub fn report(dir: &Path) -> Result<String> {
     multi.remove("CVDT");
 
     for p in files {
-        if p.extension().is_none_or(|s| s != "fc") {
+        if p.extension().is_none_or(|s| s != "rc") {
             continue;
         }
         let name = p.file_name().unwrap().to_string_lossy().into_owned();
@@ -139,14 +139,14 @@ pub fn report(dir: &Path) -> Result<String> {
     );
 
     let mut output = String::new();
-    writeln!(output, "# Instruction coverage\n")?;
+    writeln!(output, "# RungC instruction coverage\n")?;
     writeln!(
         output,
         "Examples exercise {} of {} explicit C24 ladder entries \
          ({} from the manual catalog and {} additional editor macros). \
          One converted form qualifies. WindLDR supplies END and LRET. \
          RAMPL is unavailable on the C24P1CE. \
-         See the [README](../README.md) for limits.\n",
+         See the [RungC reference](language.md) for syntax and limits.\n",
         found.len(),
         ops.len(),
         ops.len() - EDITOR.len(),

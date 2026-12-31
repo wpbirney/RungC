@@ -9,14 +9,14 @@ tmp=$(mktemp -d "$PWD/build/package.XXXXXX")
 trap 'rm -r -- "$tmp"' EXIT
 mkdir -p "$tmp/idec-cc" "$tmp/ladder/listings"
 cp target/release/idec-cc "$tmp/idec-cc/"
-cp -r Cargo.toml Cargo.lock src tools tests "$tmp/idec-cc/"
+cp -r AGENTS.md Cargo.toml Cargo.lock src tools tests "$tmp/idec-cc/"
 for folder in "$tmp/idec-cc" "$tmp/ladder"; do
     cp -r README.md docs examples "$folder/"
 done
-for src in examples/*.fc; do
+for src in examples/*.rc; do
     stem=${src##*/}
     "$tmp/idec-cc/idec-cc" build "$src" -o "$tmp/ladder"
-    "$tmp/idec-cc/idec-cc" list "$src" > "$tmp/ladder/listings/${stem%.fc}.txt"
+    "$tmp/idec-cc/idec-cc" list "$src" > "$tmp/ladder/listings/${stem%.rc}.txt"
 done
 (
     cd "$tmp"

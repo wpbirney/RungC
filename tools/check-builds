@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for source in examples/*.fc; do
+for source in examples/*.rc; do
     ./idec-cc build "$source"
     ./idec-cc verify "$source"
 done

@@ -6,7 +6,7 @@ use std::{fs, path::Path};
 fn saved_conversions() {
     for p in fs::read_dir("examples").unwrap() {
         let source = p.unwrap().path();
-        if source.extension().is_none_or(|x| x != "fc") {
+        if source.extension().is_none_or(|x| x != "rc") {
             continue;
         }
         let name = source.file_stem().unwrap().to_str().unwrap();

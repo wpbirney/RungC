@@ -12,7 +12,7 @@ use std::{
 #[command(
     name = "idec-cc",
     version,
-    about = "Compile C-style source to FC6A-C24P1CE ladder."
+    about = "Compile RungC (.rc) source to editable FC6A-C24P1CE ladder."
 )]
 struct Args {
     #[command(subcommand)]
@@ -21,10 +21,10 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Action {
-    /// Preview the generated ladder mnemonics
+    /// Preview the ladder mnemonics for a RungC source file
     List { source: PathBuf },
 
-    /// Write an editable WindLDR project
+    /// Compile a RungC source file to an editable WindLDR project (.pjw)
     #[command(visible_alias = "compile")]
     Build {
         source: PathBuf,

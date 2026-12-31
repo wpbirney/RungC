@@ -1,4 +1,4 @@
-//! Compile FC6A source directly to editable WindLDR ladder.
+//! Compile RungC source directly to editable WindLDR ladder.
 
 pub mod catalog;
 mod check;
