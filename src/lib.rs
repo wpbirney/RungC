@@ -9,6 +9,7 @@ mod drawing;
 mod fc6a;
 pub mod ladder;
 mod lower;
+mod memory;
 mod model;
 mod parse;
 pub mod project;

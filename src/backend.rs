@@ -19,6 +19,10 @@ pub trait Program {
     fn build(&self) -> Result<Vec<u8>>;
     fn summary(&self) -> String;
 
+    fn memory_map(&self) -> Result<&str> {
+        bail!("memory map is unavailable for this controller")
+    }
+
     fn notices(&self) -> Vec<&'static str> {
         Vec::new()
     }

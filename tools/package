@@ -11,7 +11,7 @@ mkdir -p "$tmp/rungc" "$tmp/ladder/listings"
 cp target/release/rungc "$tmp/rungc/"
 cp -r AGENTS.md Cargo.toml Cargo.lock src tools tests "$tmp/rungc/"
 for folder in "$tmp/rungc" "$tmp/ladder"; do
-    cp -r README.md docs examples "$folder/"
+    cp -r README.md TODO.md docs examples "$folder/"
 done
 for src in examples/*.rc; do
     stem=${src##*/}

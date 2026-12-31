@@ -24,6 +24,9 @@ enum Action {
     /// Show supported RungC controller IDs and project formats
     Targets,
 
+    /// Show the global variables and their assigned PLC addresses
+    Map { source: PathBuf },
+
     /// Preview the ladder mnemonics for a RungC source file
     List { source: PathBuf },
 
@@ -96,9 +99,10 @@ fn run(action: Action) -> Result<()> {
             return Ok(());
         }
 
-        Action::List { source } | Action::Build { source, .. } | Action::Verify { source } => {
-            source
-        }
+        Action::Map { source }
+        | Action::List { source }
+        | Action::Build { source, .. }
+        | Action::Verify { source } => source,
     };
 
     let src = fs::read_to_string(source)
@@ -106,6 +110,10 @@ fn run(action: Action) -> Result<()> {
         .replace("\r\n", "\n")
         .replace('\r', "\n");
     let (backend, program) = backend::compile(&src)?;
+    if matches!(action, Action::Map { .. }) {
+        print!("{}", program.memory_map()?);
+        return Ok(());
+    }
     if matches!(action, Action::List { .. }) {
         print!("{}", program.listing());
         return Ok(());

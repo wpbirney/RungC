@@ -171,6 +171,7 @@ impl Network {
 pub struct Program {
     pub sections: IndexMap<String, Vec<Network>>,
     pub tags: IndexMap<String, String>,
+    pub memory_map: String,
 }
 
 impl Program {

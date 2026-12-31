@@ -68,6 +68,10 @@ impl backend::Program for Program {
         )
     }
 
+    fn memory_map(&self) -> Result<&str> {
+        Ok(&self.memory_map)
+    }
+
     fn notices(&self) -> Vec<&'static str> {
         let (serial, ethernet) = self.links();
         let mut notices = Vec::new();

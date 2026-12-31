@@ -806,19 +806,21 @@ fn transfers(stmts: &[Stmt], op: &str) -> bool {
     })
 }
 
-fn check_devices(stmts: &[Stmt]) -> Result<()> {
+fn bind_devices(stmts: &mut [Stmt], bases: &[i64]) -> Result<()> {
     for s in stmts {
-        let mut pending = vec![&s.expr];
+        let mut pending = vec![&mut s.expr];
         let mut devices = vec![];
         if !s.dest.bank.is_empty() {
-            devices.push(&s.dest)
+            devices.push(&mut s.dest)
         }
-        devices.extend(s.args.iter().filter_map(Value::dev));
+        for arg in &mut s.args {
+            if let Value::Dev(d) = arg {
+                devices.push(d);
+            }
+        }
         loop {
             if let Some(d) = devices.pop() {
-                if let Some(i) = &d.index {
-                    pending.push(i)
-                }
+                d.bind(bases);
                 ensure!(
                     d.internal
                         || !matches!(d.bank.as_str(), "D" | "M")
@@ -835,24 +837,29 @@ fn check_devices(stmts: &[Stmt]) -> Result<()> {
                     "line {}: unsupported ladder device {d}",
                     s.line
                 );
+                if let Some(i) = &mut d.index {
+                    pending.push(i)
+                }
             } else if let Some(e) = pending.pop() {
-                pending.extend(e.args.iter());
-                if let Some(d) = e.value.dev() {
+                pending.extend(e.args.iter_mut());
+                if let Value::Dev(d) = &mut e.value {
                     devices.push(d)
                 }
             } else {
                 break;
             }
         }
-        check_devices(&s.body)?;
-        check_devices(&s.other)?
+        bind_devices(&mut s.body, bases)?;
+        bind_devices(&mut s.other, bases)?
     }
     Ok(())
 }
 
 pub fn lower(parsed: Parsed) -> Result<Program> {
+    let layout = parsed.memory.layout()?;
     let mut p = Program {
-        tags: parsed.tags,
+        tags: layout.tags,
+        memory_map: layout.map,
         ..Program::default()
     };
     let mut c = Lower {
@@ -869,8 +876,8 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
         .filter(|k| !k.starts_with("macro "))
         .count();
 
-    for (title, body) in parsed.sections {
-        check_devices(&body)?;
+    for (title, mut body) in parsed.sections {
+        bind_devices(&mut body, &layout.bases)?;
 
         // Keep live caller scratch storage separate from every callee.
         c.word_index = c.low_word;

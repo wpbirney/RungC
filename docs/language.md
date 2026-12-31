@@ -7,7 +7,7 @@ RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the
 | Task | Read |
 |---|---|
 | Choose the controller | [Controller selection](#controller-selection) · [Program structure](#program-structure) |
-| Name PLC devices | [Declarations and addresses](#declarations-and-addresses) · [Comments and tag names](#comments-and-tag-names) |
+| Name PLC devices | [Declarations and addresses](#declarations-and-addresses) · [Automatic addresses](#automatic-addresses) · [Comments and tag names](#comments-and-tag-names) |
 | Control an output | [Coils and scan order](#coils-and-scan-order) · [Contacts and edges](#contacts-and-edges) |
 | Use an instruction | [Rungs and instruction calls](#rungs-and-instruction-calls) · [Advanced blocks](#advanced-blocks) · [Communication settings](#communication-settings) |
 | Choose a path or repeat code | [Branches and loops](#branches-and-loops) · [Native repeat operands](#native-repeat-operands) |
@@ -27,7 +27,7 @@ RungC gives programs a common syntax for variables, expressions and scan logic. 
 
 After the optional controller declaration, write these parts in order. Include at least one executable statement in a top-level `when` or the `scan` block.
 
-1. Declare global constants, device aliases and register arrays.
+1. Declare global constants, variables and register arrays.
 2. Define any `macro` blocks.
 3. Define functions, placing each function before its callers.
 4. Write any top-level `when` rungs.
@@ -55,11 +55,55 @@ scan {
 | Declaration | Meaning |
 |---|---|
 | `const limit = 100;` | A compile-time unsigned value from 0 to 65535. Use decimal or hexadecimal, e.g. `0x64`. |
+| `word count;` at file scope | A global with a compiler-assigned D address. Its value carries over between scans. |
 | `word count = D10;` at file scope | An alias. Reading or writing `count` accesses D10. This declaration never initializes D10. |
 | `word previous = count;` inside a block | A local copy taken when the statement runs. Later changes to `count` leave the copy alone. |
 | `word samples[8] = D100;` at file scope | Eight consecutive words, beginning at D100. |
 
 Names are case-sensitive. Use ASCII letters, digits and underscores, starting with a letter or underscore. Avoid keywords, instruction names, device addresses and names already in scope. Device addresses accept either case. Use uppercase as in the examples.
+
+### Automatic addresses
+
+Omit the device from a global declaration to let RungC choose the address. Pin physical I/O and externally referenced devices by naming their addresses explicitly. Save this example as `automatic.rc`.
+
+```c
+target "idec.fc6a-c24p1ce";
+
+bit cycle_done = I0;
+word cycles;
+float temperature;
+bit service_due;
+word history[4];
+word raw = D1;
+
+scan {
+    if (rising(cycle_done)) cycles++;
+    temperature = float(raw) * 0.1;
+    service_due = cycles >= 100;
+    history[cycles % 4] = raw;
+}
+```
+
+Run `./rungc map automatic.rc` to see the global allocation without writing a project. The output is tab-separated. WindLDR also gets a tag at each variable's base address.
+
+| Name | Type | Address | Binding |
+|---|---|---|---|
+| cycle_done | bit | I0 | fixed |
+| cycles | word | D0 | auto |
+| temperature | float | D2..D3 | auto |
+| service_due | bit | M0 | auto |
+| history | word[4] | D4..D7 | auto |
+| raw | word | D1 | fixed |
+
+**Explicit addresses take priority, regardless of declaration order.** Here `raw` reserves D1 even though it comes last. A declaration such as `word abx = d10;` reserves D10 even if the program never reads it. A `float` cannot straddle that address. RungC also accounts for raw device references in statements, paired registers, declared arrays and known instruction operand spans.
+
+The FC6A allocator places globals in declaration order, choosing the lowest contiguous free range that fits. Smaller variables can fill gaps left by larger ones.
+
+* `bit` uses M0–M7897, then M10000–M17497, skipping final digits 8 and 9. Use explicit addresses for physical I/O, timers and counters.
+* Numeric values use D0–D7899, then D10000–D55999. `word` and `int` take one word. `dword`, `long` and `float` take two. Numeric arrays occupy a contiguous range. An instruction that needs additional words or relays at an automatic scalar's base can expand its allocation. Array bounds still apply.
+* A global declaration emits no initialization rung. Global values persist between scans. Power-cycle retention depends on the PLC configuration. Inside a block, `word count;` is a local initialized to zero each time the declaration executes.
+
+**Review the map after edits.** Changes to declarations or device use can move automatic globals. Pin addresses shared with an HMI, another program or an external system. Reserve external work areas explicitly, for example `word hmi[20] = D100;`. The compiler cannot infer all indirect accesses or external writes. Explicit aliases may intentionally overlap one another.
 
 ### C24 address ranges
 
@@ -358,6 +402,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 |---|---|
 | `unsupported target` | Check the quoted ID against `./rungc targets`. |
 | `expected when or scan` | Check declaration order and put executable statements in `scan` or top-level `when` rungs. |
+| `cannot allocate` | Check the named variable's required contiguous span, fixed devices and instruction work areas. |
 | `unknown name or device` | Check spelling, case, scope and whether the name was declared before use. |
 | `must end in 0..7` | Skip the last digits 8 and 9 in I, Q and M addresses. |
 | `outside FC6A-C24 range` | Check the [onboard address ranges](#c24-address-ranges). Expansion I/O is disabled by default. |

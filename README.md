@@ -2,7 +2,7 @@
 
 **RungC** is a C-style language for writing PLC ladder logic. The `rungc` compiler runs natively on Linux and turns `.rc` source files into editable ladder projects.
 
-[First program](docs/getting-started.md) · [RungC language reference](docs/language.md) · [Instruction index](docs/coverage.md) · [Examples](examples/)
+[First program](docs/getting-started.md) · [RungC language reference](docs/language.md) · [Instruction index](docs/coverage.md) · [Examples](examples/) · [Roadmap](TODO.md)
 
 ## Supported controllers
 
@@ -55,6 +55,25 @@ OUT Q1
 Copy `build/fan.pjw` to Windows. In WindLDR 9.5, check the module configuration, open **Programs → Subroutines → 0 Subroutine** and run **Convert** (Ctrl+M). The [walkthrough](docs/getting-started.md) shows how to follow a program across scans and find its tags and comments.
 
 `build` also accepts `compile` as its command name. Use `-o DIRECTORY` to change the output directory. Each successful build replaces the same-named output. A failed build may leave an older project on disk. Keep the source file and save manual project edits separately. Some instructions change the [project's communication settings](docs/language.md#communication-settings).
+
+## Automatic memory allocation
+
+Declare a global without an address and RungC finds free storage for it. Pin addresses used by physical I/O or an HMI. Fixed addresses take priority even if declared last.
+
+```c
+target "idec.fc6a-c24p1ce";
+
+float temperature;
+bit above_limit;
+word raw = D0;
+
+scan {
+    temperature = float(raw) * 0.1;
+    above_limit = temperature > 75.0;
+}
+```
+
+Here `raw` reserves D0, `temperature` uses D1–D2 and `above_limit` uses M0. Save as `temperature.rc` and run `./rungc map temperature.rc` to see the assignments. Review the map after edits because automatic addresses can move. See [automatic addresses](docs/language.md#automatic-addresses) for arrays, scan behavior and reserved ranges.
 
 ## Instruction coverage
 

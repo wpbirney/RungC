@@ -16,8 +16,8 @@ The installed compiler reports its targets with `./rungc targets`. AutomationDir
 
 1. `src/rungc.rs` tokenizes the source, keeps comments and line numbers, and reads the optional controller declaration. It provides scalar type names and a shared expression parser. The backend supplies the meaning of operands and operators.
 2. `src/backend.rs` selects a registered controller using the exact ID. Files without a declaration keep the IDEC default. Selection happens before instruction and device validation, so an unknown controller never reaches the IDEC parser.
-3. The chosen compiler consumes the remaining tokens. It handles declarations, statements, valid instruction forms, device ranges, storage allocation and lowering. The `Program` interface supplies a listing, build bytes, a summary and optional notices and verification. The registry provides the file extension.
-4. `src/main.rs` handles file I/O. `list` only requests a listing. `build` writes the project. `verify` asks the selected backend to check the compiled bytes. The current `inspect`, `catalog` and `coverage` commands are IDEC-specific.
+3. The chosen compiler consumes the remaining tokens. It handles declarations, statements, valid instruction forms, device ranges, storage allocation and lowering. The `Program` interface supplies a listing, build bytes, a summary and optional memory map, notices and verification. The registry provides the file extension.
+4. `src/main.rs` handles file I/O. `map` shows address assignments. `list` only requests a listing. `build` writes the project. `verify` asks the selected backend to check the compiled bytes. The current `inspect`, `catalog` and `coverage` commands are IDEC-specific.
 
 For Rust callers, `rungc::backend::compile` follows the controller declaration. The original `rungc::compile` and `compile_for` APIs return typed IDEC networks for tools that work directly with FC6A instructions.
 
@@ -25,7 +25,7 @@ For Rust callers, `rungc::backend::compile` follows the controller declaration. 
 
 Keep the meaning of supported RungC constructs consistent. For example, an ordinary bit assignment drives a coil, `set` and `reset` change a latch, and a disabled numeric write preserves the prior value. Code can observe writes earlier in the same scan. Preserve those properties when translating branches or simplifying contacts.
 
-The FC6A parser still handles statement syntax alongside controller checks. When adding another controller, extract common statement parsing where both implementations use it. Keep controller instruction names, timer units, register layouts, native limits and project settings in the backend. Report an unsupported construct at its source line if the controller cannot implement its semantics.
+The FC6A parser still handles statement syntax alongside controller checks. When adding another controller, extract common statement parsing where both implementations use it. Keep automatic address allocation, controller instruction names, timer units, register layouts, native limits and project settings in the backend. Report an unsupported construct at its source line if the controller cannot implement its semantics.
 
 ## Adding a controller
 

@@ -1,6 +1,6 @@
 //! Expression types, numeric footprints and instruction operand checks.
 
-use crate::{catalog::*, model::*};
+use crate::{catalog::*, memory::Memory, model::*};
 use anyhow::{Result, bail, ensure};
 
 pub fn literal(v: &Value, k: &str) -> Result<()> {
@@ -175,7 +175,14 @@ pub fn index(e: &Expr) -> Result<i64> {
     Ok(n)
 }
 
-pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> Result<()> {
+pub fn word_call(
+    memory: &mut Memory,
+    op: &str,
+    args: &[Value],
+    d: &Device,
+    mask: u8,
+    count: i64,
+) -> Result<()> {
     let k = d.kind();
     let m = mode(k);
     ensure!(
@@ -206,7 +213,7 @@ pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> 
             args[0].dev().is_some() && matches!(args[1], Value::Int(1..=65535)),
             "invalid SUM source range"
         );
-        args[0].span(words(m) * args[1].int().unwrap())?
+        args[0].span(words(m) * args[1].int().unwrap(), memory)?
     }
     for (i, v) in args.iter().chain([&Value::Dev(d.clone())]).enumerate() {
         if op == "SUM" && i == 1 {
@@ -227,7 +234,7 @@ pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> 
                 "{op} expects {k} D registers"
             );
             if size > 1 || advance {
-                dev.span(size * if advance { count } else { 1 })?
+                dev.span(size * if advance { count } else { 1 }, memory)?
             }
         } else {
             ensure!(!advance, "only registers can advance");
@@ -238,7 +245,13 @@ pub fn word_call(op: &str, args: &[Value], d: &Device, mask: u8, count: i64) -> 
     Ok(())
 }
 
-pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String> {
+pub fn transfer(
+    memory: &mut Memory,
+    op: &str,
+    args: &[Value],
+    mask: u8,
+    count: i64,
+) -> Result<String> {
     let Some(d) = args
         .last()
         .and_then(Value::dev)
@@ -263,8 +276,11 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
             m = "F"
         }
         let source = mode(src.kind());
-        src.span(words(source) * if mask & 1 != 0 { count } else { 1 })?;
-        d.span(words(m) * if mask & 2 != 0 { count } else { 1 })?;
+        src.span(
+            words(source) * if mask & 1 != 0 { count } else { 1 },
+            memory,
+        )?;
+        d.span(words(m) * if mask & 2 != 0 { count } else { 1 }, memory)?;
         return Ok(format!("{source}TO{m}"));
     }
 
@@ -281,7 +297,7 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
         );
         ((args.len() - 1) as i64, &args[..args.len() - 1])
     };
-    d.span(n * words(m))?;
+    d.span(n * words(m), memory)?;
     for v in sources {
         if let Some(s) = v.dev() {
             ensure!(
@@ -289,7 +305,7 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
                 "{op} expects {} D registers",
                 d.kind()
             );
-            s.span(words(m))?
+            s.span(words(m), memory)?
         } else {
             literal(v, d.kind())?
         }
@@ -297,7 +313,7 @@ pub fn transfer(op: &str, args: &[Value], mask: u8, count: i64) -> Result<String
     Ok(m.into())
 }
 
-pub fn compare(op: &str, args: &[Value], dest: &Device) -> Result<String> {
+pub fn compare(memory: &mut Memory, op: &str, args: &[Value], dest: &Device) -> Result<String> {
     ensure!(
         matches!(dest.bank.as_str(), "Q" | "M"),
         "{op} requires an M or Q output"
@@ -312,7 +328,7 @@ pub fn compare(op: &str, args: &[Value], dest: &Device) -> Result<String> {
                 d.bank == "D" && !mode(k).is_empty() && d.kind() == k,
                 "{op} expects matching numeric D registers"
             );
-            d.span(words(mode(k)))?
+            d.span(words(mode(k)), memory)?
         } else {
             literal(v, k)?
         }
@@ -320,7 +336,7 @@ pub fn compare(op: &str, args: &[Value], dest: &Device) -> Result<String> {
     Ok(mode(k).into())
 }
 
-pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
+pub fn advanced(memory: &mut Memory, op: &str, f: &Form, args: &[Value]) -> Result<()> {
     for (k, v) in f.sig.chars().zip(args) {
         let dev = v.dev();
         let b = dev.map_or("", |d| &d.bank[..]);
@@ -377,6 +393,7 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
             widths[1] = (text().len() as i64 + 1) / 2
         }
         "CWRD" | "CWWT" => {
+            widths[3] = 2;
             ensure!(
                 !matches!(n(3), 7897 | 17497),
                 "communication macro needs two adjacent completion relays"
@@ -391,12 +408,16 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
         ),
         "PIDA" | "PIDD" => {
             let end = n(2) + if op == "PIDA" { 10 } else { 30 };
+            widths[2] = if op == "PIDA" { 16 } else { 32 };
+            memory.align_relay(args[2].dev().unwrap());
             ensure!(
                 n(2) % 10 == 0 && end <= 17490 && !(n(2) < 7900 && end >= 7900),
                 "invalid {op} control relay range"
             );
             ensure!(
-                op != "PIDD" || !(n(0) - 1..n(0) + 100).contains(&n(3)),
+                op != "PIDD"
+                    || args[0].dev().unwrap().slot != args[3].dev().unwrap().slot
+                    || !(n(0) - 1..n(0) + 100).contains(&n(3)),
                 "PIDD process variable overlaps its control registers"
             )
         }
@@ -413,16 +434,22 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
                 "XYFS needs increasing X values"
             )
         }
-        "SCALE" => ensure!(
-            !matches!(last(), 7897 | 17497),
-            "SCALE needs two consecutive status relays"
-        ),
-        "DISP" => ensure!(
-            !(args[1].dev().unwrap().bank == "Q" && n(1) > 2
-                || (7891..8000).contains(&n(1))
-                || n(1) > 17490),
-            "DISP needs eight consecutive outputs"
-        ),
+        "SCALE" => {
+            widths[4] = 2;
+            ensure!(
+                !matches!(last(), 7897 | 17497),
+                "SCALE needs two consecutive status relays"
+            )
+        }
+        "DISP" => {
+            widths[1] = 8;
+            ensure!(
+                !(args[1].dev().unwrap().bank == "Q" && n(1) > 2
+                    || (7891..8000).contains(&n(1))
+                    || n(1) > 17490),
+                "DISP needs eight consecutive outputs"
+            )
+        }
         "DGRD" => ensure!(
             n(0) <= 12 && n(1) <= 6,
             "DGRD needs four consecutive inputs and outputs"
@@ -444,6 +471,7 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
                 n(3) <= 17495 && !(7896..10000).contains(&n(3)),
                 "FIFO needs three consecutive status bits"
             );
+            widths[3] = 3;
             widths[2] = n(0) * n(1) + 2
         }
         "BMOV" => widths = vec![n(1), 1, n(1)],
@@ -475,13 +503,15 @@ pub fn advanced(op: &str, f: &Form, args: &[Value]) -> Result<()> {
                 .iter()
                 .any(|s| op.starts_with(s)) =>
         {
+            *widths.last_mut().unwrap() = 8;
+            memory.align_relay(args.last().unwrap().dev().unwrap());
             ensure!(last() % 10 == 0, "motion status must start at Mxxx0")
         }
         _ => {}
     }
 
     for (v, w) in args.iter().zip(widths) {
-        v.span(w)?
+        v.span(w, memory)?
     }
     Ok(())
 }

@@ -3,6 +3,7 @@
 use crate::{
     catalog::*,
     check::*,
+    memory::Memory,
     model::*,
     rungc::{Expressions, Source, digit, ty},
 };
@@ -24,7 +25,7 @@ fn action_name(n: &str) -> bool {
 
 pub struct Parsed {
     pub sections: IndexMap<String, Vec<Stmt>>,
-    pub tags: IndexMap<String, String>,
+    pub memory: Memory,
     pub storage: Storage,
 }
 
@@ -41,7 +42,7 @@ struct Parser<'a> {
     input: Source<'a>,
     names: HashMap<&'a str, Value>,
     arrays: HashMap<&'a str, (Device, i64)>,
-    tags: IndexMap<String, String>,
+    memory: Memory,
     storage: Storage,
     functions: HashMap<&'a str, Function>,
     macros: HashMap<&'a str, usize>,
@@ -227,7 +228,9 @@ impl<'a> Parser<'a> {
         if let Some(v) = self.names.get(n) {
             return Ok(v.clone());
         }
-        Ok(Value::Dev(Device::parse(n, self.target)?))
+        let d = Device::parse(n, self.target)?;
+        self.memory.reserve(&d, 1);
+        Ok(Value::Dev(d))
     }
 
     fn dest(&mut self, dynamic: bool, repeat: bool) -> Result<Device> {
@@ -799,7 +802,7 @@ impl<'a> Parser<'a> {
                         self.input.expect(",")?
                     }
                     let d = self.dest(false, false)?;
-                    s.mode = compare(op, &s.args, &d)?;
+                    s.mode = compare(&mut self.memory, op, &s.args, &d)?;
                     s.args.push(Value::Dev(d));
                 }
                 "NSET" | "NRS" | "CVDT" => {
@@ -821,7 +824,7 @@ impl<'a> Parser<'a> {
                             s.args.push(self.numeric(false)?)
                         }
                     }
-                    s.mode = transfer(op, &s.args, s.mask, s.repeat)?;
+                    s.mode = transfer(&mut self.memory, op, &s.args, s.mask, s.repeat)?;
                 }
                 _ if form(op).is_some() => {
                     let f = form(op).unwrap();
@@ -840,7 +843,7 @@ impl<'a> Parser<'a> {
                             self.operand(65535)?
                         })
                     }
-                    advanced(op, &f, &s.args)?;
+                    advanced(&mut self.memory, op, &f, &s.args)?;
                     if op == "FIFOF" {
                         ensure!(self.fifo.is_none(), "only FIFO format 0 is supported");
                         self.fifo = s.args[0].int()
@@ -848,6 +851,7 @@ impl<'a> Parser<'a> {
                         s.args[0].span(
                             self.fifo
                                 .ok_or_else(|| anyhow!("declare FIFOF before FIEX or FOEX"))?,
+                            &mut self.memory,
                         )?
                     }
                 }
@@ -889,7 +893,7 @@ impl<'a> Parser<'a> {
                     if s.mask != 0 && self.input.accept(",") {
                         s.repeat = self.constant()?
                     }
-                    word_call(op, &s.args, &s.dest, s.mask, s.repeat)?;
+                    word_call(&mut self.memory, op, &s.args, &s.dest, s.mask, s.repeat)?;
                 }
                 _ => bail!("unsupported ladder action {op}"),
             }
@@ -900,46 +904,61 @@ impl<'a> Parser<'a> {
     }
 
     fn global(&mut self) -> Result<()> {
+        let line = self.input.line();
         let k = self.input.take()?;
         let name = self.input.take()?;
         self.name(name)?;
-        if self.input.accept("[") {
-            ensure!(!mode(k).is_empty(), "arrays require a numeric type");
-            let length = self.constant()?;
-            self.input.expect("]")?;
+        if k == "const" {
             self.input.expect("=")?;
-            let mut d = Device::parse(self.input.take()?, self.target)?;
-            ensure!(
-                d.bank == "D" && d.bit.is_none() && length > 0,
-                "array needs a positive length and a D register base"
-            );
-            let size = length * words(mode(k));
-            d.span(size)?;
-            d.numeric = ty(k);
-            d.remaining = Some(size);
-            self.tags.entry(d.to_string()).or_insert(name.into());
-            self.arrays.insert(name, (d, length));
+            let value = self.unsigned(65535)?;
+            self.names.insert(name, Value::Int(value));
+            return self.input.expect(";");
+        }
+
+        let kind = ty(k).unwrap();
+        let length = if self.input.accept("[") {
+            ensure!(!mode(k).is_empty(), "arrays require a numeric type");
+            let n = self.constant()?;
+            self.input.expect("]")?;
+            Some(n)
+        } else {
+            None
+        };
+        let width = words(mode(k)) * length.unwrap_or(1);
+        let mut d = if self.input.token() == ";" {
+            self.memory.automatic(kind)
         } else {
             self.input.expect("=")?;
-            let v = if k == "const" {
-                Value::Int(self.unsigned(65535)?)
+            if length.is_some() {
+                Device::parse(self.input.take()?, self.target)?
             } else {
-                let Value::Dev(mut d) = self.resolve(false, false)? else {
+                let Value::Dev(device) = self.resolve(false, false)? else {
                     bail!("{name} must alias a {k} device")
                 };
-                if !mode(k).is_empty() && d.bank == "D" && d.kind() == "word" {
-                    if words(mode(k)) > 1 {
-                        d.span(2)?
-                    }
-                    d.numeric = ty(k)
-                }
-                ensure!(d.kind() == k, "{name} must alias a {k} device");
-                if d.bit.is_none() {
-                    self.tags.entry(d.to_string()).or_insert(name.into());
-                }
-                Value::Dev(d)
-            };
-            self.names.insert(name, v);
+                device
+            }
+        };
+        if let Some(n) = length {
+            ensure!(
+                d.bank == "D" && d.bit.is_none() && n > 0,
+                "array needs a positive length and a D register base"
+            );
+            d.remaining = Some(width);
+            d.numeric = Some(kind);
+        } else {
+            if !mode(k).is_empty() && d.bank == "D" && d.kind() == "word" {
+                d.numeric = Some(kind);
+            }
+            ensure!(d.kind() == k, "{name} must alias a {k} device");
+        }
+        self.memory.declare(name, line, &d, length, width);
+        if width > 1 || length.is_some() {
+            d.span(width, &mut self.memory)?;
+        }
+        if let Some(n) = length {
+            self.arrays.insert(name, (d, n));
+        } else {
+            self.names.insert(name, Value::Dev(d));
         }
         self.input.expect(";")
     }
@@ -1050,7 +1069,7 @@ impl<'a> Parser<'a> {
         sections.extend(macros);
         Ok(Parsed {
             sections,
-            tags: mem::take(&mut self.tags),
+            memory: mem::take(&mut self.memory),
             storage: mem::take(&mut self.storage),
         })
     }

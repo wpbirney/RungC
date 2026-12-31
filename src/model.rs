@@ -1,4 +1,4 @@
-use crate::catalog::*;
+use crate::{catalog::*, memory::Memory};
 use anyhow::{Result, bail, ensure};
 use regex::Regex;
 use std::{fmt, sync::LazyLock};
@@ -36,6 +36,7 @@ pub struct Device {
     pub remaining: Option<i64>,
     pub index: Option<Box<Expr>>,
     pub internal: bool,
+    pub slot: Option<usize>,
 }
 
 impl Device {
@@ -137,7 +138,14 @@ impl Device {
         }
     }
 
-    pub fn span(&self, size: i64) -> Result<()> {
+    pub fn bind(&mut self, bases: &[i64]) {
+        if let Some(slot) = self.slot.take() {
+            self.n += bases[slot];
+        }
+    }
+
+    pub fn span(&self, size: i64, memory: &mut Memory) -> Result<()> {
+        memory.reserve(self, size);
         if self.bank != "D" {
             return Ok(());
         }
@@ -149,7 +157,8 @@ impl Device {
         }
         ensure!(
             size >= 1
-                && (self.internal
+                && (self.slot.is_some()
+                    || self.internal
                     || self.n + size <= 7900
                     || self.n >= 10000 && self.n + size <= 56000),
             "unsupported D register range at {self} for {size} words"
@@ -194,9 +203,9 @@ impl Value {
         }
     }
 
-    pub fn span(&self, n: i64) -> Result<()> {
+    pub fn span(&self, n: i64, memory: &mut Memory) -> Result<()> {
         if let Some(d) = self.dev() {
-            d.span(n)?
+            d.span(n, memory)?
         }
         Ok(())
     }

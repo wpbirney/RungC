@@ -6,7 +6,7 @@ Start with the [walkthrough](docs/getting-started.md), [language reference](docs
 
 ## Controller selection
 
-* Each program targets one controller. Keep device addresses and controller-specific instructions in the `.rc` file. For new IDEC programs, put `target "idec.fc6a-c24p1ce";` before declarations.
+* Each program targets one controller. Keep fixed addresses and controller-specific instructions in the `.rc` file. Omit the address for an automatically allocated global. For new IDEC programs, put `target "idec.fc6a-c24p1ce";` before declarations.
 * The IDEC FC6A-C24P1CE is the only registered production target and the default for older files without a declaration. An unknown explicit ID must fail before device checks, project writes or verification. Run `./rungc targets` to see what the installed compiler supports.
 * Keep compilation native to Linux and offline. The FC6A backend emits editable WindLDR 9.5 `.pjw` projects. WindLDR on Windows performs final conversion. Generate ladder directly. Emit `SCRPT` only for explicit calls to user-registered scripts. There is no PLC communication or download step.
 * AutomationDirect CLICK is a future candidate. Keep support claims tied to specific models, implemented operations and tested project formats.
@@ -17,6 +17,7 @@ Work from the repository root. The `./rungc` launcher builds `target/release/run
 
 ```sh
 ./rungc targets
+./rungc map examples/coils.rc
 ./rungc list examples/coils.rc
 ./rungc build examples/coils.rc
 ./rungc inspect build/coils.pjw
@@ -25,7 +26,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-Use `-o DIRECTORY` to isolate builds. A successful build replaces the project with the same stem. A failed build can leave a stale file. Save manual WindLDR edits separately.
+Review [TODO.md](TODO.md) for planned work. Use `-o DIRECTORY` to isolate builds. A successful build replaces the project with the same stem. A failed build can leave a stale file. Save manual WindLDR edits separately.
 
 ## Where to make changes
 
@@ -35,11 +36,12 @@ Use `-o DIRECTORY` to isolate builds. A successful build replaces the project wi
 | Dispatch | `backend.rs`, `main.rs`, `lib.rs` | Controller registry, output interface, CLI and public API |
 | IDEC entry point | `fc6a.rs` | FC6A compiler, project notices, output and verification adapter |
 | IDEC frontend | `parse.rs`, `model.rs`, `check.rs` | Statements, scopes, device addresses, types, operands and register spans |
+| IDEC memory | `memory.rs` | Reserve explicit devices and instruction spans, then fit automatic globals into the lowest available M and D ranges. Check `tests/memory.rs`. |
 | IDEC instructions | `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |
 | IDEC ladder | `coils.rs`, `lower.rs`, `ladder.rs` | Coil paths, scan order, scratch allocation, networks and listings |
 | WindLDR | `drawing.rs`, `project.rs`, `verify.rs` | Geometry, operands, tags, comments, deterministic project bytes and editor checks |
 
-Use `rungc::backend::compile` to honor the controller named in a source file. Use `rungc::compile` or `rungc::compile_for` when working specifically with typed IDEC networks. The CLI routes `list`, `build` and `verify` through the selected backend. `inspect`, `catalog` and `coverage` are currently IDEC-specific.
+Use `rungc::backend::compile` to honor the controller named in a source file. Use `rungc::compile` or `rungc::compile_for` when working specifically with typed IDEC networks. The CLI routes `map`, `list`, `build` and `verify` through the selected backend. `inspect`, `catalog` and `coverage` are currently IDEC-specific.
 
 For another controller, implement a `Backend` descriptor and the `Program` interface, then register the descriptor in `TARGETS`. Keep `DEFAULT` stable. Reuse the shared expression parser. Extract common statement parsing as needed and keep device rules, instruction capabilities, storage and file formats in the controller implementation. Report unsupported operations at the source line. See the test-only backend in `src/backend.rs`.
 
