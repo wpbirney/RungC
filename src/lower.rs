@@ -2,7 +2,7 @@
 
 use crate::{
     catalog::*,
-    check::{comparison, numeric_kind},
+    check::{comparison, comparison_kind},
     coils,
     ladder::{Network, Program, Test, Test::*},
     model::*,
@@ -495,7 +495,7 @@ impl Lower<'_> {
                     }
                     return Ok(vec![left, right.inverse()]);
                 }
-                let m = mode(numeric_kind(&e.args, "word"));
+                let m = mode(comparison_kind(&e.args));
                 let suffix = match op {
                     "==" => "=",
                     "!=" => "<>",

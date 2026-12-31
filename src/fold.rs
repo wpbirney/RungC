@@ -3,7 +3,7 @@
 
 use crate::{
     catalog::{math, mode},
-    check::{cast_source, comparison, limits, numeric_kind},
+    check::{cast_source, comparison, comparison_kind, limits},
     model::{Expr, Stmt, Value},
 };
 use anyhow::{Result, anyhow, bail, ensure};
@@ -47,7 +47,7 @@ pub fn expression(e: &mut Expr, kind: &str) -> Result<()> {
         };
         k.as_str()
     } else if comparison(op) && e.args.iter().all(|a| a.kind != "bit") {
-        numeric_kind(&e.args, "word")
+        comparison_kind(&e.args)
     } else {
         kind
     };

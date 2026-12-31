@@ -26,7 +26,7 @@ fn python_reference() {
             .unwrap_or_else(|| fs::read_to_string(format!("examples/{name}")).unwrap());
         let label = format!("{} {name}", i + 1);
         // Keep the Python data immutable. Check intentional codegen changes
-        // against independently simplified source, including project bytes.
+        // against hand-written constants or casts, including project bytes.
         let equivalent = match i + 1 {
             76 => "scan { D0=4; D1=5; }",
             188 => "word n=D2; scan { n+=50; }",
@@ -34,6 +34,9 @@ fn python_reference() {
             258 => {
                 "long n=D0; float x=D2; scan { n=200000; x=3.75; M0=!(n>=-2147483648) && x>1.0; }"
             }
+            270 => "float x=D0; scan { x=sin(float(D2)); }",
+            272 => "long x=D0; scan { x=long(D1+2); }",
+            273 => "int x=D0; scan { M0=long(x)>long(D2); }",
             302 => "int n=D1; scan { D0=48; n=-48; }",
             _ => "",
         };
@@ -79,5 +82,5 @@ fn python_reference() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert_eq!((ok, errors, revised), (122, 176, 5));
+    assert_eq!((ok, errors, revised), (122, 173, 8));
 }

@@ -9,4 +9,4 @@ The parity test checks that the compiler names its entry point `0 RungC Runtime`
 
 Run `cargo test --locked` to compare the compiler against these results. An intentional behavior change should include a reviewed fixture update. Keep the baseline independent of the implementation under test.
 
-For intentional numeric changes, `tests/parity.rs` supplies hand-written equivalent programs keyed by the original fixture row. It compares both the complete listing and the project bytes. Rows 76, 188, 224, 258 and 302 now fold constant expressions. The original captures remain unchanged.
+For intentional numeric changes, `tests/parity.rs` supplies hand-written equivalent programs keyed by the original fixture row. It compares both the complete listing and the project bytes. Rows 76, 188, 224, 258 and 302 now fold constant expressions. Rows 270, 272 and 273 now accept lossless promotions and are checked against explicit casts. The original captures remain unchanged.

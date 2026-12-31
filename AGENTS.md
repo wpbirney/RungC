@@ -35,7 +35,7 @@ Review [TODO.md](TODO.md) for planned work. Use `-o DIRECTORY` to isolate builds
 | Shared language | `rungc.rs` | Tokenization, comments, line numbers, target declaration, scalar names and expression grammar |
 | Dispatch | `backend.rs`, `main.rs`, `lib.rs` | Controller registry, output interface, CLI and public API |
 | IDEC entry point | `fc6a.rs` | FC6A compiler, project notices, output and verification adapter |
-| IDEC frontend | `parse.rs`, `model.rs`, `check.rs` | Statements, scopes, device addresses, types, operands and register spans |
+| IDEC frontend | `parse.rs`, `model.rs`, `check.rs`, `fold.rs` | Statements, scopes, device addresses, types, numeric promotion, constant folding, operands and register spans |
 | IDEC memory | `memory.rs` | Reserve explicit devices and instruction spans, then fit automatic globals into the lowest available M and D ranges. Check `tests/memory.rs`. |
 | IDEC instructions | `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |
 | IDEC ladder | `coils.rs`, `lower.rs`, `ladder.rs` | Coil paths, scan order, scratch allocation, networks and listings |
@@ -49,6 +49,7 @@ For another controller, implement a `Backend` descriptor and the `Program` inter
 ## Preserve scan behavior
 
 * Bit `=` drives an `OUT` coil. A false guard turns it off. Use explicit `set` and `reset` for latching. A disabled numeric write leaves its destination unchanged. Preserve scan order and merge alternative paths to one coil where appropriate.
+* Check numeric changes with `tests/numeric.rs`. Insert lossless promotions as casts in the typed expression tree. Keep direct PLC instruction operands strict. Preserve carry observations through M8003 and select subscript snapshots before folding their expressions.
 * Prefer direct contacts. The first rung of `examples/coils.rc` should read `LOD I4`, `AND I1`, `AND Q4`, `OUT Q1`. Save a condition when needed for edge sampling, earlier values or ladder grid limits.
 * On FC6A, reserve M7900–M7997 and D7900–D7999 for compiler storage. Runtime indexing uses P15. Check full spans, including paired values, repeat counts and extra result words.
 * Every executed `log()` queues an event. Keep the generated FIFO separate from user FIFO format 0. Preserve message IDs, ordering and the in-flight word across busy scans and write failures. Run `./rungc verify examples/logging/pump.rc` for an offline WindLDR check. Open `build/pump.events.html` after building the example and load `examples/logging/sample.csv` to exercise the viewer.

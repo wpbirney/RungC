@@ -133,3 +133,133 @@ fn constant_errors_include_the_statement_line() {
         );
     }
 }
+
+#[test]
+fn implicit_assignment_matrix_and_explicit_escape_hatch() {
+    let modes = ["word", "int", "dword", "long", "float"];
+    for (i, src) in modes.iter().enumerate() {
+        for (j, dest) in modes.iter().enumerate() {
+            let decl = format!("{src} original=D0; {dest} converted=D10;");
+            let compile_assignment =
+                |expr: &str| compile(&format!("{decl} scan {{ converted={expr}; }}"));
+            let automatic = compile_assignment("original");
+            let explicit = compile_assignment(&format!("{dest}(original)")).unwrap();
+            if i == j {
+                assert_eq!(automatic.unwrap().networks().next().unwrap().op, "MOV");
+            } else if matches!((i, j), (0, 2..=4) | (1, 3..=4)) {
+                let p = automatic.unwrap();
+                let r = p.networks().next().unwrap();
+                assert_eq!(p.networks().count(), 1);
+                assert_eq!(r.op, "CVDT");
+                assert_eq!(r.args, ["D0", "D10"]);
+                assert_eq!(
+                    r.mode,
+                    format!(
+                        "{}TO{}",
+                        rungc::catalog::mode(src),
+                        rungc::catalog::mode(dest)
+                    )
+                );
+                assert_eq!(p.listing(), explicit.listing());
+            } else {
+                let msg = automatic.err().unwrap().to_string();
+                assert!(
+                    msg.contains("lose range or precision")
+                        && msg.contains(&format!("{dest}(...)")),
+                    "{decl} {msg}"
+                );
+            }
+        }
+    }
+}
+
+fn equivalent(decl: &str, implicit: &str, explicit: &str) {
+    let program = |body: &str| {
+        let src = format!("{decl} scan {{ {body} }}");
+        compile(&src).unwrap_or_else(|e| panic!("{src}: {e}"))
+    };
+    let (a, b) = (program(implicit), program(explicit));
+    assert_eq!(a.listing(), b.listing(), "{implicit}");
+    assert!(
+        project::build(&a).unwrap() == project::build(&b).unwrap(),
+        "{implicit}"
+    );
+}
+
+#[test]
+fn promoted_operations_match_explicit_ladder_in_both_orders() {
+    let decl = "word w=D0; int s=D1; long n=D2; dword u=D4; float f=D6;";
+    for (a, b) in [
+        ("n=w+s; n=s-w;", "n=long(w)+long(s); n=long(s)-long(w);"),
+        ("n=s+n; n-=w;", "n=long(s)+n; n-=long(w);"),
+        ("u=w|u; u+=w;", "u=dword(w)|u; u+=dword(w);"),
+        (
+            "f=w*0.125+32.0; f=0.125*s;",
+            "f=float(w)*0.125+32.0; f=0.125*float(s);",
+        ),
+        ("f=w/8; f=w/8.0;", "f=float(w/8); f=float(w)/8.0;"),
+        (
+            "if(I1) f+=s; Q1=s>=w;",
+            "if(I1) f+=float(s); Q1=long(s)>=long(w);",
+        ),
+        ("Q1=f<s; Q2=2.5<=w;", "Q1=f<float(s); Q2=2.5<=float(w);"),
+        (
+            "f=pow(w,s); f=sqrt(w);",
+            "f=pow(float(w),float(s)); f=sqrt(float(w));",
+        ),
+    ] {
+        equivalent(decl, a, b);
+    }
+    let p = compile("scan { Q0=1.5>0.5; Q1=-1<0; Q2=70000>65535; }").unwrap();
+    assert_eq!(p.listing().matches("LOD M8125").count(), 3);
+}
+
+#[test]
+fn promoted_arguments_returns_and_indices_keep_their_guards() {
+    let p = compile(
+        "float data[5]=D20;
+         float sample(float volts) { return volts + 1; }
+         float raw() { return D0; }
+         scan { if (I0) { float local=D1; data[D2]=sample(D3); data[D4]=raw()+local; } }",
+    )
+    .unwrap();
+    let list = p.listing();
+    assert!(list.contains("LOD I0\nCVDT WTOF D1 D79"), "{list}");
+    assert!(list.contains("LOD I0\nCVDT WTOF D3 D79"), "{list}");
+    assert!(list.contains("LOD M8125\nCVDT WTOF D0 D79"), "{list}");
+    assert_eq!(list.matches("LOD I0\nLCAL").count(), 2);
+    assert_eq!(list.matches("D20:P15").count(), 2);
+    project::build(&p).unwrap();
+}
+
+#[test]
+fn ambiguous_and_lossy_conversions_need_an_explicit_cast() {
+    let decl = "float f=D0; long n=D2; int s=D4; dword u=D6;";
+    for (body, reason) in [
+        ("f=n+f;", "no lossless common type"),
+        ("Q0=s<u;", "no lossless common type"),
+        ("Q0=u>=0.5;", "implicit dword to float"),
+        ("D10=f;", "implicit float to word"),
+        ("D10+=0.25;", "implicit float to word"),
+        ("f=16777217;", "loses precision"),
+        ("f=f+16777217;", "loses precision"),
+        ("MOV(16777217,f);", "loses precision"),
+        ("ADD(16777217,f,f);", "loses precision"),
+        ("CMP_EQ(f,16777217,Q0);", "loses precision"),
+        ("NSET(16777217,f);", "loses precision"),
+        ("MOV(D10,f);", "MOV expects float"),
+        ("D10=I0;", "expected word"),
+    ] {
+        let err = compile(&format!("{decl} scan {{\n {body}\n}}"))
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(
+            err.starts_with("line 2:") && err.contains(reason),
+            "{body} {err}"
+        );
+    }
+    single_move("float", "float(16777217)", "16777216");
+    compile("float f; scan { MOV(16777217.0,f); NSET(16777216,f); }").unwrap();
+    single_move("float", "word(10)+0.125", "10.125");
+}

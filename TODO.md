@@ -7,7 +7,7 @@
 ## Numeric expressions
 
 - [x] [Constant folding](docs/language.md#constant-folding) — Evaluate constant arithmetic using FC6A widths, overflow rules and float rounding.
-- [ ] **Numeric promotion** — Specify mixed integer and floating-point expressions, diagnose lossy conversions and test the generated instructions.
+- [x] [Numeric promotion](docs/language.md#numeric-promotion) — Widen compatible operands and require explicit casts for potentially lossy conversions.
 
 ## Upcoming work
 

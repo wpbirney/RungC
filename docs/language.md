@@ -313,11 +313,48 @@ scan {
 }
 ```
 
-A bare D address has type `word`. Declare each wider or signed register with its type. In the example, `volts` occupies D10 and D11. The project stores the upper word first. Avoid overlapping aliases. Numeric operands must agree in type. Literals inherit the expression type, with plain decimal fractions such as `-1.25` available for floats. Use an explicit cast such as `float(raw)` or `int(volts * 100.0)` to convert between register types.
+A bare D address has type `word`. Declare each wider or signed register with its type. In the example, `volts` occupies D10 and D11. The project stores the upper word first. Avoid overlapping aliases.
 
 The functions `sqrt`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `rad`, `deg`, `log10`, `loge` and `exp` take float expressions and return a float. Each call emits a ladder block. See [expressions.rc](../examples/expressions.rc), [typed.rc](../examples/typed.rc) and [relations.rc](../examples/relations.rc).
 
 Expressions use the low 16 bits of a `word` or `int` product. Integer division selects the quotient for `/` and the remainder for `%`. Direct instruction calls expose the full result at the supplied base. Allow two registers for `MUL` and `SUM`, two for `DIV` in W, I or F mode, and four for `DIV` in D or L mode. The latter stores the quotient first and the remainder two registers later. See [modes.rc](../examples/modes.rc) and the [numeric coverage table](coverage.md#numeric-operands).
+
+### Numeric promotion
+
+Mixing a 16-bit reading with a decimal fraction selects floating-point arithmetic. The compiler inserts the conversion into editable ladder.
+
+```c
+word sensor;
+float temperature;
+scan {
+    temperature = sensor * 0.125 + 32.0;
+}
+```
+
+```ladder
+LOD M8125
+CVDT WTOF D0 D7998
+
+LOD M8125
+MUL(F) D7998 0.125 D7996
+
+LOD M8125
+ADD(F) D7996 32.0 D1
+```
+
+RungC widens a typed value automatically when every value of its type fits exactly. This applies to arithmetic, comparisons, assignments, local initializers, function arguments and return values. Direct ladder calls such as `MOV` and `ADD` still require matching operand types.
+
+| Source type | Allowed implicit conversions |
+|---|---|
+| `word` | `dword`, `long`, `float` |
+| `int` | `long`, `float` |
+| `dword`, `long`, `float` | None |
+
+The two operands of each operation determine its type. Combining `word` and `int` selects `long`. A larger destination converts the result **after** the operation. With a `word` sensor, `temperature = sensor / 8;` performs integer division. Use `sensor / 8.0` to keep the fraction.
+
+Integer literals normally inherit the operand type. An expression made entirely of literals inherits the destination type. In a numeric comparison with only literals, a decimal selects `float`, a negative integer selects `long`, and nonnegative integers use `word` or `dword` according to size.
+
+For potentially lossy conversions, make the choice explicit. Use `word(temperature)` to drop the fraction and clamp the result, or `float(total)` to accept possible rounding of a 32-bit integer. An integer literal used as a float must be exactly representable or explicitly converted, for example `float(16777217)`. For a signed value and a `dword`, choose a common type explicitly. The compiler never automatically widens a bare D destination to two registers.
 
 ### Constant folding
 

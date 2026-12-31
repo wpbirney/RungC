@@ -5,6 +5,12 @@ use anyhow::{Result, bail, ensure};
 
 pub fn literal(v: &Value, k: &str) -> Result<()> {
     if k == "float" {
+        if let Some(n) = v.int() {
+            ensure!(
+                n as f32 as i64 == n,
+                "{n} loses precision as float, use {n}.0 to accept rounding"
+            );
+        }
         let s = v.to_string();
         let s = s.trim_start_matches('-');
         let (whole, frac) = s.split_once('.').unwrap_or((s, ""));
@@ -87,8 +93,12 @@ pub fn cast_source(e: &Expr) -> &'static str {
     if !mode(e.kind).is_empty() {
         return e.kind;
     }
+    literal_kind(std::slice::from_ref(e))
+}
+
+fn literal_kind(args: &[Expr]) -> &'static str {
     let mut source = "word";
-    let mut pending = vec![e];
+    let mut pending: Vec<_> = args.iter().collect();
     while let Some(a) = pending.pop() {
         if a.op == "literal" {
             match a.value {
@@ -107,11 +117,61 @@ pub fn comparison(op: &str) -> bool {
     matches!(op, "==" | "!=" | "<" | ">" | "<=" | ">=")
 }
 
-pub fn numeric_kind(a: &[Expr], fallback: &'static str) -> &'static str {
-    a.iter()
+// By lowering time both sides of a comparison have one common mode.
+pub fn comparison_kind(args: &[Expr]) -> &'static str {
+    args.iter()
         .map(|x| x.kind)
         .find(|k| !mode(k).is_empty())
-        .unwrap_or(fallback)
+        .unwrap_or_else(|| literal_kind(args))
+}
+
+pub fn cast(e: Expr, src: &str, dest: &'static str) -> Expr {
+    Expr {
+        value: Value::Text(src.into()),
+        ..Expr::new(dest, dest, vec![e])
+    }
+}
+
+// Only conversions that preserve every value of the source type are implicit.
+fn widens(src: &str, dest: &str) -> bool {
+    matches!(
+        (src, dest),
+        ("word", "dword" | "long" | "float") | ("int", "long" | "float")
+    )
+}
+
+pub fn promote(e: Expr, dest: &'static str) -> Result<Expr> {
+    let src = e.kind;
+    if src != dest && !mode(src).is_empty() && !mode(dest).is_empty() {
+        ensure!(
+            widens(src, dest),
+            "implicit {src} to {dest} conversion may lose range or precision, use {dest}(...) explicitly"
+        );
+        return Ok(cast(e, src, dest));
+    }
+    require(&e, dest)?;
+    Ok(e)
+}
+
+fn common_kind(args: &[Expr; 2], cmp: bool) -> Result<&'static str> {
+    let [a, b] = args;
+    let (x, y) = (a.kind, b.kind);
+    Ok(match (mode(x).is_empty(), mode(y).is_empty()) {
+        (true, true) if !cmp => "number",
+        (true, true) => literal_kind(args),
+        (true, false) | (false, true) => {
+            let (literal, typed) = if mode(x).is_empty() { (a, y) } else { (b, x) };
+            if cast_source(literal) == "float" {
+                "float"
+            } else {
+                typed
+            }
+        }
+        _ if x == y || widens(y, x) => x,
+        _ if widens(x, y) => y,
+        _ if matches!((x, y), ("int", "word") | ("word", "int")) => "long",
+        _ => bail!("no lossless common type for {x} and {y}, use an explicit cast"),
+    })
 }
 
 pub fn binary(op: &str, a: Expr, mut b: Expr) -> Result<Expr> {
@@ -127,14 +187,15 @@ pub fn binary(op: &str, a: Expr, mut b: Expr) -> Result<Expr> {
         require(&b, "word")?;
         b = Expr::lit(index(&b)?);
     }
-    let args = vec![a, b];
-    let k = numeric_kind(&args, if cmp { "word" } else { "number" });
-    if k != "number" {
-        for a in &args {
-            require(a, k)?
-        }
+    let inputs = [a, b];
+    let k = common_kind(&inputs, cmp)?;
+    let [a, b] = inputs;
+    let args = if k != "number" {
         operator(op, k)?;
-    }
+        vec![promote(a, k)?, promote(b, k)?]
+    } else {
+        vec![a, b]
+    };
     let b = &args[1];
     ensure!(
         !matches!(op, "/" | "%") || b.op != "literal" || !b.value.zero(),

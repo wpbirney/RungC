@@ -121,23 +121,17 @@ impl<'a> Expressions<'a> for Parser<'a> {
                 self.input.expect(")")?;
                 let src = cast_source(&a);
                 require(&a, src)?;
-                Expr {
-                    value: Value::Text(src.into()),
-                    ..Expr::new(t, ty(t).unwrap(), vec![a])
-                }
+                cast(a, src, ty(t).unwrap())
             }
             _ if !math(t).is_empty() && self.input.at(1) == "(" => {
                 self.input.take()?;
                 self.input.expect("(")?;
-                let mut a = vec![self.expr(1)?];
+                let mut a = vec![promote(self.expr(1)?, "float")?];
                 if t == "pow" {
                     self.input.expect(",")?;
-                    a.push(self.expr(1)?)
+                    a.push(promote(self.expr(1)?, "float")?)
                 }
                 self.input.expect(")")?;
-                for x in &a {
-                    require(x, "float")?
-                }
                 Expr::new(t, "float", a)
             }
             _ if !contact(t).is_empty() => {
@@ -334,9 +328,7 @@ impl<'a> Parser<'a> {
             if i > 0 {
                 self.input.expect(",")?
             }
-            let a = self.expr(1)?;
-            require(&a, p.kind())?;
-            args.push(a)
+            args.push(promote(self.expr(1)?, p.kind())?)
         }
         self.input.expect(")")?;
 
@@ -375,8 +367,7 @@ impl<'a> Parser<'a> {
                     let mut s = Stmt::new(p.input.line(), "=");
                     p.input.take()?;
                     s.dest = d.clone();
-                    s.expr = p.expr(1)?;
-                    require(&s.expr, d.kind())?;
+                    s.expr = promote(p.expr(1)?, d.kind())?;
                     p.input.expect(";")?;
                     s.comment = p.input.pending.join("\n");
                     p.input.pending = outer;
@@ -442,7 +433,7 @@ impl<'a> Parser<'a> {
                     } else {
                         Expr::lit(0)
                     };
-                    require(&s.expr, t)?;
+                    s.expr = promote(s.expr, s.dest.kind())?;
                     self.input.expect(";")?;
                     self.names.insert(name, Value::Dev(s.dest.clone()));
                 }
@@ -555,7 +546,7 @@ impl<'a> Parser<'a> {
                     } else {
                         binary(&op[..1], Expr::from_value(Value::Dev(s.dest.clone())), v)?
                     };
-                    require(&s.expr, k)?;
+                    s.expr = promote(s.expr, k)?;
                     self.input.expect(";")?
                 }
             }
