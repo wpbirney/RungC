@@ -2,7 +2,16 @@
 
 use crate::{fc6a, rungc::Source};
 use anyhow::{Result, bail};
-use std::path::Path;
+use std::{io::Write, path::Path};
+
+/// A deterministic run with optional scripted scan boundaries.
+pub struct Simulation<'a> {
+    pub scan_ms: u32,
+    pub scans: u64,
+    pub scenario: Option<&'a str>,
+    pub set: &'a [String],
+    pub watch: &'a [String],
+}
 
 /// Each supported controller has one stable source ID and a compiler.
 /// Backends can use different device models, ladder representations and files.
@@ -18,6 +27,10 @@ pub trait Program {
     fn listing(&self) -> String;
     fn build(&self) -> Result<Vec<u8>>;
     fn summary(&self) -> String;
+
+    fn simulate(&self, _run: &Simulation<'_>, _output: &mut dyn Write) -> Result<()> {
+        bail!("simulation is unavailable for this controller")
+    }
 
     fn event_viewer(&self) -> Option<String> {
         None

@@ -1,0 +1,13 @@
+# Both requests are active. Select I2, latch the alarm, and select mode 2.
+watch fan indication alarm M12
+set run=on permit=on ready=on I0=1 I2=1 I3=0 I5=1 mode=2
+scan
+expect fan=1 indication=1 alarm=1 M12=1
+
+# A disabled OUT clears. The alarm stays on until explicitly acknowledged.
+set permit=0 I0=0 I5=0 mode=3
+scan 2
+expect fan=0 indication=0 alarm=1 M12=0
+set I6=1
+scan
+expect alarm=0

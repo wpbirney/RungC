@@ -170,8 +170,15 @@ impl Network {
     }
 }
 
+pub struct Variable {
+    pub address: String,
+    pub kind: &'static str,
+    pub length: Option<i64>,
+}
+
 #[derive(Default)]
 pub struct Program {
+    pub variables: IndexMap<String, Variable>,
     pub sections: IndexMap<String, Vec<Network>>,
     pub tags: IndexMap<String, String>,
     pub memory_map: String,

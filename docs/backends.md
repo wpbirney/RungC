@@ -27,6 +27,8 @@ Keep the meaning of supported RungC constructs consistent. For example, an ordin
 
 The FC6A parser still handles statement syntax alongside controller checks. When adding another controller, extract common statement parsing where both implementations use it. Keep automatic address allocation, controller instruction names, timer units, register layouts, native limits and project settings in the backend. Report an unsupported construct at its source line if the controller cannot implement its semantics.
 
+The optional `Program::simulate` method lets a controller run its compiled program against scripted inputs. The default returns an unsupported-operation error. FC6A uses the same typed networks as the ladder writer and resolves names from the allocated variables. See the [simulator guide](simulator.md).
+
 ## Adding a controller
 
 1. Identify an exact controller model, software version and editable output format. Obtain small reference projects for that combination and establish how to verify the generated output.

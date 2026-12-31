@@ -1,7 +1,7 @@
 //! FC6A global storage. Parse with symbolic bases, then place globals after
 //! all fixed devices and instruction operand spans are known.
 
-use crate::model::Device;
+use crate::{ladder::Variable, model::Device};
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
 use std::{fmt::Write, ops::Range};
@@ -78,6 +78,7 @@ impl Default for Memory {
 }
 
 pub struct Layout {
+    pub variables: IndexMap<String, Variable>,
     pub bases: Vec<i64>,
     pub tags: IndexMap<String, String>,
     pub map: String,
@@ -156,6 +157,7 @@ impl Memory {
     }
 
     pub fn layout(mut self) -> Result<Layout> {
+        let mut variables = IndexMap::new();
         let mut bases = vec![0; self.globals.len()];
         let mut tags = IndexMap::new();
         let mut map = String::from("Name\tType\tAddress\tBinding\n");
@@ -184,6 +186,14 @@ impl Memory {
             };
             d.bind(&bases);
             let mut address = d.to_string();
+            variables.insert(
+                g.name.clone(),
+                Variable {
+                    address: address.clone(),
+                    kind: d.kind(),
+                    length: g.length,
+                },
+            );
             if d.bit.is_none() {
                 tags.entry(address.clone())
                     .or_insert_with(|| g.name.clone());
@@ -199,6 +209,11 @@ impl Memory {
             let count = g.length.map_or_else(String::new, |n| format!("[{n}]"));
             writeln!(map, "{}\t{}{count}\t{address}\t{binding}", g.name, d.kind())?;
         }
-        Ok(Layout { bases, tags, map })
+        Ok(Layout {
+            bases,
+            tags,
+            map,
+            variables,
+        })
     }
 }

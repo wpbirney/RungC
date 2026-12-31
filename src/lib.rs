@@ -15,6 +15,7 @@ mod model;
 mod parse;
 pub mod project;
 mod rungc;
+mod sim;
 mod stdlib;
 pub mod verify;
 

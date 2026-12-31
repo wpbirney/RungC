@@ -160,7 +160,7 @@ fn convert(v: &Value, src: &str, dest: &str) -> Result<Value> {
     Ok(Value::Int(n.clamp(min, max)))
 }
 
-fn calculate(k: &str, op: &str, a: i64, b: i64, unary: bool) -> Result<Value> {
+pub(crate) fn calculate(k: &str, op: &str, a: i64, b: i64, unary: bool) -> Result<Value> {
     let (min, max) = limits(k)?;
     let n = match op {
         "+" | "-" => {

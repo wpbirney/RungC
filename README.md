@@ -77,6 +77,17 @@ Here `raw` reserves D0, `temperature` uses D1–D2 and `above_limit` uses M0. Sa
 
 For first-scan setup, put an optional [`init { ... }` block](docs/language.md#startup-with-init) before `scan`. It runs once each time the PLC enters RUN, before any top-level `when` rungs or `scan` statements. If you use `init` or `log()`, the first rung of `0 RungC Runtime` calls `1 RungC Init` through `M8120`. The logger sets up its FIFO in Init before your startup code runs.
 
+## Simulate on Linux
+
+Run the compiled ladder with simulated inputs. Watch variables after each scan or check an entire sequence with a `.sim` scenario.
+
+```sh
+./rungc sim examples/count.rc --set enable=1 --scans 5 --watch count
+./rungc sim examples/timer.rc examples/timer.sim
+```
+
+The [simulator guide](docs/simulator.md) covers scripted inputs, assertions, timing and supported instructions. No Wine, WindLDR or PLC is needed. An unsupported instruction or failed assertion returns a nonzero exit status.
+
 ## Event logging
 
 The first RungC standard library function is `log()`. Each call queues one event in ladder. Use an edge for one event per transition.

@@ -52,6 +52,14 @@ fn compile_source(source: Source<'_>, target: Target) -> Result<Program> {
 }
 
 impl backend::Program for Program {
+    fn simulate(
+        &self,
+        run: &backend::Simulation<'_>,
+        output: &mut dyn std::io::Write,
+    ) -> Result<()> {
+        crate::sim::run(self, run, output)
+    }
+
     fn listing(&self) -> String {
         self.listing()
     }

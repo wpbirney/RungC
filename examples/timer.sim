@@ -1,0 +1,13 @@
+# Use the default 10 ms scan. The preset is 50 ticks of 100 ms.
+set enable=1 inhibit=0
+scan 499
+expect done=0 ready=0 TC1=1
+show enable inhibit ready TC1
+
+# Cross the timeout, then inhibit and check the reset on the next scan.
+watch enable inhibit done ready TC1
+scan
+expect done=1 ready=1 M4=1 TC1=0
+set inhibit=1
+scan
+expect done=0 ready=0 M4=0 TC1=50

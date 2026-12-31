@@ -3,7 +3,7 @@ use clap::{Parser, Subcommand};
 use rungc::{backend, coverage, project};
 use std::{
     fs,
-    io::Write,
+    io::{self, Read, Write},
     path::{Path, PathBuf},
     process::ExitCode,
 };
@@ -26,6 +26,26 @@ enum Action {
 
     /// Show the global variables and their assigned PLC addresses
     Map { source: PathBuf },
+
+    /// Execute ladder scans locally and check an optional scenario
+    #[command(visible_alias = "simulate")]
+    Sim {
+        source: PathBuf,
+        /// Scenario file, or - to read a scenario from stdin
+        scenario: Option<PathBuf>,
+        /// Simulated milliseconds per scan
+        #[arg(long, default_value_t = 10)]
+        scan_ms: u32,
+        /// Scans to run without a scenario
+        #[arg(long, conflicts_with = "scenario")]
+        scans: Option<u64>,
+        /// Initial values, e.g. --set I0=1,speed=45
+        #[arg(long, value_delimiter = ',')]
+        set: Vec<String>,
+        /// Print these variables or devices after every scan
+        #[arg(long, value_delimiter = ',')]
+        watch: Vec<String>,
+    },
 
     /// Preview the ladder mnemonics for a RungC source file
     List { source: PathBuf },
@@ -100,6 +120,7 @@ fn run(action: Action) -> Result<()> {
         }
 
         Action::Map { source }
+        | Action::Sim { source, .. }
         | Action::List { source }
         | Action::Build { source, .. }
         | Action::Verify { source } => source,
@@ -110,6 +131,37 @@ fn run(action: Action) -> Result<()> {
         .replace("\r\n", "\n")
         .replace('\r', "\n");
     let (backend, program) = backend::compile(&src)?;
+    if let Action::Sim {
+        scenario,
+        scan_ms,
+        scans,
+        set,
+        watch,
+        ..
+    } = &action
+    {
+        let script = match scenario {
+            Some(path) if path == Path::new("-") => {
+                let mut text = String::new();
+                io::stdin().read_to_string(&mut text)?;
+                Some(text)
+            }
+            Some(path) => {
+                Some(fs::read_to_string(path).with_context(|| path.display().to_string())?)
+            }
+            None => None,
+        };
+        let run = backend::Simulation {
+            scan_ms: *scan_ms,
+            scans: scans.unwrap_or(1),
+            scenario: script.as_deref(),
+            set,
+            watch,
+        };
+        return program
+            .simulate(&run, &mut io::stdout().lock())
+            .with_context(|| scenario.as_ref().unwrap_or(source).display().to_string());
+    }
     if matches!(action, Action::Map { .. }) {
         print!("{}", program.memory_map()?);
         return Ok(());

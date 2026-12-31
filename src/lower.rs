@@ -1076,6 +1076,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
     }
     sections.extend(parsed.macros);
     let mut p = Program {
+        variables: layout.variables,
         tags: layout.tags,
         events: parsed.events.messages,
         memory_map: layout.map,

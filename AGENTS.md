@@ -19,6 +19,7 @@ Work from the repository root. The `./rungc` launcher builds `target/release/run
 ./rungc targets
 ./rungc map examples/coils.rc
 ./rungc list examples/coils.rc
+./rungc sim examples/timer.rc examples/timer.sim
 ./rungc build examples/coils.rc
 ./rungc inspect build/coils.pjw
 cargo fmt --check
@@ -39,6 +40,7 @@ Review [TODO.md](TODO.md) for planned work. Use `-o DIRECTORY` to isolate builds
 | IDEC memory | `memory.rs` | Reserve explicit devices and instruction spans, then fit automatic globals into the lowest available M and D ranges. Check `tests/memory.rs`. |
 | IDEC instructions | `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |
 | IDEC ladder | `coils.rs`, `lower.rs`, `ladder.rs` | Coil paths, scan order, scratch allocation, networks and listings |
+| Native simulator | `sim.rs`, `sim/` | FC6A network execution, typed memory, timing and [.sim scenarios](docs/simulator.md) |
 | Standard library | `stdlib.rs`, `lower/events.rs`, `log_viewer.html` | Stable event codes, FC6A FIFO and DLOG networks, offline CSV viewer. Check `tests/logging.rs` and `tests/scans.rs`. |
 | WindLDR | `drawing.rs`, `project.rs`, `verify.rs` | Geometry, operands, tags, comments, deterministic project bytes and editor checks |
 
@@ -59,6 +61,7 @@ For another controller, implement a `Backend` descriptor and the `Program` inter
 
 * **Targets and CLI** — `tests/targets.rs` checks selection, errors and byte parity with unmarked sources. `tests/projects.rs` covers standalone use, project structure and coverage. The top-level `examples/*.rc` sweep assumes FC6A. Keep future controller examples separate from that sweep.
 * **Language and scan semantics** — Add a focused regression test. `tests/scans.rs` interprets a subset of instructions. `tests/parity.rs` checks listings, project hashes and diagnostics against historical data. Keep the [reference fixtures](tests/fixtures/README.md) independent of the implementation under test.
+* **Simulation** — Run `cargo test --locked --test simulation`. Keep the original test interpreter independent. Reject unsupported networks before the first scan and update the simulator guide when adding instructions.
 * **Documentation and coverage** — Update the language reference with syntax changes. `tests/documentation.rs` builds complete `c` fences in the README, walkthrough and reference and checks `ladder` fences against the preceding program. Regenerate `docs/coverage.md` with `./tools/coverage > docs/coverage.md` when examples or coverage change. The 186 explicit FC6A entries each have at least one exercised form. Operand and mode coverage are separate.
 * **WindLDR projects** — `tools/scan.pjw` contains the main program and baseline configuration. Main calls `0 RungC Runtime` with `LCAL 0`. Programs using `init` or `log()` begin Runtime with `M8120` enabling `LCAL 1`. Keep logger setup before user statements in `1 RungC Init` and the SD writer at the end of Runtime. User functions start at 2 with Init and 1 otherwise. The three `tools/*.ldr` files supply alternate communication settings. Treat template edits as project configuration changes. `tools/windldr.c` drives the optional offline editor check.
 * **Packaging** — `./tools/package` runs release tests and produces `build/rungc-linux.zip` and `build/FC6A-C24P1CE-ladder.zip`. The Linux archive includes this guide.
