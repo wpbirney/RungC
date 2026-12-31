@@ -301,7 +301,7 @@ impl Expr {
 
 #[derive(Debug, Clone, Default)]
 pub struct Stmt {
-    pub line: usize,
+    pub line: crate::include::Location,
     pub op: String,
     pub dest: Device,
     pub expr: Expr,
@@ -315,7 +315,7 @@ pub struct Stmt {
 }
 
 impl Stmt {
-    pub fn new(line: usize, op: &str) -> Self {
+    pub fn new(line: crate::include::Location, op: &str) -> Self {
         Self {
             line,
             op: op.into(),

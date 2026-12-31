@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [First program](getting-started.md) · [Instruction index](coverage.md) · [Example sources](../examples/)
 
-RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the controller it runs on. This reference covers RungC on the IDEC FC6A-C24P1CE. Run `./rungc list path/to/program.rc` to see the instructions in execution order.
+RungC uses C-style statements to describe a PLC scan. The entry `.rc` file specifies the controller it runs on. This reference covers RungC on the IDEC FC6A-C24P1CE. Run `./rungc list path/to/program.rc` to see the instructions in execution order.
 
 | Task | Read |
 |---|---|
@@ -13,7 +13,7 @@ RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the
 | Use an instruction | [Rungs and instruction calls](#rungs-and-instruction-calls) · [Advanced blocks](#advanced-blocks) · [Communication settings](#communication-settings) |
 | Choose a path or repeat code | [Branches and loops](#branches-and-loops) · [Native repeat operands](#native-repeat-operands) |
 | Work with data | [Operators](#operators) · [Numeric registers](#numeric-registers-and-expressions) · [Arrays](#register-arrays-and-indexing) · [Conversions](#conversions-and-typed-blocks) |
-| Reuse logic | [Functions and local variables](#functions-and-local-variables) · [Macros and labels](#macros-and-labels) |
+| Reuse logic | [Multiple source files](#multiple-source-files) · [Functions and local variables](#functions-and-local-variables) · [Macros and labels](#macros-and-labels) |
 | Resolve a compiler error | [Common diagnostics](#common-diagnostics) |
 
 ## Controller selection
@@ -61,6 +61,36 @@ scan {
 On FC6A the first rung of Runtime uses `M8120` to enable `LCAL 1`. Later scans skip that subroutine entirely. A bit assignment there executes its `OUT` once. An assignment to the same device later in the scan can overwrite it. Use `scan` for outputs that must track a condition continuously.
 
 When a program uses `log()`, RungC puts the event queue setup at the beginning of **1 RungC Init**, before any statements in your `init` block. You can log a message there immediately. A program with only `init` is valid. The generated scan still services pending log writes on subsequent scans.
+
+## Multiple source files
+
+Compile the entry file to build the whole program. In [the fan example](../examples/multifile/fan.rc), [devices.rc](../examples/multifile/devices.rc) declares the I/O aliases and [control.rc](../examples/multifile/control.rc) defines `updateFan`.
+
+```rungc
+target "idec.fc6a-c24p1ce";
+
+#include "devices.rc"
+import "control.rc";
+
+scan {
+    updateFan();
+}
+```
+
+```sh
+./rungc list examples/multifile/fan.rc
+./rungc sim examples/multifile/fan.rc examples/multifile/fan.sim
+./rungc build examples/multifile/fan.rc
+```
+
+Both forms insert the named file at the directive. Put each directive on its own line. Use double quotes around the path. The semicolon is required for `import` and optional for `#include`. A trailing comment can share the line.
+
+- Resolve relative paths from the directory of the file containing the directive. For example, if `lib/control.rc` includes `"limits.rc"`, RungC reads `lib/limits.rc`. Nested files can use `../` to refer to a parent directory.
+- Keep `target` in the entry file before the first include. The combined source follows the usual [program order](#program-structure). All files share one memory layout, and functions must appear before their callers.
+- A file can also contain statements for insertion inside a block. They run in place and can use names in scope there. **Each occurrence expands again**, so including the same declarations twice causes a duplicate name error.
+- Circular includes fail with the chain of files and directives. A chain can contain up to 64 files including the entry file. The compiler allows up to 4,096 includes and 16 MiB of included source in total, counting repeated files.
+
+`map`, `list`, `sim`, `build` and `verify` all take the entry file. The example produces `build/fan.pjw`. Keep the source files together when moving the program.
 
 ## Declarations and addresses
 

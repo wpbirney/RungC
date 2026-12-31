@@ -126,11 +126,8 @@ fn run(action: Action) -> Result<()> {
         | Action::Verify { source } => source,
     };
 
-    let src = fs::read_to_string(source)
-        .with_context(|| source.display().to_string())?
-        .replace("\r\n", "\n")
-        .replace('\r', "\n");
-    let (backend, program) = backend::compile(&src)?;
+    let files = backend::SourceFiles::read(source)?;
+    let (backend, program) = files.compile()?;
     if let Action::Sim {
         scenario,
         scan_ms,
@@ -180,17 +177,19 @@ fn run(action: Action) -> Result<()> {
         name.push(".");
         name.push(backend.extension);
         let output = out.join(name);
+        // Creating an intermediate directory can make an alias like new/..
+        // resolve to an existing input. Check after the directory exists.
+        fs::create_dir_all(out)?;
         ensure!(
-            output.canonicalize().ok() != Some(source.canonicalize()?),
+            !files.contains(&output)?,
             "output would overwrite the source"
         );
 
-        fs::create_dir_all(out)?;
         if let Some(html) = program.event_viewer() {
             let viewer = output.with_extension("events.html");
             if viewer.try_exists()? {
                 ensure!(
-                    viewer.canonicalize()? != source.canonicalize()?
+                    !files.contains(&viewer)?
                         && fs::read(&viewer)?
                             .starts_with(b"<!doctype html>\n<!-- RungC event viewer -->"),
                     "refusing to replace unrelated file {}",

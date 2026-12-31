@@ -1,16 +1,17 @@
 //! Source-level standard library. Controllers provide the implementation of each call.
 
+use crate::include::Location;
 use anyhow::{Result, ensure};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct Events {
     pub messages: BTreeMap<u16, String>,
-    pub first_line: Option<usize>,
+    pub first_line: Option<Location>,
 }
 
 impl Events {
-    pub fn register(&mut self, code: Option<u16>, message: &str, line: usize) -> Result<u16> {
+    pub fn register(&mut self, code: Option<u16>, message: &str, line: Location) -> Result<u16> {
         ensure!(!message.trim().is_empty(), "log needs a nonblank message");
         // Stable wire format: FNV-1a over UTF-8, mapped to a nonzero word.
         // No probing: a new event must never silently renumber an existing one.

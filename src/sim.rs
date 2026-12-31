@@ -44,7 +44,7 @@ pub(crate) fn run(p: &Program, options: &Simulation<'_>, out: &mut dyn Write) ->
     }
     for r in p.networks() {
         validate(r, &double_counters)
-            .with_context(|| format!("source line {} ({})", r.line, r.op))?;
+            .with_context(|| format!("source {} ({})", r.location(), r.op))?;
     }
     let mut plc = Machine {
         ms: options.scan_ms.into(),
@@ -157,7 +157,7 @@ impl Machine {
             }
             self.network(p, id, i, depth, r, &mut skip)
                 .with_context(|| {
-                    format!("{name}, rung {}, source line {} ({})", i + 1, r.line, r.op)
+                    format!("{name}, rung {}, source {} ({})", i + 1, r.location(), r.op)
                 })?;
         }
         Ok(())

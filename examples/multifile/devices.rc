@@ -1,0 +1,4 @@
+bit run = I4;
+bit permit = I1;
+bit ready = Q4;
+bit fan = Q1;

@@ -140,9 +140,9 @@ pub fn check(files: &Members, p: &Program) -> Result<()> {
                 .position(|v| v == cells)
             else {
                 bail!(
-                    "WindLDR changed elements in {title}, rung {}, line {}",
+                    "WindLDR changed elements in {title}, rung {}, {}",
                     i + 1,
-                    r.line
+                    r.location()
                 )
             };
             let note = comment(&r.comment);

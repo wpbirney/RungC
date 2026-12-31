@@ -1,12 +1,13 @@
 //! Shared RungC syntax. Device names and instruction calls belong to each controller.
 
+use crate::include::{Location, SourceFiles};
 use anyhow::{Result, bail, ensure};
 use regex::Regex;
 use std::{collections::HashMap, sync::LazyLock};
 
 pub const MODES: &[&str] = &["word", "int", "dword", "long", "float"];
 
-static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+pub(crate) static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         r#"(?s)"[^"\\\r\n]*"|"#,
         r"//[^\n]*|/\*.*?\*/|[ \t\r\n\x0b\x0c]+|",
@@ -57,8 +58,8 @@ pub fn precedence(op: &str) -> u8 {
 /// their original line numbers. The backend starts at the first declaration.
 #[derive(Default)]
 pub struct Source<'a> {
-    target: Option<(&'a str, usize)>,
-    tokens: Vec<(&'a str, usize)>,
+    target: Option<(&'a str, Location)>,
+    tokens: Vec<(&'a str, Location)>,
     pub pos: usize,
     pub notes: HashMap<usize, Vec<String>>,
     pub pending: Vec<String>,
@@ -68,8 +69,32 @@ pub struct Source<'a> {
 impl<'a> Source<'a> {
     pub fn parse(src: &'a str) -> Result<Self> {
         let mut p = Self::default();
-        let mut line = 1;
+        let end = p.lex(
+            src,
+            Location {
+                file: None,
+                number: 1,
+            },
+        );
+        let header = p.tokens.len();
+        p.finish(header, end)
+    }
 
+    pub fn from_files(files: &'a SourceFiles) -> Result<Self> {
+        let mut p = Self::default();
+        // Only the entry file before its first directive may declare a target.
+        let mut header = 0;
+        let mut end = Location::default();
+        for (i, piece) in files.pieces.iter().enumerate() {
+            end = p.lex(&piece.text, piece.start.clone());
+            if i == 0 {
+                header = p.tokens.len();
+            }
+        }
+        p.finish(header, end)
+    }
+
+    fn lex(&mut self, src: &'a str, mut line: Location) -> Location {
         for m in TOKEN.find_iter(src) {
             let t = m.as_str();
             if t.starts_with("//") || t.starts_with("/*") {
@@ -84,50 +109,65 @@ impl<'a> Source<'a> {
                     .collect::<Vec<_>>()
                     .join("\n");
 
-                let mut i = p.tokens.len();
-                if i > 0 && p.tokens[i - 1].1 == line && matches!(p.tokens[i - 1].0, ";" | "}") {
+                let mut i = self.tokens.len();
+                if i > 0
+                    && self.tokens[i - 1].1.same_line(&line)
+                    && matches!(self.tokens[i - 1].0, ";" | "}")
+                {
                     i -= 1
                 }
                 if !note.trim().is_empty() {
-                    p.notes.entry(i).or_default().push(note.trim().to_owned())
+                    self.notes
+                        .entry(i)
+                        .or_default()
+                        .push(note.trim().to_owned())
                 }
             } else if !t.trim().is_empty() {
-                p.tokens.push((t, line))
+                self.tokens.push((t, line.clone()))
             }
-            line += t.matches('\n').count();
+            line.number += t.matches('\n').count();
         }
+        line
+    }
 
-        p.tokens.push(("", line));
+    fn finish(mut self, header: usize, end: Location) -> Result<Self> {
+        self.tokens.push(("", end));
 
-        if p.token() == "target" {
-            let line = p.line();
-            p.take()?;
-            let Some(id) = p
-                .token()
-                .strip_prefix('"')
+        if header > 0 && self.token() == "target" {
+            let line = self.line();
+            self.take()?;
+            let Some(id) = self.tokens[..header]
+                .get(1)
+                .and_then(|(t, _)| t.strip_prefix('"'))
                 .and_then(|t| t.strip_suffix('"'))
                 .filter(|id| !id.is_empty())
             else {
-                bail!("line {line}: expected a quoted controller ID after target");
+                bail!("{line}: expected a quoted controller ID after target");
             };
-            p.take()?;
-            ensure!(p.accept(";"), "line {line}: missing semicolon after target");
-            p.target = Some((id, line));
+            self.take()?;
+            ensure!(
+                header >= 3 && self.accept(";"),
+                "{line}: missing semicolon after target"
+            );
+            self.target = Some((id, line));
         }
         // 'target' remains a legal variable or function name in existing sources.
-        for pair in p.tokens[p.pos..].windows(2) {
+        for pair in self.tokens[self.pos..].windows(2) {
             if pair[0].0 == "target" && pair[1].0.starts_with('"') {
                 bail!(
-                    "line {}: target must appear once, before declarations",
+                    "{}: target must appear once, before declarations and includes in the entry file",
                     pair[0].1
                 );
             }
+            if pair[0].0 == "#" || (pair[0].0 == "import" && pair[1].0.starts_with('"')) {
+                bail!("{}: use compile_file for file includes", pair[0].1);
+            }
         }
-        Ok(p)
+        Ok(self)
     }
 
-    pub fn target(&self) -> Option<(&'a str, usize)> {
-        self.target
+    pub fn target(&self) -> Option<(&'a str, Location)> {
+        self.target.clone()
     }
 
     pub fn at(&self, offset: usize) -> &'a str {
@@ -138,8 +178,12 @@ impl<'a> Source<'a> {
         self.at(0)
     }
 
-    pub fn line(&self) -> usize {
-        self.tokens.get(self.pos).map_or(1, |x| x.1)
+    pub fn line(&self) -> Location {
+        self.tokens[self.pos].1.clone()
+    }
+
+    pub fn previous_line(&self) -> &Location {
+        &self.tokens[self.pos - 1].1
     }
 
     pub fn take(&mut self) -> Result<&'a str> {
@@ -163,7 +207,7 @@ impl<'a> Source<'a> {
         if self.accept(t) {
             return Ok(());
         }
-        if t == ";" && self.pos > 0 && self.tokens[self.pos - 1].1 < self.line() {
+        if t == ";" && self.pos > 0 && !self.previous_line().same_line(&self.tokens[self.pos].1) {
             self.pos -= 1;
             bail!("missing semicolon")
         }

@@ -1,6 +1,6 @@
 //! Compute instruction coverage from the same networks that the compiler emits.
 
-use crate::{catalog::*, compile};
+use crate::{catalog::*, compile_file};
 use anyhow::{Result, ensure};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -106,7 +106,7 @@ pub fn report(dir: &Path) -> Result<String> {
             continue;
         }
         let name = p.file_name().unwrap().to_string_lossy().into_owned();
-        let program = compile(&fs::read_to_string(&p)?)?;
+        let program = compile_file(&p)?;
         for r in program.networks() {
             if r.repeat != 0 {
                 repeats.entry(r.op.clone()).or_insert(name.clone());

@@ -1,7 +1,7 @@
 //! FC6A global storage. Parse with symbolic bases, then place globals after
 //! all fixed devices and instruction operand spans are known.
 
-use crate::{ladder::Variable, model::Device};
+use crate::{include::Location, ladder::Variable, model::Device};
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
 use std::{fmt::Write, ops::Range};
@@ -48,7 +48,7 @@ impl Pool {
 #[derive(Clone)]
 struct Global {
     name: String,
-    line: usize,
+    line: Location,
     device: Device,
     length: Option<i64>,
     width: i64,
@@ -97,7 +97,7 @@ impl Memory {
     pub fn declare(
         &mut self,
         name: &str,
-        line: usize,
+        line: Location,
         d: &Device,
         length: Option<i64>,
         width: i64,
@@ -133,7 +133,7 @@ impl Memory {
     pub fn workspace(
         &mut self,
         name: &str,
-        line: usize,
+        line: &Location,
         kind: &'static str,
         width: i64,
     ) -> Result<usize> {
@@ -142,11 +142,17 @@ impl Memory {
                 .globals
                 .iter()
                 .any(|g| g.name.eq_ignore_ascii_case(name)),
-            "line {line}: log needs the reserved tag '{name}'"
+            "{line}: log needs the reserved tag '{name}'"
         );
         let slot = self.globals.len();
         let device = self.automatic(kind);
-        self.declare(name, line, &device, (width > 1).then_some(width), width);
+        self.declare(
+            name,
+            line.clone(),
+            &device,
+            (width > 1).then_some(width),
+            width,
+        );
         Ok(slot)
     }
 
@@ -171,7 +177,7 @@ impl Memory {
                 };
                 bases[id] = base.ok_or_else(|| {
                     anyhow!(
-                        "line {}: cannot allocate '{}': no contiguous block of {} {} devices",
+                        "{}: cannot allocate '{}': no contiguous block of {} {} devices",
                         g.line,
                         g.name,
                         g.width,

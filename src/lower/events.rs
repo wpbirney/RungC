@@ -22,9 +22,9 @@ pub(super) struct Log {
 
 pub(super) fn allocate(
     mut memory: Memory,
-    first_line: Option<usize>,
+    first_line: Option<crate::include::Location>,
 ) -> Result<(Layout, Option<Log>)> {
-    let Some(line) = first_line else {
+    let Some(ref line) = first_line else {
         return Ok((memory.layout()?, None));
     };
     let fifo = memory.workspace("rcLogFIFO", line, "word", RECORDS + 2)?;
@@ -70,7 +70,7 @@ fn fifo(c: &mut Lower, guard: &[Test], op: &str, args: Vec<String>) -> Result<()
 
 impl Log {
     pub(super) fn init(&self, c: &mut Lower) -> Result<()> {
-        c.line = 0;
+        c.line = Default::default();
         for dest in [&self.fifo, &self.head, &self.current, &self.status] {
             c.emit(&[], "MOV", args![0, dest], "W")?;
         }
@@ -110,7 +110,7 @@ impl Log {
     }
 
     pub(super) fn flush(&self, c: &mut Lower) -> Result<()> {
-        c.line = 0;
+        c.line = Default::default();
         // Keep the in-flight word until the completion output confirms success.
         let ready = [
             compare("LC=", &self.current, "0"),
