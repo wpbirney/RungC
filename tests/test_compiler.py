@@ -57,10 +57,26 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(r[-1].output, ("MOV", "0", "D2"))
 
     def test_conditional_bit_assignment(self):
-        r = scan("if (I0) { M1 = !M1; }")
-        self.assertEqual([s.output[0] for s in r], ["OUT", "SET", "RST"])
-        self.assertEqual(r[1].tests[0], r[2].tests[0])
-        self.assertEqual(r[1].tests[-1][1], r[2].tests[-1][1])
+        self.assertEqual(preview(scan("if (I0) { M1 = !M1; }")), "LOD I0\nANDN M1\nOUT M1\n")
+        self.assertEqual(
+            preview(scan("if (I4 && I1 && Q4) Q1 = 1;")), "LOD I4\nAND I1\nAND Q4\nOUT Q1\n"
+        )
+        self.assertEqual(preview(scan("if (I0) Q1 = 0;")), "LODN M8125\nOUT Q1\n")
+        self.assertEqual(preview(scan("if (Q4) Q1 = 1; else Q1 = 0;")), "LOD Q4\nOUT Q1\n")
+
+    def test_direct_contacts_and_arguments(self):
+        r = scan("if (Q4 && I1) { Q1=1; Q2=1; } else Q3=1;")
+        self.assertEqual([s.output for s in r], [("OUT", q) for q in ("Q1", "Q2", "Q3")])
+        self.assertIn("LODN Q4\nORN I1", preview(r))
+        r = lower("void f(bit run, word n){Q1=run;D1=n;} scan{f(I0,D0);}")["0 Subroutine"]
+        self.assertEqual([s.output[0] for s in r], ["OUT", "MOV", "LCAL"])
+
+    def test_coil_choices(self):
+        r = scan("if(I0) Q1=I1; else Q1=I2;")
+        self.assertEqual([s.output for s in r], [("OUT", "Q1")])
+        self.assertIn("ORLOD", preview(r))
+        r = scan("switch (D0) { case 1: M1=1; break; default: M1=0; }")
+        self.assertEqual(preview(r), "LC=(W) D0 1\nOUT M1\n")
 
     def test_words(self):
         r = scan("D100 = D0 % 5; D101 = D2 * 3; D8 = D4 << 2;")

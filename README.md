@@ -49,12 +49,31 @@ The following screenshot shows the series and parallel paths at the end of [nati
 * Declare `bit` and numeric aliases and unsigned 16-bit `const` values before the program. Addresses are explicit. Global aliases and array base names populate the WindLDR tag table.
 * Use `scan { ... }` for sequential code. A top-level `when (condition) INSTRUCTION(...);` emits a rung before the scan block. A program can consist entirely of these rungs. Within `scan` the same syntax emits a rung in place.
 * Use `!`, `&&` and `||` for NC contacts, series paths and parallel paths. Conditions can include comparisons. `rising(x)` and `falling(x)` use SOTU and SOTD with the PLC's native startup behavior. Logical operands represent ladder inputs and may all be evaluated.
-* Assigning a bit at scan level drives a coil each scan. Inside a conditional, assignment retains the old value when that path is skipped. Explicit `when (x) OUT(M0);` drives M0 off whenever x is false. Use `set`, `reset` and `toggle` for state changes. `toggle` operates on every enabled scan. Use an edge condition for one change per transition.
+* Bit assignment drives an `OUT` coil. In `if (I0) Q1 = I1;`, Q1 is on only while both inputs are on. A false condition turns it off. Numeric assignments still leave their register unchanged when the condition is false.
+* Use `set(Q1)` to latch Q1 on and `reset(Q1)` to clear it. The explicit `toggle` helper changes state on every enabled scan. Use an edge condition for one change per transition. See [coils.fc](examples/coils.fc).
 * Numeric expressions support `+ - * /`, comparisons and compound assignments. Integer types also support `%`, `++` and `--`. Use `& | ^ ~` with `word` or `dword` and `<< >>` with a `word` and a constant distance from 0 through 15. Guard variable divisors and review arithmetic flags.
 * Define functions before the scan, with callees first. Each function gets its own named ladder subroutine. Calls emit LCAL. Call depth is limited to four levels including the scan. See [functions.fc](examples/functions.fc) and [typed calls](examples/parameters_values.fc).
 * [branches.fc](examples/branches.fc) shows multiple outputs sharing an input path. [flow.fc](examples/flow.fc) demonstrates `master` and `skip_if`. These map to native master-control and jump regions with their own hold/reset semantics.
 * [counters.fc](examples/counters.fc) shows the six counter types. Supply the address, preset, and input conditions in the manual's pin order. Double-word counters own two counter numbers. [shift.fc](examples/shift.fc) shows SFR and SFRN.
 * [compare.fc](examples/compare.fc), [blocks.fc](examples/blocks.fc), [time.fc](examples/time.fc), [float.fc](examples/float.fc) and [buffers.fc](examples/buffers.fc) show direct instructions and argument order. Float instructions operate on paired D registers. CVDT supports all 25 numeric type pairs. TADD and TSUB use time mode 0, and FIFO calls use format 0. DI and EI accept only the limited group selections in the compiler.
+
+### Coils and scan order
+
+```c
+scan {
+    if (I4 && I1 && Q4) Q1 = 1;  // Three contacts in series, then OUT Q1
+    if (I0) Q2 = I2;            // Select one source for Q2
+    else Q2 = I3;
+    if (I5) set(M10);           // Stay on until I6 clears the latch
+    if (I6) reset(M10);
+}
+```
+
+`if (enabled) Q1 = 1;`, `Q1 = enabled;` and `when (enabled) OUT(Q1);` have the same effect. Assigning zero drives the coil off. To clear it only when a condition is true, use `if (condition) reset(Q1);`.
+
+Alternative arms of an `if` or `switch` can feed one output. Separate assignments execute in ladder order, so the last `OUT` wins even when its contacts are open. Use `Q1 = I0 || I1;` to combine independent requests. Keep a single owner for each output. A subroutine that is never called during a scan does not execute its coils.
+
+The compiler uses contacts directly where possible. It can save a condition in an internal relay when the body changes a contact, an edge must be sampled once, or a network exceeds the ladder grid.
 
 ### Comments and tag names
 
@@ -202,7 +221,7 @@ scan {
 }
 ```
 
-Use `void`, `bit` or a numeric result type. Parameters are typed scalars passed by value. Arguments are evaluated before their values are copied into the callee's registers. A value-returning function must end with one `return expression;`. Nested calls and calls inside expressions are supported. Recursion and early returns are unavailable.
+Use `void`, `bit` or a numeric result type. Parameters are typed scalars passed by value. The compiler writes arguments directly to parameter slots when safe and saves intermediate values across nested calls. A value-returning function must end with one `return expression;`. Nested calls and calls inside expressions are supported. Recursion and early returns are unavailable.
 
 Inside a block, a declaration such as `word n = D0;` copies the current value. A top-level declaration with the same spelling aliases the device. A local without an initializer starts at zero each time execution reaches the declaration. Use distinct names within enclosing scopes. For state that must persist across scans, use a global PLC address. See [locals.fc](examples/locals.fc).
 
@@ -251,7 +270,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 
 The current project targets onboard C24 I/O. I and Q addresses end in 0 through 7. The compiler reserves **M7900–M7997** and **D7900–D7999** for intermediate values. Internal relay numbers also end in 0 through 7. Keep indirect accesses, HMI writes, array ranges and work areas clear of those devices. Review device ownership, retention, peripheral settings, pulse behavior and scan time for the actual installation. The compiler cannot prove every dynamic address, timing condition, register overlap or instruction combination valid.
 
-All [49 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
+All [50 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
 python3 -m unittest discover -s tests

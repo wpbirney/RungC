@@ -1,0 +1,32 @@
+// Ordinary bit assignments drive coils. Only explicit state changes persist.
+bit run = I4;
+bit permit = I1;
+bit ready = Q4;
+bit fan = Q1;
+bit indication = M10;
+bit alarm = M11;
+word mode = D0;
+
+scan {
+    // Three contacts, one OUT. A false condition turns the fan off.
+    if (run && permit && ready) fan = 1;
+
+    // Alternative paths on one coil.
+    if (I0) indication = I2;
+    else indication = I3;
+
+    // Latch until acknowledged.
+    if (I5) set(alarm);
+    if (I6) reset(alarm);
+
+    switch (mode) {
+        case 1:
+            M12 = I0;
+            break;
+        case 2:
+            M12 = I1;
+            break;
+        default:
+            M12 = 0;
+    }
+}

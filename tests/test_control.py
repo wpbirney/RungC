@@ -65,6 +65,81 @@ def execute(source, **initial):
 
 
 class ControlTests(unittest.TestCase):
+    def test_coils_and_latches(self):
+        src = """scan {
+            if (I0) { Q0=1; M0=I1; D0=9; set(Q1); }
+            if (I2) reset(Q1);
+        }"""
+        for start, run, stop, result in [
+            (0, 0, 0, 0),
+            (1, 0, 0, 1),
+            (0, 1, 0, 1),
+            (1, 1, 1, 0),
+            (1, 0, 1, 0),
+        ]:
+            for data in (0, 1):
+                m = execute(src, Q0=1, M0=1, D0=3, Q1=start, I0=run, I1=data, I2=stop)
+                self.assertEqual(
+                    (m["Q0"], m["M0"], m["D0"], m["Q1"]),
+                    (run, run and data, 9 if run else 3, result),
+                )
+
+    def test_conditional_outputs(self):
+        src = """scan {
+            if (I0) Q1=I1; else Q1=I2;
+            if (I0) Q2=I1; else if (I2) Q2=1; else Q2=0;
+            if (I0) { Q3=I1; D0++; } else { Q3=I2; D1++; }
+            Q4=1;
+            if (I0) Q4=I1;
+        }"""
+        for select in (0, 1):
+            for a in (0, 1):
+                for b in (0, 1):
+                    m = execute(src, I0=select, I1=a, I2=b, Q1=1, Q2=1, Q3=1)
+                    self.assertEqual([m[q] for q in ("Q1", "Q2", "Q3")], [a if select else b] * 3)
+                    self.assertEqual(m["Q4"], select and a)
+
+    def test_shared_coil_readback(self):
+        src = """scan {
+            if (I0) { Q1=I1; Q3=Q1; } else { Q2=Q1; Q1=0; }
+            if (I0) { Q4=1; Q4=0; } else Q4=1;
+        }"""
+        for select in (0, 1):
+            for value in (0, 1):
+                m = execute(src, I0=select, I1=value, Q1=1)
+                self.assertEqual(
+                    (m["Q1"], m["Q2"], m["Q3"], m["Q4"]),
+                    (select and value, 1 - select, select and value, 1 - select),
+                )
+
+    def test_switch_read_after_fallthrough(self):
+        src = """scan {
+            switch (D0) {
+                case 1: Q1=0;
+                case 2: Q1=!Q1;
+            }
+        }"""
+        for sel, value, expected in [(1, 1, 1), (2, 1, 0), (2, 0, 1), (3, 1, 0)]:
+            self.assertEqual(execute(src, D0=sel, Q1=value)["Q1"], expected)
+
+    def test_switch_output(self):
+        src = """scan {
+            switch (D0) {
+                case 1: Q1=1;
+                case 2: Q1=I1; break;
+                default: Q1=0;
+            }
+            switch (D0) {
+                case 1: Q2=I1; break;
+                case 2: Q2=I1; break;
+                default: Q2=0;
+            }
+        }"""
+        for sel in (0, 1, 2, 3):
+            for data in (0, 1):
+                m = execute(src, D0=sel, I1=data, Q1=1, Q2=1)
+                self.assertEqual((m["Q1"], m["Q2"]), (data if sel in (1, 2) else 0,) * 2)
+
     def test_if_chains_and_nearest_else(self):
         src = """scan {
             if (D0 == 1) { D0 = 2; D1 = 10; }

@@ -3,6 +3,15 @@
 from dataclasses import dataclass, replace
 
 from .catalog import COILS, COUNTERS, TIMERS, WORD
+from .coils import (
+    bit_write,
+    can_retest,
+    contains_call,
+    fold_choice,
+    reads_contact,
+    shared_coils,
+    simple,
+)
 from .compiler import MATH, Expr, numeric_kind, parse
 from .devices import CompileError, Device
 from .forms import CONTACT_ID, FORMS, TYPED_FORMS, form_width
@@ -119,6 +128,12 @@ def listing(program):
     return "\n\n".join(parts) + "\n"
 
 
+def rename(tests, old, new):
+    return tuple(
+        rename(t, old, new) if isinstance(t, tuple) else new if t == old else t for t in tests
+    )
+
+
 def transfers_control(nodes, op):
     for s in nodes:
         if s.op == op:
@@ -130,6 +145,16 @@ def transfers_control(nodes, op):
     return False
 
 
+@dataclass
+class Drive:
+    relay: str
+    fallthrough: bool
+    last: int | None = None
+    readback: bool = False
+    needs_original: bool = False
+    written: str | None = None
+
+
 class Lower:
     def __init__(self):
         self.networks = []
@@ -139,6 +164,7 @@ class Lower:
         self.line = 1
         self.max_bits = 0
         self.low_word = 8000
+        self.drives = {}
         self.breaks = []
         self.continues = []
         self.bit_limit = 80
@@ -222,22 +248,25 @@ class Lower:
 
     def call(self, expr, gate):
         fn = expr.value
-        # Stage arguments before writing any slots. A later argument may
-        # itself call the same function and overwrite all its parameters.
+        # A nested call may overwrite the outer call's parameter slots.
+        # Otherwise emit each argument straight into its destination.
+        staged = any(contains_call(arg) for arg in expr.args[1:])
         values = []
         for param, arg in zip(fn.parameters, expr.args):
             if param.kind == "bit":
-                values.append(self.capture(self.condition(arg, gate)))
+                out = self.bit() if staged else str(param)
+                self.emit(gate + self.condition(arg, gate), "OUT", out)
             else:
                 mode = MODES[param.kind]
-                tmp = self.word(words(mode))
-                self.arithmetic(arg, gate, mode, tmp)
-                values.append(tmp)
-        for param, v in zip(fn.parameters, values):
-            if param.kind == "bit":
-                self.emit(gate + (v,), "OUT", param)
-            else:
-                self.emit(gate, "MOV", v, param, mode=MODES[param.kind])
+                out = self.word(words(mode)) if staged else str(param)
+                self.arithmetic(arg, gate, mode, out)
+            values.append(out)
+        if staged:
+            for param, v in zip(fn.parameters, values):
+                if param.kind == "bit":
+                    self.emit((("+", v),), "OUT", param)
+                else:
+                    self.emit(gate, "MOV", v, param, mode=MODES[param.kind])
         self.emit(gate, "LCAL", fn.number)
         return fn.result
 
@@ -335,25 +364,30 @@ class Lower:
         if expr.op == "!":
             return self.condition(expr.args[0], gate, not neg, nested)
         if expr.op == "device":
-            return (("-" if neg else "+", str(expr.value)),)
+            addr = str(expr.value)
+            drive = self.drives.get(addr)
+            if drive and drive.written and drive.last is not None:
+                # A case can be entered directly or by falling through. Use
+                # the incoming contact until an earlier write actually ran.
+                saved = ("+", drive.relay)
+                original = (("-", drive.written), ("+", addr))
+                if neg:
+                    return (invert(saved),) + self.parallel([(invert(t),) for t in original])
+                return self.parallel(((saved,), original))
+            if drive and drive.readback:
+                addr = drive.relay
+            elif drive and drive.last is not None:
+                # A later arm reads the incoming value before assigning it.
+                # Don't move the final OUT above that read.
+                drive.needs_original = True
+            return (("-" if neg else "+", addr),)
         if expr.op == "literal":
             return (ALWAYS if bool(expr.value) != neg else invert(ALWAYS),)
         if expr.op in ("&&", "||"):
             parts = [self.condition(a, gate, neg, nested=True) for a in expr.args]
             if (expr.op == "&&") != neg:
                 return parts[0] + parts[1]
-            branches = []
-            for part in parts:
-                if len(part) == 1 and part[0][0] == "parallel":
-                    branches.extend(part[0][1:])
-                elif len(part) <= 8 and all(t[0] in ("+", "-") for t in part):
-                    branches.append(part)
-                else:
-                    branches.append((self.capture(part),))
-            while len(branches) > 8:
-                first = self.capture((("parallel", *branches[:8]),))
-                branches = [(first,), *branches[8:]]
-            return (("parallel", *branches),)
+            return self.parallel(parts)
         if expr.op in CMP:
             if any(x.kind == "bit" for x in expr.args):
                 a, b = expr.args
@@ -380,6 +414,52 @@ class Lower:
             test = ("LC" + CMP[expr.op], *(self.arithmetic(a, gate, mode) for a in expr.args), mode)
             return (invert(test) if neg else test,)
         raise CompileError(f"unsupported condition {expr.op}")
+
+    def parallel(self, parts):
+        branches = []
+        for part in parts:
+            if len(part) == 1 and part[0][0] == "parallel":
+                branches.extend(part[0][1:])
+            elif len(part) <= 8 and all(t[0] in ("+", "-") for t in part):
+                branches.append(part)
+            else:
+                branches.append((self.capture(part),))
+        while len(branches) > 8:
+            first = self.capture((("parallel", *branches[:8]),))
+            branches = [(first,), *branches[8:]]
+        return (("parallel", *branches),)
+
+    def drive(self, dest, gate, tests, comments):
+        """Drive a bit on every scan. Only mutually exclusive arms share a coil."""
+        path = gate + tests
+        if tests == (invert(ALWAYS),):
+            path = tests
+        if dest not in self.drives:
+            self.emit(path, "OUT", dest)
+            return
+        drive = self.drives[dest]
+        if drive.last is not None:
+            override = drive.fallthrough or drive.readback
+            if path == (invert(ALWAYS),) and not (override or comments or drive.needs_original):
+                # An inactive first arm already drives zero.
+                drive.readback = True
+                return
+            # A second write in the same arm or a switch fallthrough can
+            # override an earlier write, even if the new value is false.
+            keep = (("+", drive.relay),)
+            if override:
+                enabled = (
+                    gate[0] if len(gate) == 1 and gate[0][0] in ("+", "-") else self.capture(gate)
+                )
+                keep += (invert(enabled),)
+            path = self.parallel((keep, path)) if path != (invert(ALWAYS),) else keep
+        self.emit(path, "OUT", drive.relay)
+        first = drive.last is None
+        drive.last = len(self.networks) - 1
+        if drive.written:
+            seen = (("+", drive.written),)
+            self.emit(gate if first else self.parallel((seen, gate)), "OUT", drive.written)
+        drive.readback = True
 
     def loop(self, s, gate, controlled):
         stopped = self.bit() if transfers_control(s.body, "break") else None
@@ -428,6 +508,7 @@ class Lower:
     def block(self, stmts, gate=(), controlled=False):
         comments = []
         for s in stmts:
+            s = fold_choice(s)
             if s.comment:
                 comments.append(s.comment)
             # Nested blocks retain all scratch values of their parent statement.
@@ -437,6 +518,14 @@ class Lower:
             self.line = s.line
             self.indices = {}
             d = str(s.dest)
+            joins = {}
+            if s.op == "switch" or (s.op == "if" and s.other):
+                for addr in sorted(shared_coils(s)):
+                    if addr not in self.drives:
+                        joins[addr] = Drive(self.bit(), s.op == "switch")
+                        if s.op == "switch" and reads_contact(s.body, addr):
+                            joins[addr].written = self.bit()
+                self.drives.update(joins)
             if s.op == "const":
                 continue
             elif s.op == "block":
@@ -476,10 +565,17 @@ class Lower:
                 tests = self.condition(s.expr, gate)
                 # Both branches must use the entry value, even if the first
                 # one changes a device used in the condition.
-                stable = all(t[0] in ("+", "-") and t[1].startswith("I") for t in tests)
+                stable = can_retest(tests, s.body + s.other)
                 first = s.body[0]
-                single = first.op in WORD.keys() | COILS | TIMERS | {"set", "reset"}
-                if first.op == "=" and first.dest.kind == "word":
+                single = first.op in WORD.keys() | COILS | TIMERS | {
+                    "set",
+                    "reset",
+                    "break",
+                    "continue",
+                }
+                if bit_write(first):
+                    single = simple(first.expr)
+                elif first.op == "=" and first.dest.kind == "word":
                     single = (
                         not first.dest.index
                         and first.expr.op != "call"
@@ -494,14 +590,23 @@ class Lower:
                     )
                 if s.op == "when" and first.op == "call" and first.expr.args:
                     tests = (self.capture(tests),)
-                if s.op == "if" and (
-                    (not stable and (s.other or len(s.body) > 1 or not single))
-                    or (s.other and len(tests) > 1)
-                ):
+                if s.op == "if" and not stable and (s.other or len(s.body) > 1 or not single):
+                    tests = (self.capture(tests),)
+                if s.other and len(tests) > 1 and any(t[0] not in ("+", "-") for t in tests):
                     tests = (self.capture(tests),)
                 self.block(s.body, gate + tests)
                 if s.other:
-                    self.block(s.other, gate + (invert(tests[0]),))
+                    # The alternate arm sees the original device, not the
+                    # inactive result produced while evaluating the first arm.
+                    for drive in joins.values():
+                        drive.readback = False
+                    if tests[0][0] == "parallel":
+                        other = tuple(invert(path[0]) for path in tests[0][1:])
+                    elif len(tests) == 1:
+                        other = (invert(tests[0]),)
+                    else:
+                        other = self.parallel([(invert(t),) for t in tests])
+                    self.block(s.other, gate + other)
             elif s.op in ("LABEL", "COMRF", "CWRD", "CWWT") and (gate or controlled):
                 raise CompileError(f"{s.op} must be at top level")
             elif s.op in FORMS:
@@ -543,14 +648,23 @@ class Lower:
                 self.array_access(s.dest, gate, write=value)
             elif s.dest.kind in MODES:
                 self.arithmetic(s.expr, gate, MODES[s.dest.kind], d)
-            elif not gate:
-                self.emit(self.condition(s.expr, gate), "OUT", d)
-            elif s.expr.op == "literal":
-                self.emit(gate, "SET" if s.expr.value else "RST", d)
             else:
-                new = self.capture(self.condition(s.expr, gate))
-                self.emit(gate + (new,), "SET", d)
-                self.emit(gate + (invert(new),), "RST", d)
+                if s.expr.op == "call":
+                    tests = (("+", str(self.call(s.expr, gate))),)
+                elif s.expr.op == "literal" and s.expr.value:
+                    tests = ()
+                else:
+                    tests = self.condition(s.expr, gate)
+                self.drive(d, gate, tests, comments)
+            for addr, drive in joins.items():
+                del self.drives[addr]
+                # The final contribution can drive the actual coil directly.
+                # Later uses of the result read the same device from here on.
+                final = self.networks[drive.last]
+                self.networks[drive.last] = replace(final, output=("OUT", addr))
+                for i in range(drive.last + 1, len(self.networks)):
+                    rung = self.networks[i]
+                    self.networks[i] = replace(rung, tests=rename(rung.tests, drive.relay, addr))
             if comments and len(self.networks) > start_index:
                 first = self.networks[start_index]
                 self.networks[start_index] = replace(

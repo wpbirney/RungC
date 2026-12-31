@@ -31,13 +31,13 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `LODN` | `!I0` |  | [analog.fc](../examples/analog.fc) |
 | `MCR` | `master` |  | [flow.fc](../examples/flow.fc) |
 | `MCS` | `master` |  | [flow.fc](../examples/flow.fc) |
-| `OR` | `I0 \|\| I1` |  | [math.fc](../examples/math.fc) |
-| `ORLOD` | `(I0 && I1) \|\| (I2 && I3)` |  | [compare.fc](../examples/compare.fc) |
+| `OR` | `I0 \|\| I1` |  | [coils.fc](../examples/coils.fc) |
+| `ORLOD` | `(I0 && I1) \|\| (I2 && I3)` |  | [coils.fc](../examples/coils.fc) |
 | `ORN` | `I0 \|\| !I1` |  | [math.fc](../examples/math.fc) |
 | `OUT` | `OUT` | b | [arrays.fc](../examples/arrays.fc) |
 | `OUTN` | `OUTN` | b | [native.fc](../examples/native.fc) |
-| `RST` | `RST` | b | [decisions.fc](../examples/decisions.fc) |
-| `SET` | `SET` | b | [decisions.fc](../examples/decisions.fc) |
+| `RST` | `RST` | b | [coils.fc](../examples/coils.fc) |
+| `SET` | `SET` | b | [coils.fc](../examples/coils.fc) |
 | `SFR` | `SFR` |  | [shift.fc](../examples/shift.fc) |
 | `SFRN` | `SFRN` |  | [shift.fc](../examples/shift.fc) |
 | `SOTD` | `falling(I1)` |  | [counters.fc](../examples/counters.fc) |
@@ -75,7 +75,7 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `CMP<=` | `CMP_LE` | ssb | [compare.fc](../examples/compare.fc) |
 | `CMP>=` | `CMP_GE` | ssb | [compare.fc](../examples/compare.fc) |
 | `ICMP>=` | `ICMP_GE` | sssb | [buffers.fc](../examples/buffers.fc) |
-| `LC=` | `D0 == D1` |  | [compare.fc](../examples/compare.fc) |
+| `LC=` | `D0 == D1` |  | [coils.fc](../examples/coils.fc) |
 | `LC<>` | `D0 != D1` |  | [compare.fc](../examples/compare.fc) |
 | `LC<` | `D0 < D1` |  | [arrays.fc](../examples/arrays.fc) |
 | `LC>` | `D0 > D1` |  | [arrays.fc](../examples/arrays.fc) |
@@ -240,7 +240,7 @@ The examples cover 126 instruction and type combinations in this table. Each lin
 | `LC<` | [count](../examples/count.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [arrays](../examples/arrays.fc) | [relations](../examples/relations.fc) | — |
 | `LC<=` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [locals](../examples/locals.fc) | — |
 | `LC<>` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
-| `LC=` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
+| `LC=` | [coils](../examples/coils.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
 | `LC>` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [arrays](../examples/arrays.fc) | — |
 | `LC>=` | [comments](../examples/comments.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [locals](../examples/locals.fc) | — |
 | `NRS` | [blocks](../examples/blocks.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | [arrays](../examples/arrays.fc) | — |
