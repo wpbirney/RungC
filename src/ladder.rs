@@ -143,6 +143,9 @@ impl Network {
             f.as_ref().map_or("", |f| f.kind)
         };
         let mut args = self.args.clone();
+        if matches!(op, "FIFOF" | "FIEX" | "FOEX") && self.instance != 0 {
+            args.insert(0, format!("#{}", self.instance));
+        }
         if self.repeat != 0 {
             for (i, v) in args.iter_mut().enumerate() {
                 if self.mask & (1 << i) != 0 {
@@ -172,6 +175,7 @@ pub struct Program {
     pub sections: IndexMap<String, Vec<Network>>,
     pub tags: IndexMap<String, String>,
     pub memory_map: String,
+    pub events: std::collections::BTreeMap<u16, String>,
 }
 
 impl Program {

@@ -1,0 +1,185 @@
+<!doctype html>
+<!-- RungC event viewer -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Event log · RungC</title>
+<style>
+* { box-sizing: border-box }
+:root { font: 16px/1.5 system-ui, sans-serif; color: #182e38; background: #f3f6f6 }
+body, h1, p { margin: 0 }
+header { background: #142e38; color: white }
+header div, main { width: min(1080px, 92%); margin: auto }
+header div, .bar, footer, #drop { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap }
+header div { min-height: 64px; font-size: 14px }
+strong { font-size: 20px; letter-spacing: -.5px }
+strong::before { content: "⊢⊣"; color: #64dfbd; margin-right: 10px }
+header span { color: #96e9d1 }
+main { padding: 36px 0 }
+h1 { font-size: 32px; letter-spacing: -1px }
+p, footer { font-size: 14px; color: #506770 }
+#drop { border: 2px dashed #95b9b3; border-radius: 12px; padding: 24px; margin: 22px 0 32px; background: #fafffe }
+#drop.active { border-color: #006754; background: #dcfcf1 }
+#drop b { font-size: 18px }
+#drop p { margin-top: 4px }
+button, input { border: 1px solid #bbcbce; border-radius: 7px; padding: 9px 14px; font: inherit; color: inherit; background: white }
+button { cursor: pointer; font-weight: 600; font-size: 15px }
+button:hover { background: #eaf1f1 }
+button:disabled { opacity: .5; cursor: default }
+#open { color: white; background: #006856; border-color: #006856; padding: 11px 18px }
+#open:hover { background: #004f41 }
+input { width: min(100%, 290px) }
+h2 { font-size: 21px; margin: 0 0 2px }
+#status { overflow-wrap: anywhere }
+.warn, #issue { color: #94410a; font-weight: 600 }
+.sheet { margin-top: 14px; border: 1px solid #d7e1e2; border-radius: 10px; background: white; overflow: auto }
+table { border-collapse: collapse; width: 100%; font-size: 15px }
+th, td { padding: 13px 18px; text-align: left; overflow-wrap: anywhere }
+td { border-top: 1px solid #e1e8e9 }
+th { color: #536971; background: #e7eeee; font-size: 12px; letter-spacing: 1px; text-transform: uppercase }
+th:last-child, td:last-child { text-align: right; width: 90px }
+td:last-child, .time { font: 14px ui-monospace, monospace; color: #345360; white-space: nowrap }
+.time { width: 215px }
+footer { margin-top: 14px }
+#reset { margin-top: 12px }
+@media(max-width: 640px) {
+  main { padding: 22px 0 }
+  th, td { padding: 10px 8px }
+  .time { white-space: normal; width: 106px }
+  th:last-child, td:last-child { width: 68px }
+  input, #open { width: 100% }
+}
+</style>
+<header><div><strong>RungC</strong><span>● &nbsp; Offline viewer</span></div></header>
+<main>
+<h1>Event log</h1>
+<p>FC6A · SD card / FCDATA01 / DATALOG / EVENTS</p>
+<section id="drop">
+  <div><b>Drop CSV files here</b><p>Use the daily files from the controller. Your data stays on this device.</p></div>
+  <button id="open">Choose CSV files</button>
+  <input id="files" type="file" accept=".csv,text/csv" multiple hidden>
+</section>
+<div class="bar">
+  <div><h2 id="title">Event codes</h2><p id="status" role="status"></p><p id="issue" role="alert"></p></div>
+  <input id="search" type="search" placeholder="Search messages or codes" aria-label="Filter events">
+</div>
+<div class="sheet">
+<table>
+<thead><tr><th id="time">Log time</th><th>Message</th><th>Code</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<footer>
+  <span id="range" aria-live="polite"></span>
+  <div id="pages"><button id="prev">Previous</button> <button id="next">Next</button></div>
+</footer>
+<button id="reset" hidden>Back to event codes</button>
+<noscript>Enable JavaScript in your browser to read the event files locally.</noscript>
+</main>
+<script>
+"use strict";
+const messages = /*EVENTS*/;
+const byId = id => document.getElementById(id);
+const dictionary = Object.keys(messages).map(code => ({code, message: messages[code]}));
+const pageSize = 100;
+let data = dictionary, matches = data, start = 0, loadNumber = 0;
+
+function render() {
+  const events = data !== dictionary;
+  byId("time").hidden = !events;
+  byId("reset").hidden = !events;
+  byId("title").textContent = events ? "Recorded events" : "Event codes";
+  const body = byId("rows");
+  body.replaceChildren();
+  const end = Math.min(matches.length, start + pageSize);
+  for (const item of matches.slice(start, end)) {
+    const row = body.insertRow();
+    if (events) {
+      const time = row.insertCell();
+      time.textContent = item.time;
+      time.className = "time";
+    }
+    const cell = row.insertCell();
+    cell.textContent = item.message || "Unknown event code";
+    if (!item.message) cell.className = "warn";
+    row.insertCell().textContent = item.code;
+  }
+  byId("range").textContent = end ? (start + 1) + "–" + end + " of " + matches.length : "No matching entries";
+  byId("pages").hidden = matches.length <= pageSize;
+  byId("prev").disabled = start === 0;
+  byId("next").disabled = end === matches.length;
+}
+function show(items, status, issue = "") {
+  data = matches = items;
+  start = 0;
+  byId("search").value = "";
+  byId("status").textContent = status;
+  byId("issue").textContent = issue;
+  render();
+}
+function reset() {
+  loadNumber++;
+  show(dictionary, dictionary.length + " codes in this build");
+}
+byId("search").oninput = event => {
+  const query = event.target.value.toLowerCase().trim();
+  matches = data.filter(item => [item.time, item.message || "Unknown event code", item.code]
+    .some(value => value && value.toLowerCase().includes(query)));
+  start = 0;
+  render();
+};
+byId("prev").onclick = () => { start -= pageSize; render(); };
+byId("next").onclick = () => { start += pageSize; render(); };
+byId("reset").onclick = reset;
+
+// FC6A basic DLOG has exactly two fields here. Reject extra columns rather
+// than decoding unrelated process measurements as event codes.
+function field(value) {
+  const s = value.trim();
+  return s.length >= 2 && s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1).trim() : s;
+}
+async function load(files) {
+  if (!files.length) return;
+  const request = ++loadNumber;
+  const items = [];
+  let skipped = 0, unknown = 0, failed = 0;
+  byId("status").textContent = "Reading files…";
+  for (const file of Array.from(files).sort((a, b) => a.name.localeCompare(b.name))) {
+    let text;
+    try { text = await file.text(); } catch { failed++; continue; }
+    if (request !== loadNumber) return;
+    for (const line of text.split(/\r\n?|\n/)) {
+      if (!line.trim()) continue;
+      const fields = line.split(/[,;\t]/).map(field);
+      const [time, value] = fields;
+      if (/^time$/i.test(time) && fields.length === 2) continue;
+      if (fields.length !== 2 || !time || !/^\d+$/.test(value) || Number(value) > 65535) {
+        skipped++;
+        continue;
+      }
+      const code = String(Number(value)), message = messages[code];
+      if (!message) unknown++;
+      items.push({time, code, message});
+    }
+  }
+  if (request !== loadNumber) return;
+  const issues = [];
+  if (failed) issues.push(failed + " unreadable files");
+  if (skipped) issues.push(skipped + " skipped rows");
+  if (unknown) issues.push(unknown + " unknown codes");
+  if (!items.length) issues.push("Expected a log time and a numeric event code on each row.");
+  show(items, (files.length === 1 ? files[0].name : files.length + " files") + " · " + items.length + " events", issues.join(" · "));
+}
+byId("open").onclick = () => byId("files").click();
+byId("files").onchange = event => { load(Array.from(event.target.files)); event.target.value = ""; };
+window.ondragover = event => { event.preventDefault(); byId("drop").classList.add("active"); };
+window.ondragleave = () => byId("drop").classList.remove("active");
+window.ondrop = event => {
+  event.preventDefault();
+  byId("drop").classList.remove("active");
+  load(Array.from(event.dataTransfer.files));
+};
+reset();
+</script>
+</html>

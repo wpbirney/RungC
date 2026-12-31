@@ -13,7 +13,7 @@ cp -r AGENTS.md Cargo.toml Cargo.lock src tools tests "$tmp/rungc/"
 for folder in "$tmp/rungc" "$tmp/ladder"; do
     cp -r README.md TODO.md docs examples "$folder/"
 done
-for src in examples/*.rc; do
+for src in examples/*.rc examples/logging/*.rc; do
     stem=${src##*/}
     "$tmp/rungc/rungc" build "$src" -o "$tmp/ladder"
     "$tmp/rungc/rungc" list "$src" > "$tmp/ladder/listings/${stem%.rc}.txt"

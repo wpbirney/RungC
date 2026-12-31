@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd -- "${BASH_SOURCE[0]%/*}" && pwd)
 export RUNGC_ROOT="${RUNGC_ROOT:-$root}"
 bin="$root/target/release/rungc"
-for input in "$root"/Cargo.{toml,lock} "$root"/src/*.rs "$root"/tools/{scan.pjw,*.ldr,windldr.c}; do
+for input in "$root"/Cargo.{toml,lock} "$root"/src/{*.rs,*.html,lower/*.rs} "$root"/tools/{scan.pjw,*.ldr,windldr.c}; do
     if [[ ! -x "$bin" || "$input" -nt "$bin" ]]; then
         cargo build --quiet --release --locked --manifest-path "$root/Cargo.toml" --target-dir "$root/target"
         break

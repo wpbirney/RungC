@@ -39,6 +39,7 @@ Review [TODO.md](TODO.md) for planned work. Use `-o DIRECTORY` to isolate builds
 | IDEC memory | `memory.rs` | Reserve explicit devices and instruction spans, then fit automatic globals into the lowest available M and D ranges. Check `tests/memory.rs`. |
 | IDEC instructions | `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |
 | IDEC ladder | `coils.rs`, `lower.rs`, `ladder.rs` | Coil paths, scan order, scratch allocation, networks and listings |
+| Standard library | `stdlib.rs`, `lower/events.rs`, `log_viewer.html` | Stable event codes, FC6A FIFO and DLOG networks, offline CSV viewer. Check `tests/logging.rs` and `tests/scans.rs`. |
 | WindLDR | `drawing.rs`, `project.rs`, `verify.rs` | Geometry, operands, tags, comments, deterministic project bytes and editor checks |
 
 Use `rungc::backend::compile` to honor the controller named in a source file. Use `rungc::compile` or `rungc::compile_for` when working specifically with typed IDEC networks. The CLI routes `map`, `list`, `build` and `verify` through the selected backend. `inspect`, `catalog` and `coverage` are currently IDEC-specific.
@@ -50,6 +51,7 @@ For another controller, implement a `Backend` descriptor and the `Program` inter
 * Bit `=` drives an `OUT` coil. A false guard turns it off. Use explicit `set` and `reset` for latching. A disabled numeric write leaves its destination unchanged. Preserve scan order and merge alternative paths to one coil where appropriate.
 * Prefer direct contacts. The first rung of `examples/coils.rc` should read `LOD I4`, `AND I1`, `AND Q4`, `OUT Q1`. Save a condition when needed for edge sampling, earlier values or ladder grid limits.
 * On FC6A, reserve M7900–M7997 and D7900–D7999 for compiler storage. Runtime indexing uses P15. Check full spans, including paired values, repeat counts and extra result words.
+* Every executed `log()` queues an event. Keep the generated FIFO separate from user FIFO format 0. Preserve message IDs, ordering and the in-flight word across busy scans and write failures. Run `./rungc verify examples/logging/pump.rc` for an offline WindLDR check. Open `build/pump.events.html` after building the example and load `examples/logging/sample.csv` to exercise the viewer.
 * Preserve global alias tags, editable rung comments and readable spacing between functions. Keep listings and serialized ladder consistent.
 
 ## Verification by change

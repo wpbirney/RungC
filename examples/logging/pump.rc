@@ -1,0 +1,12 @@
+target "idec.fc6a-c24p1ce";
+
+bit running = I0;
+bit low_pressure = I1;
+bit overload = I2;
+
+scan {
+    if (rising(running)) log("Pump started");
+    if (falling(running)) log("Pump stopped");
+    if (rising(low_pressure)) log("Low suction pressure");
+    if (rising(overload)) log(42, "Motor overload");
+}

@@ -171,6 +171,7 @@ impl Drawing {
         fields.extend_from_slice(a);
         match op {
             "LABEL" | "HSCRF" | "FRQRF" => fields = a.clone(),
+            "FIFOF" | "FIEX" | "FOEX" => fields[0] = r.instance.to_string(),
             "ENCO" => fields = fields![a[1], a[0], a[2]],
             "TCCST" => *fields.last_mut().unwrap() = format!("TC{}", &a[1][1..]),
             "DISP" => fields.push("L   L".into()),

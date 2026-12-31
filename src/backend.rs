@@ -19,6 +19,10 @@ pub trait Program {
     fn build(&self) -> Result<Vec<u8>>;
     fn summary(&self) -> String;
 
+    fn event_viewer(&self) -> Option<String> {
+        None
+    }
+
     fn memory_map(&self) -> Result<&str> {
         bail!("memory map is unavailable for this controller")
     }

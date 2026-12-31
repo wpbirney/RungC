@@ -75,6 +75,23 @@ scan {
 
 Here `raw` reserves D0, `temperature` uses D1–D2 and `above_limit` uses M0. Save as `temperature.rc` and run `./rungc map temperature.rc` to see the assignments. Review the map after edits because automatic addresses can move. See [automatic addresses](docs/language.md#automatic-addresses) for arrays, scan behavior and reserved ranges.
 
+## Event logging
+
+The first RungC standard library function is `log()`. Each call queues one event in ladder. Use an edge for one event per transition.
+
+```c
+target "idec.fc6a-c24p1ce";
+
+scan {
+    if (rising(I0)) log("Pump started");
+    if (rising(I2)) log(42, "Motor overload");
+}
+```
+
+Try `./rungc build examples/logging/pump.rc`. Open `build/pump.events.html` in a browser and drop [sample.csv](examples/logging/sample.csv) onto it. Give technicians the HTML file from the same build as the deployed `.pjw`. It decodes numeric SD-card logs locally, with no installation or network connection.
+
+The FC6A queues up to 254 events behind an active write. See [event logging](docs/language.md#standard-library) for code assignment, overflow, retries and timestamp behavior.
+
 ## Instruction coverage
 
 **C24 ladder coverage is 186/186 explicit entries** in the [coverage table](docs/coverage.md). Each has at least one source form that converted in WindLDR. This measures mnemonic coverage. Data types, addressing modes, repeat counts, peripheral settings and combinations of operands have narrower support.

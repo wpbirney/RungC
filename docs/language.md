@@ -374,6 +374,50 @@ A `macro` definition before the functions declares an editable WindLDR user-defi
 
 [labels.rc](../examples/labels.rc) uses explicit `LABEL`, `LJMP` and `DJNZ`. Labels are global numbers from 0 to 255. The scan reserves 0 and functions reserve successive numbers starting at 1. Jumps must target a label in the same section. Keep `LABEL` at top level and bound any backward branch to avoid excessive scan times. WindLDR supplies the function boundaries and the final program end (B-2342(2), chapters 4 and 13).
 
+## Standard library
+
+### Event logging on FC6A
+
+`log("message");` queues one event **every time the statement executes**. You can use it in a function, an `if` body or a `when` rung. A condition held true for 20 scans queues 20 events. For one entry per transition use `rising` or `falling`.
+
+```c
+target "idec.fc6a-c24p1ce";
+
+const overload_code = 42;
+bit running = I0;
+bit overload = I2;
+
+scan {
+    if (rising(running)) log("Pump started");
+    if (falling(running)) log("Pump stopped");
+    when (rising(overload)) log(overload_code, "Motor overload");
+}
+```
+
+The message must be a nonblank quoted literal. Strings have no escape syntax. RungC puts printable ASCII messages in editable ladder comments and includes the full UTF-8 messages in the viewer. A pre-existing user function or macro named `log` takes precedence.
+
+* `log("Pump started")` always assigns 38966. Automatic codes use 32-bit FNV-1a on the exact UTF-8 bytes, modulo 65535, plus one. Reordering calls, adding other events or moving devices preserves the code. Changing the text can change it.
+* `log(42, "Motor overload")` pins a code from 1 to 65535. Use a literal or unsigned constant to preserve an existing code or keep a code through a wording change.
+* Repeated uses of a code must have identical text in a build. A collision stops compilation. Give the new message an unused explicit code. RungC keeps no history of removed messages. Avoid reusing a retired code and archive the viewer with each release.
+
+#### Reading a card
+
+Build [pump.rc](../examples/logging/pump.rc) with `./rungc build examples/logging/pump.rc`. The output directory contains `pump.pjw` for WindLDR and `pump.events.html` for technicians. Open the HTML in a browser and select or drop one or more daily CSVs from `FCDATA01/DATALOG/EVENTS/`. [sample.csv](../examples/logging/sample.csv) works without a PLC. The viewer shows the code dictionary before loading files. Search by message, code or timestamp. No files leave the browser.
+
+The viewer expects two columns in order, log time and unsigned decimal code. It accepts comma, semicolon or tab separators, ignores repeated `Time` headers and reports skipped rows and unknown codes. It reads files by filename and preserves row order, including duplicate timestamps. Use the matching viewer because the CSV has no build identifier. Builds without `log` produce no new viewer. A previous viewer may remain in a reused output directory.
+
+#### Queue behavior and diagnostics
+
+RungC emits native ladder and allocates persistent work devices after user declarations. Run `./rungc map examples/logging/pump.rc` for the assigned addresses. The logger needs 262 words (including a contiguous 257-word FIFO) and eight internal relays, plus any scratch for conditions. Keep HMI writes and indirect accesses clear of them.
+
+* On the initialization pulse `M8120`, the scan clears the FIFO pointers and pending write, then initializes `FIFOF` format 1. Restarting discards unwritten events. Explicit user FIFO instructions keep format 0.
+* Each executed call uses `FIEX` immediately, preserving execution order even for consecutive calls in the same scan. The queue has 254 usable slots. If the write pointer fails to advance, the new event is lost and `rcLogOverflow` latches until initialization. A sustained producer faster than the SD card will exhaust the queue.
+* At the end of the scan, `FOEX` takes the oldest record when the writer is free. One `DLOG` writes `rcLogEvent` into `EVENTS/YYYYMMDD.csv`. A further 254 events can wait during this write. The timestamp is the PLC time at logging, which can lag the event during a backlog.
+* `rcLogDone` signals completion, including errors. `rcLogStatus` holds the DLOG result (32 while busy, 0 for success). An error keeps the current event and blocks later writes until a retry succeeds. The next rising edge of the one-second clock `M8121` releases the retry. Disabling this clock prevents retries. A failed write that reached the card before reporting an error could produce a duplicate.
+* Configure SD storage in WindLDR. The logger uses one of the 48 DLOG instructions and reserves the `EVENTS` folder for its data. Other DLOG or TRACE instructions can contend for the card. Inspect the status and overflow tags in WindLDR when commissioning.
+
+See [IDEC B2342(2)](https://www.jfknudtzen.no/content/uploads/2026/05/FC6A-Ladder-Programming-Manual.pdf), chapters 23 and 25, for FIFO operations and DLOG status codes.
+
 ## Advanced blocks
 
 | Examples | Forms and configuration |

@@ -68,6 +68,17 @@ impl backend::Program for Program {
         )
     }
 
+    fn event_viewer(&self) -> Option<String> {
+        if self.events.is_empty() {
+            return None;
+        }
+        // HTML parses script end tags even inside JSON string literals.
+        let messages = serde_json::to_string(&self.events)
+            .unwrap()
+            .replace('<', "\\u003c");
+        Some(include_str!("log_viewer.html").replace("/*EVENTS*/", &messages))
+    }
+
     fn memory_map(&self) -> Result<&str> {
         Ok(&self.memory_map)
     }

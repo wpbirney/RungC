@@ -14,6 +14,7 @@ mod model;
 mod parse;
 pub mod project;
 mod rungc;
+mod stdlib;
 pub mod verify;
 
 pub use fc6a::{compile, compile_for};

@@ -120,6 +120,26 @@ impl Memory {
         }
     }
 
+    pub fn workspace(
+        &mut self,
+        name: &str,
+        line: usize,
+        kind: &'static str,
+        width: i64,
+    ) -> Result<usize> {
+        anyhow::ensure!(
+            !self
+                .globals
+                .iter()
+                .any(|g| g.name.eq_ignore_ascii_case(name)),
+            "line {line}: log needs the reserved tag '{name}'"
+        );
+        let slot = self.globals.len();
+        let device = self.automatic(kind);
+        self.declare(name, line, &device, (width > 1).then_some(width), width);
+        Ok(slot)
+    }
+
     pub fn align_relay(&mut self, d: &Device) {
         if let Some(slot) = d.slot {
             self.globals[slot].align = 8;

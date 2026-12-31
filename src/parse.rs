@@ -26,6 +26,7 @@ fn action_name(n: &str) -> bool {
 pub struct Parsed {
     pub sections: IndexMap<String, Vec<Stmt>>,
     pub memory: Memory,
+    pub events: crate::stdlib::Events,
     pub storage: Storage,
 }
 
@@ -48,6 +49,7 @@ struct Parser<'a> {
     macros: HashMap<&'a str, usize>,
     devices: Devices,
     fifo: Option<i64>,
+    events: crate::stdlib::Events,
     loops: usize,
     switches: usize,
     expansions: usize,
@@ -498,7 +500,8 @@ impl<'a> Parser<'a> {
                 self.input.expect(";")?
             }
             _ if COUNTERS.contains(&t) => self.counter(&mut s)?,
-            _ if action_name(t)
+            _ if (t == "log" && self.input.at(1) == "(")
+                || action_name(t)
                 || self.functions.contains_key(t)
                 || self.macros.contains_key(t) =>
             {
@@ -791,6 +794,25 @@ impl<'a> Parser<'a> {
             s.expr = self.call(name)?;
             self.input.expect(";")?;
             return Ok(s);
+        } else if name == "log" {
+            let code = if self.input.token().starts_with('"') {
+                None
+            } else {
+                let code = self.constant()?;
+                self.input.expect(",")?;
+                Some(code as u16)
+            };
+            let literal = self.input.take()?;
+            let message = literal
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .ok_or_else(|| anyhow!("log expects a quoted message"))?;
+            let id = self.events.register(code, message, line)?;
+            if message.bytes().all(|b| (32..=126).contains(&b)) {
+                self.input.pending.push(format!("Log {id} - {message}"));
+            }
+            s.op = "log".into();
+            s.args.push(Value::Int(id.into()));
         } else {
             match op {
                 "RAMPL" => bail!("{op} is unavailable on the FC6A-C24P1CE"),
@@ -1070,6 +1092,7 @@ impl<'a> Parser<'a> {
         Ok(Parsed {
             sections,
             memory: mem::take(&mut self.memory),
+            events: mem::take(&mut self.events),
             storage: mem::take(&mut self.storage),
         })
     }

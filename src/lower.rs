@@ -46,8 +46,11 @@ struct Drive {
     written: Option<String>,
 }
 
+mod events;
+
 #[derive(Default)]
-struct Lower {
+struct Lower<'a> {
+    log: Option<&'a events::Log>,
     networks: Vec<Network>,
     line: usize,
     pidd: u8,
@@ -63,7 +66,7 @@ struct Lower {
     continues: Vec<String>,
 }
 
-impl Lower {
+impl Lower<'_> {
     fn bit(&mut self) -> Result<String> {
         let n = self.bit_index;
         ensure!(n < self.bit_limit, "out of M7900..M7997 temporaries");
@@ -661,6 +664,7 @@ impl Lower {
             let mut args: Vec<_> = s.args.iter().map(ToString::to_string).collect();
             match op {
                 "const" => continue,
+                "log" => self.log.unwrap().enqueue(self, g, &args[0])?,
                 "block" => self.block(&s.body, g, controlled)?,
                 "for" => self.for_loop(s, g, controlled)?,
                 "switch" => self.switch(s, g, controlled)?,
@@ -856,13 +860,15 @@ fn bind_devices(stmts: &mut [Stmt], bases: &[i64]) -> Result<()> {
 }
 
 pub fn lower(parsed: Parsed) -> Result<Program> {
-    let layout = parsed.memory.layout()?;
+    let (layout, log) = events::allocate(parsed.memory, parsed.events.first_line)?;
     let mut p = Program {
         tags: layout.tags,
+        events: parsed.events.messages,
         memory_map: layout.map,
         ..Program::default()
     };
     let mut c = Lower {
+        log: log.as_ref(),
         bit_limit: 80 - parsed.storage.peak_bits,
         word_limit: 7900 + parsed.storage.peak_regs,
         low_word: 8000,
@@ -882,9 +888,16 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
         // Keep live caller scratch storage separate from every callee.
         c.word_index = c.low_word;
         c.bit_index = c.max_bits;
+        let scan_log = c.log.filter(|_| title == "0 RungC Scan");
+        if let Some(log) = scan_log {
+            log.init(&mut c)?;
+        }
         c.block(&body, &[], false)
             .map_err(|e| anyhow!("line {}: {e}", c.line))?;
 
+        if let Some(log) = scan_log {
+            log.flush(&mut c)?;
+        }
         let mut labels = HashSet::new();
         for r in &c.networks {
             let op = r.op.as_str();
@@ -926,6 +939,19 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
             }
         }
         p.sections.insert(title, mem::take(&mut c.networks));
+    }
+    if c.log.is_some() {
+        ensure!(
+            p.networks().filter(|r| r.op == "DLOG").count() <= 48,
+            "log requires one of the 48 DLOG instructions"
+        );
+        for r in p.networks().filter(|r| r.op == "DLOG" && r.line != 0) {
+            ensure!(
+                !r.args[0].eq_ignore_ascii_case(events::FOLDER),
+                "line {}: folder EVENTS is reserved by log",
+                r.line
+            );
+        }
     }
     Ok(p)
 }

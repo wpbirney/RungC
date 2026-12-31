@@ -43,8 +43,17 @@ fn energized(mem: &Memory, t: &Test) -> bool {
 }
 
 fn run(p: &Program, section: usize, mem: &mut Memory) {
-    for r in &p.sections[section] {
-        let enabled = r.tests.iter().all(|t| energized(mem, t));
+    for (index, r) in p.sections[section].iter().enumerate() {
+        let mut enabled = true;
+        for t in &r.tests {
+            if let Test::Edge(op) = t {
+                let key = format!("edge {section} {index}");
+                let last = mem.insert(key, enabled as i64).unwrap_or_default() != 0;
+                enabled = enabled != last && enabled == (op == "SOTU");
+            } else {
+                enabled &= energized(mem, t);
+            }
+        }
         let op = r.op.as_str();
         let args = &r.args;
         let dest = args.last().unwrap();
@@ -58,6 +67,36 @@ fn run(p: &Program, section: usize, mem: &mut Memory) {
         let v = match op {
             "OUT" => enabled as i64,
             _ if !enabled => continue,
+            "FIFOF" => {
+                assert_eq!((r.instance, value(0)), (1, 1));
+                mem.insert("records".into(), value(1));
+                mem.insert("fifo".into(), args[2][1..].parse().unwrap());
+                continue;
+            }
+            "FIEX" | "FOEX" => {
+                assert_eq!(r.instance, 1);
+                let base = mem["fifo"];
+                let input = format!("D{base}");
+                let output = format!("D{}", base + 1);
+                let (i, o) = (mem[&input], mem[&output]);
+                let next = (i + 1) % mem["records"];
+                if op == "FIEX" {
+                    if next != o {
+                        mem.insert(format!("D{}", base + 2 + i), value(0));
+                        mem.insert(input, next);
+                    }
+                    continue;
+                }
+                assert_ne!(i, o, "dequeued empty FIFO");
+                mem.insert(output, (o + 1) % mem["records"]);
+                mem[&format!("D{}", base + 2 + o)]
+            }
+            "DLOG" => {
+                assert_ne!(value(3), 32, "launched while busy");
+                assert_eq!(value(2), 0, "stale completion");
+                mem.insert("sent".into(), value(1));
+                32 // test drives completion relay and final status on later scans
+            }
             "SET" => 1,
             "RST" => 0,
             "MOV" | "CVDT" => value(0),
@@ -103,4 +142,96 @@ fn scan_results() {
         });
         assert_eq!(mem, expected, "scan {}\n{src}", i + 1);
     }
+}
+
+fn tag<'a>(p: &'a Program, tag: &str) -> &'a str {
+    p.tags.iter().find(|(_, name)| *name == tag).unwrap().0
+}
+
+fn scan(p: &Program, m: &mut Memory, inputs: &[&str], result: Option<i64>) -> Option<i64> {
+    for bit in ["M8120", "M8121", "I0", "I1", "I2"] {
+        m.insert(bit.into(), inputs.contains(&bit) as i64);
+    }
+    if let Some(code) = result {
+        assert_eq!(m[tag(p, "rcLogStatus")], 32);
+        m.insert(tag(p, "rcLogStatus").into(), code);
+        m.insert(tag(p, "rcLogDone").into(), 1);
+    }
+    run(p, 0, m);
+    m.remove("sent")
+}
+
+#[test]
+fn rapid_and_repeated_calls_remain_ordered_through_busy_and_retry() {
+    let p = compile(
+        r#"
+        void alarm() { log(93,"Alarm"); }
+        scan {
+            if (I0) { log(12,"Start"); alarm(); alarm(); }
+            when (I1) log(74,"Stop");
+        }"#,
+    )
+    .unwrap();
+    let mut m = Memory::from([("M8125".into(), 1)]);
+    assert_eq!(scan(&p, &mut m, &["M8120", "I0", "I1"], None), Some(12));
+    for _ in 0..2 {
+        assert_eq!(scan(&p, &mut m, &["I1"], None), None);
+        assert_eq!(m[tag(&p, "rcLogEvent")], 12);
+    }
+    assert_eq!(scan(&p, &mut m, &[], Some(6)), None);
+    assert_eq!(scan(&p, &mut m, &[], None), None);
+    assert_eq!(scan(&p, &mut m, &["M8121"], None), Some(12));
+    for id in [93, 93, 74, 74, 74] {
+        assert_eq!(scan(&p, &mut m, &[], Some(0)), None);
+        assert_eq!(scan(&p, &mut m, &[], None), Some(id));
+    }
+    assert_eq!(scan(&p, &mut m, &[], Some(0)), None);
+    assert_eq!(scan(&p, &mut m, &[], None), None);
+    assert_eq!(m[tag(&p, "rcLogOverflow")], 0);
+}
+
+#[test]
+fn fifo_wraparound_overflow_and_restart() {
+    let p = compile(r#"scan { if (I0) log(1,"A"); if (I1) log(2,"B"); }"#).unwrap();
+    let mut m = Memory::from([("M8125".into(), 1)]);
+    assert_eq!(scan(&p, &mut m, &["M8120", "I0"], None), Some(1));
+    for _ in 0..127 {
+        assert_eq!(scan(&p, &mut m, &["I0", "I1"], None), None);
+    }
+    let loss = tag(&p, "rcLogOverflow");
+    assert_eq!(m[loss], 0);
+    assert_eq!(scan(&p, &mut m, &["I1"], None), None);
+    assert_eq!(m[loss], 1);
+    for n in 0..254 {
+        assert_eq!(scan(&p, &mut m, &[], Some(0)), None);
+        assert_eq!(scan(&p, &mut m, &[], None), Some(1 + n % 2));
+    }
+    assert_eq!(scan(&p, &mut m, &[], Some(0)), None);
+    assert_eq!(scan(&p, &mut m, &[], None), None);
+    assert_eq!(m[loss], 1);
+    assert_eq!(scan(&p, &mut m, &["I1"], None), Some(2));
+    assert_eq!(scan(&p, &mut m, &["M8120"], None), None);
+    assert_eq!(m[loss], 0);
+}
+
+#[test]
+fn sample_pump_edges_match_csv() {
+    let p = compile(include_str!("../examples/logging/pump.rc")).unwrap();
+    let mut m = Memory::from([("M8125".into(), 1)]);
+    let mut output = vec![];
+    let mut step = |inputs: &[&str], result| output.extend(scan(&p, &mut m, inputs, result));
+    step(&["M8120"], None);
+    step(&["I0"], None);
+    step(&["I0", "I1", "I2"], None);
+    step(&["I1", "I2"], Some(0));
+    for _ in 0..3 {
+        step(&[], None);
+        step(&[], Some(0));
+    }
+    step(&["I0"], None);
+    let sample: Vec<i64> = include_str!("../examples/logging/sample.csv")
+        .lines()
+        .filter_map(|row| row.split_once(',')?.1.parse().ok())
+        .collect();
+    assert_eq!(output, sample);
 }

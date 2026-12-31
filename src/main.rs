@@ -134,6 +134,20 @@ fn run(action: Action) -> Result<()> {
         );
 
         fs::create_dir_all(out)?;
+        if let Some(html) = program.event_viewer() {
+            let viewer = output.with_extension("events.html");
+            if viewer.try_exists()? {
+                ensure!(
+                    viewer.canonicalize()? != source.canonicalize()?
+                        && fs::read(&viewer)?
+                            .starts_with(b"<!doctype html>\n<!-- RungC event viewer -->"),
+                    "refusing to replace unrelated file {}",
+                    viewer.display()
+                );
+            }
+            fs::write(&viewer, html)?;
+            println!("{} (offline event viewer)", viewer.display());
+        }
         fs::write(&output, data)?;
         println!("{} ({})", output.display(), program.summary());
     } else {
