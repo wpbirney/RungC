@@ -69,6 +69,22 @@ fn arrays_indexes_aliases_and_function_arguments_are_relocated() {
 }
 
 #[test]
+fn array_offsets_are_not_checked_as_physical_special_registers() {
+    same_project(
+        "word memory[9000];",
+        "word memory[9000] = D10000;",
+        "scan { memory[8000]++; memory[8120] = 1; MOV(7, memory[8499]); }",
+    );
+    same_project(
+        "float values[4500];",
+        "float values[4500] = D10000;",
+        "scan { values[4060] = 2.5; }",
+    );
+    assert!(compile("scan { D8120 = 1; }").is_err());
+    assert!(compile("word memory[9000]; scan { memory[9000] = 1; }").is_err());
+}
+
+#[test]
 fn instruction_work_areas_include_extra_results_and_repeated_operands() {
     same_project(
         "word quotient; word next; bit flag;",

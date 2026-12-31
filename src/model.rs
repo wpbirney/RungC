@@ -130,6 +130,11 @@ impl Device {
     }
 
     pub fn writable(&self) -> bool {
+        // An unbound register's n is a word offset, not a PLC address.
+        // Memory::layout places the whole slot in writable user memory.
+        if self.slot.is_some() {
+            return true;
+        }
         match self.bank.as_str() {
             "M" => !(8000..10000).contains(&self.n),
             "D" => !(8000..=8499).contains(&self.n),
