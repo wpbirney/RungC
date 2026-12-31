@@ -457,6 +457,9 @@ impl<'a> Parser<'a> {
                 self.input.expect(";")?
             }
             "return" => bail!("return must be last in a value-returning function"),
+            "init" if self.input.at(1) == "{" => {
+                bail!("init must be a top-level block before when and scan")
+            }
             "when" => {
                 self.input.take()?;
                 s.expr = self.condition(false)?;
@@ -1064,8 +1067,33 @@ impl<'a> Parser<'a> {
             subs.insert(format!("{number} {name}"), body);
         }
 
-        self.depth = 1;
         let mut scan = vec![];
+        if self.input.token() == "init" {
+            let line = self.input.line();
+            let number = subs.len() + 1;
+            ensure!(number <= 255, "init needs a free subroutine label");
+            self.input.take()?;
+            self.depth = 1;
+            let mut body = self.block(None)?;
+            self.annotate(&mut body);
+            ensure!(
+                self.depth < 4,
+                "LCAL depth exceeds four levels including the scan and init"
+            );
+            self.storage.next();
+            subs.insert(format!("{number} RungC Init"), body);
+
+            // Gate the call, not the individual rungs. An OUT in init must
+            // not execute with false power on every subsequent scan.
+            let mut call = Stmt::new(line, "LCAL");
+            call.args.push(Value::Int(number as i64));
+            let mut startup = Stmt::new(line, "when");
+            startup.expr = Expr::from_value(Value::Dev(Device::new("M", 8120)));
+            startup.body.push(call);
+            scan.push(startup);
+        }
+
+        self.depth = 1;
         while self.input.token() == "when" {
             let mut s = self.statement()?;
             self.annotate(std::slice::from_mut(&mut s));
@@ -1076,6 +1104,10 @@ impl<'a> Parser<'a> {
             self.annotate(&mut b);
             scan.extend(b)
         }
+        ensure!(
+            self.input.token() != "init",
+            "only one init block is allowed, before when and scan"
+        );
         ensure!(
             self.input.token().is_empty() && !scan.is_empty(),
             "expected when or scan"

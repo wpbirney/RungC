@@ -162,6 +162,73 @@ fn scan(p: &Program, m: &mut Memory, inputs: &[&str], result: Option<i64>) -> Op
 }
 
 #[test]
+fn init_runs_once_per_run_before_when_and_scan() {
+    let p = compile(
+        r#"
+        word count;
+        bit enabled;
+        void increment() { count++; }
+        // Load the starting value
+        init {
+            word initial = 40;
+            count = initial;
+            increment();
+            enabled = 1;
+        }
+        when (enabled) INC(count);
+        scan { D10 = count; }
+        "#,
+    )
+    .unwrap();
+    assert!(
+        p.listing()
+            .starts_with("// 0 RungC Scan\n\nLOD M8120\nLCAL 2\n")
+    );
+    assert_eq!(
+        p.sections["2 RungC Init"][0].comment,
+        "Load the starting value"
+    );
+    let mut m = Memory::from([("M8125".into(), 1)]);
+    for (first, expected) in [(true, 42), (false, 43), (false, 44), (true, 42)] {
+        scan(&p, &mut m, if first { &["M8120"] } else { &[] }, None);
+        assert_eq!(m["D10"], expected);
+        assert_eq!(m[tag(&p, "enabled")], 1);
+    }
+}
+
+#[test]
+fn init_can_queue_a_startup_event_without_a_scan_block() {
+    let p = compile(r#"init { log(10, "Startup"); }"#).unwrap();
+    let mut m = Memory::from([("M8125".into(), 1)]);
+    assert_eq!(scan(&p, &mut m, &["M8120"], None), Some(10));
+    assert_eq!(scan(&p, &mut m, &[], Some(0)), None);
+    assert_eq!(scan(&p, &mut m, &[], None), None);
+}
+
+#[test]
+fn init_scope_placement_and_call_depth() {
+    for (source, reason) in [
+        ("init { D0++; } init { D1++; }", "only one init"),
+        ("scan { D0++; } init { D1++; }", "before when and scan"),
+        ("scan { init { D1++; } }", "top-level"),
+        ("init { word local = 1; } scan { D1 = local; }", "local"),
+        ("init { D0++; } scan { LABEL(1); }", "reserved label"),
+    ] {
+        let err = compile(source).err().unwrap().to_string();
+        assert!(err.contains(reason), "{err}");
+    }
+    let functions = "void a() { D0++; } void b() { a(); } void c() { b(); }";
+    compile(&format!("{functions} init {{ b(); }} scan {{ c(); }}")).unwrap();
+    let err = compile(&format!("{functions} init {{ c(); }}"))
+        .err()
+        .unwrap();
+    assert!(err.to_string().contains("LCAL depth"));
+    // Older programs may use init as an ordinary identifier.
+    compile("void init() { D0++; } scan { init(); }").unwrap();
+    compile("word init; scan { init++; }").unwrap();
+}
+
+#[test]
 fn rapid_and_repeated_calls_remain_ordered_through_busy_and_retry() {
     let p = compile(
         r#"

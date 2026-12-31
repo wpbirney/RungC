@@ -75,6 +75,8 @@ scan {
 
 Here `raw` reserves D0, `temperature` uses D1–D2 and `above_limit` uses M0. Save as `temperature.rc` and run `./rungc map temperature.rc` to see the assignments. Review the map after edits because automatic addresses can move. See [automatic addresses](docs/language.md#automatic-addresses) for arrays, scan behavior and reserved ranges.
 
+For first-scan setup, put an optional [`init { ... }` block](docs/language.md#startup-with-init) before `scan`. It runs once each time the PLC enters RUN, before any top-level `when` rungs or `scan` statements.
+
 ## Event logging
 
 The first RungC standard library function is `log()`. Each call queues one event in ladder. Use an edge for one event per transition.

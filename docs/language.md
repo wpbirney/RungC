@@ -7,6 +7,7 @@ RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the
 | Task | Read |
 |---|---|
 | Choose the controller | [Controller selection](#controller-selection) · [Program structure](#program-structure) |
+| Initialize on the first scan | [Startup with init](#startup-with-init) |
 | Name PLC devices | [Declarations and addresses](#declarations-and-addresses) · [Automatic addresses](#automatic-addresses) · [Comments and tag names](#comments-and-tag-names) |
 | Control an output | [Coils and scan order](#coils-and-scan-order) · [Contacts and edges](#contacts-and-edges) |
 | Use an instruction | [Rungs and instruction calls](#rungs-and-instruction-calls) · [Advanced blocks](#advanced-blocks) · [Communication settings](#communication-settings) |
@@ -25,15 +26,41 @@ RungC gives programs a common syntax for variables, expressions and scan logic. 
 
 ## Program structure
 
-After the optional controller declaration, write these parts in order. Include at least one executable statement in a top-level `when` or the `scan` block.
+After the optional controller declaration, write these parts in order. Include at least one executable statement in `init`, a top-level `when` or `scan`.
 
 1. Declare global constants, variables and register arrays.
 2. Define any `macro` blocks.
 3. Define functions, placing each function before its callers.
-4. Write any top-level `when` rungs.
-5. Write up to one `scan { ... }` block.
+4. Write an optional `init { ... }` block.
+5. Write any top-level `when` rungs.
+6. Write up to one `scan { ... }` block.
 
-Top-level `when` rungs run first on **every scan**. Statements inside `scan` follow in source order. The compiler places both in **Programs → Subroutines → 0 RungC Scan**. Main Program calls it with `LCAL 0`. Functions have separate subroutines that run when called. End simple statements with `;` and group statements with braces.
+Main Program calls **Programs → Subroutines → 0 RungC Scan** with `LCAL 0`. On the first scan it calls `init` if present. On **every scan**, including the first, top-level `when` rungs run in source order followed by the statements inside `scan`. Functions have separate subroutines that run when called. End simple statements with `;` and group statements with braces.
+
+### Startup with init
+
+Use one top-level `init` block to set defaults each time the PLC enters RUN, including after STOP → RUN. Declare shared variables at file scope. Locals declared inside `init` go out of scope at its closing brace.
+
+The example resets a per-run count. Assigning a value in `init` overwrites even a retained register, so leave lifetime totals and operator settings alone if they should survive a restart.
+
+```c
+target "idec.fc6a-c24p1ce";
+
+word cycles;
+
+init {
+    cycles = 0;
+    log("Controller started");
+}
+
+scan {
+    if (rising(I0)) cycles++;
+}
+```
+
+On FC6A the compiler uses the first-scan relay `M8120` to call **RungC Init**. Later scans skip that subroutine entirely. A bit assignment there executes its `OUT` once. An assignment to the same device later in the scan can overwrite it. Use `scan` for outputs that must track a condition continuously.
+
+The event queue is initialized before `init`, so a startup message can be logged immediately. A program with only `init` is valid. The generated scan still services pending log writes on subsequent scans.
 
 ## Declarations and addresses
 
@@ -349,7 +376,7 @@ scan {
 }
 ```
 
-Each function becomes a named WindLDR subroutine. A call emits `LCAL`. Define at most 255 functions, with names up to 20 characters. Call depth is limited to four levels including the scan. See [functions.rc](../examples/functions.rc) and [typed calls](../examples/parameters_values.rc).
+Each function becomes a named WindLDR subroutine. A call emits `LCAL`. Define at most 255 functions (254 with `init`), with names up to 20 characters. Call depth is limited to four levels including the scan. A call from `init` starts at level three. See [functions.rc](../examples/functions.rc) and [typed calls](../examples/parameters_values.rc).
 
 Use `void`, `bit` or a numeric result type. Parameters are typed scalars passed by value. The compiler writes arguments directly to parameter slots when safe and saves intermediate values across nested calls. A value-returning function must end with one `return expression;`. Nested calls and calls inside expressions are supported. Recursion and early returns are unavailable.
 
@@ -372,7 +399,7 @@ scan {
 
 A `macro` definition before the functions declares an editable WindLDR user-defined macro with a single writable D argument. Its parameter becomes A1. Each call becomes a `UMACRO` block. WindLDR expands these calls during conversion. Macro bodies support word expressions and cannot contain other macro calls, branches to labels or master-control regions. [macros.rc](../examples/macros.rc) shows two definitions. Uppercase `MACRO` is a separate editor instruction for packing character data into registers.
 
-[labels.rc](../examples/labels.rc) uses explicit `LABEL`, `LJMP` and `DJNZ`. Labels are global numbers from 0 to 255. The scan reserves 0 and functions reserve successive numbers starting at 1. Jumps must target a label in the same section. Keep `LABEL` at top level and bound any backward branch to avoid excessive scan times. WindLDR supplies the function boundaries and the final program end (B-2342(2), chapters 4 and 13).
+[labels.rc](../examples/labels.rc) uses explicit `LABEL`, `LJMP` and `DJNZ`. Labels are global numbers from 0 to 255. The scan reserves 0 and functions reserve successive numbers starting at 1. If present, `init` reserves the next number after the functions. Jumps must target a label in the same section. Keep `LABEL` at top level and bound any backward branch to avoid excessive scan times. WindLDR supplies the function boundaries and the final program end (B-2342(2), chapters 4 and 13).
 
 ## Standard library
 
@@ -445,7 +472,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 | Message fragment | What to check |
 |---|---|
 | `unsupported target` | Check the quoted ID against `./rungc targets`. |
-| `expected when or scan` | Check declaration order and put executable statements in `scan` or top-level `when` rungs. |
+| `expected when or scan` | Check declaration order and put executable statements in `init`, `scan` or top-level `when` rungs. |
 | `cannot allocate` | Check the named variable's required contiguous span, fixed devices and instruction work areas. |
 | `unknown name or device` | Check spelling, case, scope and whether the name was declared before use. |
 | `must end in 0..7` | Skip the last digits 8 and 9 in I, Q and M addresses. |
