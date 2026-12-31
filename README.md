@@ -56,6 +56,8 @@ Copy `build/fan.pjw` to Windows. In WindLDR 9.5, check the module configuration,
 
 `build` also accepts `compile` as its command name. Use `-o DIRECTORY` to change the output directory. Each successful build replaces the same-named output. A failed build may leave an older project on disk. Keep the source file and save manual project edits separately. Some instructions change the [project's communication settings](docs/language.md#communication-settings).
 
+To split the program across files, use `#include "devices.rc"` or `import "control.rc";`. Both insert the file at that point in the program. See [multiple source files](docs/language.md#multiple-source-files) or try `./rungc list examples/multifile/fan.rc`.
+
 ## Automatic memory allocation
 
 Declare a global without an address and RungC finds free storage for it. Pin addresses used by physical I/O or an HMI. Fixed addresses take priority even if declared last.

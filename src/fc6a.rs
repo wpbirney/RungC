@@ -2,6 +2,7 @@
 
 use crate::{
     backend::{self, Backend},
+    include::SourceFiles,
     ladder::Program,
     lower::lower,
     model::{Cpu, Target},
@@ -26,12 +27,21 @@ pub fn compile(source: &str) -> Result<Program> {
 }
 
 pub fn compile_for(source: &str, target: Target) -> Result<Program> {
-    let input = Source::parse(source)?;
+    compile_input(Source::parse(source)?, target)
+}
+
+/// Compile a file and its includes to typed IDEC ladder networks.
+pub fn compile_file(path: impl AsRef<Path>) -> Result<Program> {
+    let files = SourceFiles::read(path.as_ref())?;
+    compile_input(Source::from_files(&files)?, Target::default())
+}
+
+fn compile_input(input: Source<'_>, target: Target) -> Result<Program> {
     if let Some((id, line)) = input.target() {
-        ensure!(id == C24.id, "line {line}: unsupported FC6A target '{id}'");
+        ensure!(id == C24.id, "{line}: unsupported FC6A target '{id}'");
         ensure!(
             matches!(target.cpu, Cpu::C24),
-            "line {line}: target '{id}' conflicts with selected CPU"
+            "{line}: target '{id}' conflicts with selected CPU"
         );
     }
     compile_source(input, target)

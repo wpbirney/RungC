@@ -428,12 +428,12 @@ impl Drawing {
                     block(id, start, 9, &fields, data_type(&r.mode), r.mask),
                 )
             }
-            _ => bail!("line {}: unsupported block {op}", r.line),
+            _ => bail!("{}: unsupported block {op}", r.location()),
         };
         ensure!(
             x <= start && x < 9,
-            "line {}: rung exceeds nine columns",
-            r.line
+            "{}: rung exceeds nine columns",
+            r.location()
         );
         wires(&mut cells, &[], x, start, 0);
         if !output.is_empty() {

@@ -22,7 +22,7 @@ pub fn block(body: &mut [Stmt], carry: bool) -> Result<()> {
         } else {
             expression(&mut s.expr, kind)
         };
-        result.map_err(|err| anyhow!("line {}: {err}", s.line))?;
+        result.map_err(|err| s.line.error(err))?;
         block(&mut s.body, carry)?;
         block(&mut s.other, carry)?;
     }

@@ -1,0 +1,6 @@
+set run=1 permit=1 ready=1
+scan
+expect fan=1
+set permit=0
+scan
+expect fan=0

@@ -1,0 +1,4 @@
+void updateFan() {
+    // All three contacts must stay closed.
+    fan = run && permit && ready;
+}

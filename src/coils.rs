@@ -131,7 +131,7 @@ pub fn fold(s: &Stmt, nested: bool) -> Option<Stmt> {
         (Expr::lit(0), String::new())
     };
     y.expr = choose(s.expr.clone(), y.expr, n)?;
-    y.line = s.line;
+    y.line = s.line.clone();
     y.comment = [s.comment.clone(), y.comment, note]
         .into_iter()
         .filter(|n| !n.is_empty())
@@ -188,7 +188,7 @@ fn switch(s: &Stmt) -> Option<Stmt> {
     }
     let mut a = output?.clone();
     a.expr = result;
-    a.line = s.line;
+    a.line = s.line.clone();
     a.comment = notes
         .into_iter()
         .filter(|n| !n.is_empty())

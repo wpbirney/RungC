@@ -1,0 +1,8 @@
+target "idec.fc6a-c24p1ce";
+
+#include "devices.rc"
+import "control.rc";
+
+scan {
+    updateFan();
+}

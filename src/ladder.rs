@@ -73,6 +73,7 @@ impl Test {
 #[derive(Debug, Clone, Default)]
 pub struct Network {
     pub line: usize,
+    pub file: Option<std::sync::Arc<std::path::Path>>,
     pub tests: Vec<Test>,
     pub op: String,
     pub args: Vec<String>,
@@ -85,6 +86,13 @@ pub struct Network {
 }
 
 impl Network {
+    pub(crate) fn location(&self) -> crate::include::Location {
+        crate::include::Location {
+            file: self.file.clone(),
+            number: self.line,
+        }
+    }
+
     pub fn listing(&self) -> Vec<String> {
         let mut out = vec![];
         for (i, t) in self.tests.iter().enumerate() {

@@ -1,5 +1,6 @@
 //! Select a controller before interpreting device names or instructions.
 
+pub use crate::include::SourceFiles;
 use crate::{fc6a, rungc::Source};
 use anyhow::{Result, bail};
 use std::{io::Write, path::Path};
@@ -57,11 +58,28 @@ pub fn compile(source: &str) -> Result<(&'static Backend, Box<dyn Program>)> {
     compile_with(source, TARGETS)
 }
 
+/// Compile an entry file, resolving includes relative to each containing file.
+pub fn compile_file(path: impl AsRef<Path>) -> Result<(&'static Backend, Box<dyn Program>)> {
+    SourceFiles::read(path.as_ref())?.compile()
+}
+
+impl SourceFiles {
+    pub fn compile(&self) -> Result<(&'static Backend, Box<dyn Program>)> {
+        compile_input(Source::from_files(self)?, TARGETS)
+    }
+}
+
 fn compile_with<'b>(
     source: &str,
     targets: &[&'b Backend],
 ) -> Result<(&'b Backend, Box<dyn Program>)> {
-    let input = Source::parse(source)?;
+    compile_input(Source::parse(source)?, targets)
+}
+
+fn compile_input<'b>(
+    input: Source<'_>,
+    targets: &[&'b Backend],
+) -> Result<(&'b Backend, Box<dyn Program>)> {
     let backend = match input.target() {
         None => DEFAULT,
         Some((id, line)) => targets
@@ -69,7 +87,7 @@ fn compile_with<'b>(
             .copied()
             .find(|b| b.id == id)
             .ok_or_else(|| {
-                anyhow::anyhow!("line {line}: unsupported target '{id}' (see rungc targets)")
+                anyhow::anyhow!("{line}: unsupported target '{id}' (see rungc targets)")
             })?,
     };
     Ok((backend, (backend.compile)(input)?))

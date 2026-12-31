@@ -33,7 +33,7 @@ Review [TODO.md](TODO.md) for planned work. Use `-o DIRECTORY` to isolate builds
 
 | Area | Files under `src/` | Responsibility |
 |---|---|---|
-| Shared language | `rungc.rs` | Tokenization, comments, line numbers, target declaration, scalar names and expression grammar |
+| Shared language | `include.rs`, `rungc.rs` | File inclusion, tokenization, comments, line numbers, target declaration, scalar names and expression grammar |
 | Dispatch | `backend.rs`, `main.rs`, `lib.rs` | Controller registry, output interface, CLI and public API |
 | IDEC entry point | `fc6a.rs` | FC6A compiler, project notices, output and verification adapter |
 | IDEC frontend | `parse.rs`, `model.rs`, `check.rs`, `fold.rs` | Statements, scopes, device addresses, types, numeric promotion, constant folding, operands and register spans |
@@ -44,7 +44,7 @@ Review [TODO.md](TODO.md) for planned work. Use `-o DIRECTORY` to isolate builds
 | Standard library | `stdlib.rs`, `lower/events.rs`, `log_viewer.html` | Stable event codes, FC6A FIFO and DLOG networks, offline CSV viewer. Check `tests/logging.rs` and `tests/scans.rs`. |
 | WindLDR | `drawing.rs`, `project.rs`, `verify.rs` | Geometry, operands, tags, comments, deterministic project bytes and editor checks |
 
-Use `rungc::backend::compile` to honor the controller named in a source file. Use `rungc::compile` or `rungc::compile_for` when working specifically with typed IDEC networks. The CLI routes `map`, `list`, `build` and `verify` through the selected backend. `inspect`, `catalog` and `coverage` are currently IDEC-specific.
+Use `rungc::backend::compile_file` to load an entry file with its includes and honor its controller. Use `rungc::backend::compile` for self-contained source strings. Use `rungc::compile` or `rungc::compile_for` when working specifically with typed IDEC networks. The CLI routes `map`, `list`, `build` and `verify` through the selected backend. `inspect`, `catalog` and `coverage` are currently IDEC-specific.
 
 For another controller, implement a `Backend` descriptor and the `Program` interface, then register the descriptor in `TARGETS`. Keep `DEFAULT` stable. Reuse the shared expression parser. Extract common statement parsing as needed and keep device rules, instruction capabilities, storage and file formats in the controller implementation. Report unsupported operations at the source line. See the test-only backend in `src/backend.rs`.
 

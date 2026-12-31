@@ -53,7 +53,7 @@ struct Lower<'a> {
     log: Option<&'a events::Log>,
     first_function: usize,
     networks: Vec<Network>,
-    line: usize,
+    line: crate::include::Location,
     pidd: u8,
     bit_index: i64,
     word_index: i64,
@@ -174,7 +174,8 @@ impl Lower<'_> {
             0
         };
         self.networks.push(Network {
-            line: self.line,
+            line: self.line.number,
+            file: self.line.file.clone(),
             tests: path,
             op: op.into(),
             args,
@@ -643,7 +644,7 @@ impl Lower<'_> {
         let gate = self.push_break(s, g)?;
         let labels: Vec<_> = s.body.iter().filter_map(|c| c.args[0].int()).collect();
         for case in &s.body {
-            self.line = case.line;
+            self.line = case.line.clone();
             let mark = (self.word_index, self.bit_index);
             let label = case.args[0].int();
             let tests = label
@@ -728,7 +729,7 @@ impl Lower<'_> {
 
             let start = self.networks.len();
             let mark = (self.word_index, self.bit_index);
-            self.line = s.line;
+            self.line = s.line.clone();
             self.indices.clear();
 
             let mut joins = vec![];
@@ -822,7 +823,8 @@ impl Lower<'_> {
                         paths.push((p, coil.op.clone(), coil.dest.to_string()))
                     }
                     self.networks.push(Network {
-                        line: s.line,
+                        line: s.line.number,
+                        file: s.line.file.clone(),
                         op: "fork".into(),
                         tests: prefix,
                         paths,
@@ -981,6 +983,7 @@ fn observe_calls(c: &mut Lower<'_>, p: &mut Program) {
             if COILS.contains(&r.op.as_str()) && r.args.first() == Some(&addr) {
                 updated.push(Network {
                     line: r.line,
+                    file: r.file.clone(),
                     tests: if matches!(r.op.as_str(), "OUT" | "OUTN") {
                         vec![on("M8125")]
                     } else {
@@ -1026,7 +1029,7 @@ fn bind_devices(stmts: &mut [Stmt], bases: &[i64]) -> Result<()> {
                     d.internal
                         || !matches!(d.bank.as_str(), "D" | "M")
                         || !(7900..8000).contains(&d.n),
-                    "line {}: {d} reserved for compiler temporaries",
+                    "{}: {d} reserved for compiler temporaries",
                     s.line
                 );
                 ensure!(
@@ -1035,7 +1038,7 @@ fn bind_devices(stmts: &mut [Stmt], bases: &[i64]) -> Result<()> {
                             d.bank.as_str(),
                             "D" | "Q" | "I" | "M" | "T" | "C" | "R" | "A"
                         ),
-                    "line {}: unsupported ladder device {d}",
+                    "{}: unsupported ladder device {d}",
                     s.line
                 );
                 if let Some(i) = &mut d.index {
@@ -1109,7 +1112,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
             log.init(&mut c)?;
         }
         c.block(&body, &[], false)
-            .map_err(|e| anyhow!("line {}: {e}", c.line))?;
+            .map_err(|e| anyhow!("{}: {e}", c.line))?;
 
         if let Some(log) = c.log.filter(|_| title == RUNTIME) {
             log.flush(&mut c)?;
@@ -1131,15 +1134,15 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
                             | "DJNZ"
                             | "LJMP"
                     ),
-                "line {}: {op} forbidden in macro",
-                r.line
+                "{}: {op} forbidden in macro",
+                r.location()
             );
             if op == "LABEL" {
                 let n = r.args[0].parse::<usize>()?;
                 ensure!(
                     n >= count && taken.insert(n),
-                    "line {}: duplicate or reserved label {n}",
-                    r.line
+                    "{}: duplicate or reserved label {n}",
+                    r.location()
                 );
                 labels.insert(n);
             }
@@ -1149,8 +1152,8 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
                 let n = r.args.last().unwrap().parse::<usize>()?;
                 ensure!(
                     labels.contains(&n),
-                    "line {}: missing local label {n}",
-                    r.line
+                    "{}: missing local label {n}",
+                    r.location()
                 )
             }
         }
@@ -1165,8 +1168,8 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
         for r in p.networks().filter(|r| r.op == "DLOG" && r.line != 0) {
             ensure!(
                 !r.args[0].eq_ignore_ascii_case(events::FOLDER),
-                "line {}: folder EVENTS is reserved by log",
-                r.line
+                "{}: folder EVENTS is reserved by log",
+                r.location()
             );
         }
     }

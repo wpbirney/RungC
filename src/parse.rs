@@ -65,13 +65,7 @@ pub fn parse(input: Source<'_>, target: Target) -> Result<Parsed> {
         input,
         ..Parser::default()
     };
-    p.program().map_err(|e| {
-        if e.to_string().starts_with("line ") {
-            e
-        } else {
-            anyhow!("line {}: {e}", p.input.line())
-        }
-    })
+    p.program().map_err(|e| p.input.line().error(e))
 }
 
 impl<'a> Expressions<'a> for Parser<'a> {
@@ -235,7 +229,8 @@ impl<'a> Parser<'a> {
         if let Some(v) = self.names.get(n) {
             return Ok(v.clone());
         }
-        let d = Device::parse(n, self.target)?;
+        // Diagnose the consumed name even when the next token is in another file.
+        let d = Device::parse(n, self.target).map_err(|e| self.input.previous_line().error(e))?;
         self.memory.reserve(&d, 1);
         Ok(Value::Dev(d))
     }
@@ -472,7 +467,9 @@ impl<'a> Parser<'a> {
                             && s.body
                                 .iter()
                                 .all(|b| b.op == "when" && COILS.contains(&b.body[0].op.as_str())),
-                        "parallel outputs require 2..8 when clauses ending in coils"
+                        s.line.error(anyhow!(
+                            "parallel outputs require 2..8 when clauses ending in coils"
+                        ))
                     );
                     s.op = "fork".into()
                 } else {
@@ -662,7 +659,7 @@ impl<'a> Parser<'a> {
             } else {
                 s.body.push(Stmt {
                     body,
-                    ..Stmt::new(s.line, "iteration")
+                    ..Stmt::new(s.line.clone(), "iteration")
                 })
             }
         }
@@ -802,7 +799,7 @@ impl<'a> Parser<'a> {
         } else {
             alias(&upper)
         };
-        let mut s = Stmt::new(line, op);
+        let mut s = Stmt::new(line.clone(), op);
         if let Some(&id) = self.macros.get(name) {
             let d = self.dest(false, false)?;
             ensure!(
