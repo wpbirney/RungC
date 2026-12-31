@@ -1,17 +1,19 @@
 # Working on RungC
 
-**RungC** is the language. Use `.rc` for its source files and `rungc` for the compiler. Start with [the walkthrough](docs/getting-started.md), [the reference](docs/language.md) and [the instruction index](docs/coverage.md).
+[RungC](https://github.com/wpbirney/RungC) is a C-style language for PLC ladder logic. Use **RungC** for the language and project, `.rc` for source files, and `rungc` for the Rust crate, Linux executable and CLI. The checkout directory may still have an older name.
 
-## Project boundaries
+Start with the [walkthrough](docs/getting-started.md), [language reference](docs/language.md), [controller backends](docs/backends.md) or [FC6A instruction index](docs/coverage.md).
 
-* A RungC file targets one controller. Start new IDEC examples with `target "idec.fc6a-c24p1ce";`. Keep device addresses inline. An explicit unsupported controller must fail before any project is written. See [controller backends](docs/backends.md) for extending the compiler.
-* Keep the compiler native to Linux and written in Rust. The release executable embeds the templates and builds offline. It generates an editable WindLDR 9.5 `.pjw` for the FC6A-C24P1CE. WindLDR performs final conversion on Windows.
-* Emit ladder directly. `SCRPT` is available only as an explicit call to a user-registered script. Keep Wine and licensed IDEC software optional for verification. The project has no PLC communications or download step.
-* Keep `serial.txt`, installers, Wine prefixes and everything in `.local/` private. Leave user programs such as `test.rc` out of commits unless requested. Generated projects and ZIPs belong in `build/`. Review `git status --short` before staging.
+## Controller selection
 
-## Quick checks
+* Each program targets one controller. Keep device addresses and controller-specific instructions in the `.rc` file. For new IDEC programs, put `target "idec.fc6a-c24p1ce";` before declarations.
+* The IDEC FC6A-C24P1CE is the only registered production target and the default for older files without a declaration. An unknown explicit ID must fail before device checks, project writes or verification. Run `./rungc targets` to see what the installed compiler supports.
+* Keep compilation native to Linux and offline. The FC6A backend emits editable WindLDR 9.5 `.pjw` projects. WindLDR on Windows performs final conversion. Generate ladder directly. Emit `SCRPT` only for explicit calls to user-registered scripts. There is no PLC communication or download step.
+* AutomationDirect CLICK is a future candidate. Keep support claims tied to specific models, implemented operations and tested project formats.
 
-Run commands from the repository root. The launcher builds the release binary as needed. Building from source requires stable Rust, Cargo and a C compiler for the pinned zlib dependency.
+## Run and test
+
+Work from the repository root. The `./rungc` launcher builds `target/release/rungc` as needed. Source builds require stable Rust with Cargo, a C compiler for the pinned zlib dependency and the locked crates. The standalone executable embeds its templates.
 
 ```sh
 ./rungc targets
@@ -23,40 +25,45 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-Use `-o DIRECTORY` for a separate build destination. Successful builds replace the existing project with the same stem. Keep manual WindLDR edits separate. Use `./tools/package` to test and assemble both ZIPs when changing distribution contents.
+Use `-o DIRECTORY` to isolate builds. A successful build replaces the project with the same stem. A failed build can leave a stale file. Save manual WindLDR edits separately.
 
-## Compiler map
+## Where to make changes
 
-| Files under `src/` | Responsibility |
-|---|---|
-| `rungc.rs` | Shared tokens, comments, controller declaration, scalar type names and expression grammar |
-| `backend.rs`, `fc6a.rs` | Controller registry, output interface and IDEC adapter |
-| `main.rs`, `lib.rs` | CLI, public compiler entry points |
-| `parse.rs`, `model.rs`, `check.rs` | Source syntax, scoped names, devices, types, operand and register span checks |
-| `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |
-| `coils.rs`, `lower.rs` | Coil paths, control flow, scratch allocation and instruction order |
-| `ladder.rs` | Common network representation and mnemonic listing |
-| `drawing.rs`, `project.rs` | Ladder geometry, binary operands, tags, comments, project members and deterministic compression |
-| `verify.rs` | Offline conversion and comparison with saved WindLDR projects |
+| Area | Files under `src/` | Responsibility |
+|---|---|---|
+| Shared language | `rungc.rs` | Tokenization, comments, line numbers, target declaration, scalar names and expression grammar |
+| Dispatch | `backend.rs`, `main.rs`, `lib.rs` | Controller registry, output interface, CLI and public API |
+| IDEC entry point | `fc6a.rs` | FC6A compiler, project notices, output and verification adapter |
+| IDEC frontend | `parse.rs`, `model.rs`, `check.rs` | Statements, scopes, device addresses, types, operands and register spans |
+| IDEC instructions | `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |
+| IDEC ladder | `coils.rs`, `lower.rs`, `ladder.rs` | Coil paths, scan order, scratch allocation, networks and listings |
+| WindLDR | `drawing.rs`, `project.rs`, `verify.rs` | Geometry, operands, tags, comments, deterministic project bytes and editor checks |
 
-`tools/scan.pjw` supplies the main program and baseline configuration. The three `tools/*.ldr` files supply alternate communication settings. Treat changes to these files as project configuration changes. `tools/windldr.c` drives the optional offline editor check.
+Use `rungc::backend::compile` to honor the controller named in a source file. Use `rungc::compile` or `rungc::compile_for` when working specifically with typed IDEC networks. The CLI routes `list`, `build` and `verify` through the selected backend. `inspect`, `catalog` and `coverage` are currently IDEC-specific.
+
+For another controller, implement a `Backend` descriptor and the `Program` interface, then register the descriptor in `TARGETS`. Keep `DEFAULT` stable. Reuse the shared expression parser. Extract common statement parsing as needed and keep device rules, instruction capabilities, storage and file formats in the controller implementation. Report unsupported operations at the source line. See the test-only backend in `src/backend.rs`.
 
 ## Preserve scan behavior
 
-* Bit `=` drives `OUT`. A false guard turns the coil off. Only explicit `set` and `reset` latch and clear. A disabled numeric write leaves its destination alone. Preserve scan order and merge alternative paths to the same coil where appropriate.
-* Prefer direct contacts. The first rung of `examples/coils.rc` should be `LOD I4`, `AND I1`, `AND Q4`, `OUT Q1`. Save a condition when needed to preserve edge sampling, earlier values or grid fit.
-* Reserve M7900–M7997 and D7900–D7999 for compiler storage. Runtime indexing uses P15. Check full register spans, including paired values, repeat counts and extra result words.
-* Preserve global alias tags, editable rung comments and readable spacing between functions. Keep source listings and serialized ladder consistent.
+* Bit `=` drives an `OUT` coil. A false guard turns it off. Use explicit `set` and `reset` for latching. A disabled numeric write leaves its destination unchanged. Preserve scan order and merge alternative paths to one coil where appropriate.
+* Prefer direct contacts. The first rung of `examples/coils.rc` should read `LOD I4`, `AND I1`, `AND Q4`, `OUT Q1`. Save a condition when needed for edge sampling, earlier values or ladder grid limits.
+* On FC6A, reserve M7900–M7997 and D7900–D7999 for compiler storage. Runtime indexing uses P15. Check full spans, including paired values, repeat counts and extra result words.
+* Preserve global alias tags, editable rung comments and readable spacing between functions. Keep listings and serialized ladder consistent.
 
-## Changing the language or instruction set
+## Verification by change
 
-1. Add a focused `examples/*.rc` program or a regression test. Check the listing, generated project and relevant diagnostics. For scan semantics, see `tests/scans.rs` and its limited instruction interpreter.
-2. Update [the language reference](docs/language.md). In the README, tutorial and reference, use `c` fences for complete programs and `ladder` fences for the preceding program's exact listing. `tests/documentation.rs` builds these programs and compares their listings.
-3. Regenerate `docs/coverage.md` with `./tools/coverage > docs/coverage.md` when examples or coverage change. `tests/projects.rs` checks the generated report, project structure and other invariants. The 186 entries count explicit C24 mnemonics with at least one exercised form. Operand and mode coverage are separate.
-4. Keep the reference data in `tests/fixtures/` independent. The historical compiler is gone. `tests/parity.rs` compares listings, project hashes and diagnostics against its recorded outputs. Review intentional behavioral changes against [the fixture notes](tests/fixtures/README.md) before updating expected values.
+* **Targets and CLI** — `tests/targets.rs` checks selection, errors and byte parity with unmarked sources. `tests/projects.rs` covers standalone use, project structure and coverage. The top-level `examples/*.rc` sweep assumes FC6A. Keep future controller examples separate from that sweep.
+* **Language and scan semantics** — Add a focused regression test. `tests/scans.rs` interprets a subset of instructions. `tests/parity.rs` checks listings, project hashes and diagnostics against historical data. Keep the [reference fixtures](tests/fixtures/README.md) independent of the implementation under test.
+* **Documentation and coverage** — Update the language reference with syntax changes. `tests/documentation.rs` builds complete `c` fences in the README, walkthrough and reference and checks `ladder` fences against the preceding program. Regenerate `docs/coverage.md` with `./tools/coverage > docs/coverage.md` when examples or coverage change. The 186 explicit FC6A entries each have at least one exercised form. Operand and mode coverage are separate.
+* **WindLDR projects** — `tools/scan.pjw` contains the main program and baseline configuration. The three `tools/*.ldr` files supply alternate communication settings. Treat template edits as project configuration changes. `tools/windldr.c` drives the optional offline editor check.
+* **Packaging** — `./tools/package` runs release tests and produces `build/rungc-linux.zip` and `build/FC6A-C24P1CE-ladder.zip`. The Linux archive includes this guide.
 
 ## Optional WindLDR checks
 
-* `cargo test --locked --test windldr -- --ignored` compares existing converted projects in `.local/verified/` with the current sources. This requires those saved files.
-* `./rungc verify examples/comments.rc` runs a fresh offline conversion with licensed WindLDR under Wine. `./tools/check-builds` runs the full sweep. See [verification prerequisites](README.md#limits-and-verification).
-* Keep `docs/verification.tsv` tied to actual conversion results. Distinguish native tests, saved-project comparisons, fresh conversions and hardware testing when reporting results.
+* `cargo test --locked --test windldr -- --ignored` compares the current programs with previously converted projects in `.local/verified/`.
+* `./rungc verify examples/comments.rc` performs a fresh offline conversion using licensed WindLDR under Wine. `./tools/check-builds` runs the full sweep. Set `RUNGC_ROOT` to the directory containing `.local/prefix` when using the standalone binary elsewhere. See [verification prerequisites](README.md#limits-and-verification).
+* Keep `docs/verification.tsv` tied to actual conversion results. Report native tests, saved-project comparisons, fresh conversions and hardware testing separately.
+
+## Repository hygiene
+
+Review `git status --short` before staging. Keep `serial.txt`, installers, Wine prefixes and everything under `.local/` private. Leave personal programs such as `test.rc` untracked unless requested. Generated projects and ZIPs belong in `build/`. The upstream repository is `git@github.com:wpbirney/RungC.git` on `main`.
