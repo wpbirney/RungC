@@ -364,7 +364,10 @@ impl Drawing {
                     0,
                 ),
             ),
-            "LCAL" => (7, block(1130, 7, 9, &values!["", a[0]], 0, 0)),
+            "LCAL" => (
+                LCAL_START,
+                block(1130, LCAL_START, 9, &values!["", a[0]], 0, 0),
+            ),
             "fork" => {
                 cells.push(cell(1035, x, x, 0, height - 1));
                 for (y, (p, action, addr)) in r.paths.iter().enumerate() {

@@ -110,7 +110,9 @@ impl Lower<'_> {
             path[i] = self.capture(&path[i..=i])?;
         }
 
-        let limit = if op == "UMACRO" {
+        let limit = if op == "LCAL" {
+            LCAL_START
+        } else if op == "UMACRO" {
             6
         } else if let Some(f) = form(op) {
             9 - f.width(args.len())

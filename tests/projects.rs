@@ -168,6 +168,29 @@ fn deep_expressions() {
 }
 
 #[test]
+fn call_reserves_two_columns_and_splits_only_when_needed() {
+    for count in [7, 8] {
+        let gate = (0..count)
+            .map(|i| format!("I{i}"))
+            .collect::<Vec<_>>()
+            .join(" && ");
+        let p = compile(&format!(
+            "void enable() {{ Q1=1; }} scan {{ if ({gate}) enable(); }}"
+        ))
+        .unwrap();
+        let runtime = &p.sections[0];
+        assert_eq!(runtime.len(), count - 6);
+        assert_eq!(runtime.last().unwrap().op, "LCAL");
+        assert_eq!(runtime.last().unwrap().tests.len(), 7);
+        if count == 8 {
+            assert_eq!(runtime[0].listing(), ["LOD I0", "AND I1", "OUT M7997"]);
+            assert!(p.listing().contains("LOD M7997\nAND I2"));
+        }
+        project::build(&p).unwrap();
+    }
+}
+
+#[test]
 fn split_at_preset_contacts() {
     let src = "scan{if (I0 && I1 && I2 && CC_GE(C1,2)) D0=D1+8;}";
     assert_eq!(

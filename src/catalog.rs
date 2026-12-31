@@ -1,5 +1,8 @@
 //! FC6A ladder catalog (B2342(2), ch. 3) and WindLDR 9.5 drawing records.
 
+// LCAL occupies the last two columns of WindLDR's nine-column grid.
+pub(crate) const LCAL_START: usize = 7;
+
 pub struct Form {
     pub id: u32,
     pub sig: &'static str,
