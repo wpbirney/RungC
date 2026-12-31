@@ -15,6 +15,7 @@ fn relay_number(i: i64) -> i64 {
     i / 8 * 10 + i % 8
 }
 
+#[derive(Clone)]
 struct Pool(Vec<Range<i64>>);
 
 impl Pool {
@@ -44,6 +45,7 @@ impl Pool {
     }
 }
 
+#[derive(Clone)]
 struct Global {
     name: String,
     line: usize,
@@ -53,6 +55,7 @@ struct Global {
     align: i64,
 }
 
+#[derive(Clone)]
 pub struct Memory {
     words: Pool,
     bits: Pool,

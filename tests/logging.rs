@@ -2,6 +2,34 @@ use rungc::{backend, compile};
 use std::{fs, process::Command};
 
 #[test]
+fn zero_trip_loops_validate_without_registering_events_or_reserving_storage() {
+    let dead = r#"for (word i=0; i<0; i++) {
+        D0++;
+        M0=I1;
+        MUL(2,3,cycles);
+        log(9,"ghost");
+    }"#;
+    let program =
+        |body: &str| format!("word cycles; word next; bit flag; scan {{ {body} cycles++; }}");
+    let (_, p) = backend::compile(&program(dead)).unwrap();
+    assert!(p.event_viewer().is_none());
+    assert_eq!(
+        p.memory_map().unwrap(),
+        compile(&program("")).unwrap().memory_map
+    );
+    assert_eq!(p.listing(), "LOD M8125\nINC(W) D0\n");
+
+    let p = compile(&program(&format!(
+        r#"log(9,"live"); {dead} log(10,"after");"#
+    )))
+    .unwrap();
+    assert_eq!(p.events.len(), 2);
+    assert_eq!(p.events[&9], "live");
+    assert_eq!(p.events[&10], "after");
+    assert!(compile(&program("for (word i=0; i<0; i++) unknown++;")).is_err());
+}
+
+#[test]
 fn codes_are_stable_and_conflicts_are_diagnostics() {
     let p = compile(r#"scan { log("Pump started"); log("Pump started"); }"#).unwrap();
     assert_eq!(p.events.len(), 1);

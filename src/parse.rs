@@ -639,6 +639,9 @@ impl<'a> Parser<'a> {
                 self.fifo,
                 self.depth,
                 self.storage.clone(),
+                // Existing symbolic slots must still resolve during validation.
+                self.memory.clone(),
+                mem::take(&mut self.events),
             )
         });
 
@@ -659,7 +662,14 @@ impl<'a> Parser<'a> {
         }
 
         if let Some(old) = saved {
-            (self.devices, self.fifo, self.depth, self.storage) = old
+            (
+                self.devices,
+                self.fifo,
+                self.depth,
+                self.storage,
+                self.memory,
+                self.events,
+            ) = old
         }
         self.loops -= 1;
         Ok(())
