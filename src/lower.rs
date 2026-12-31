@@ -10,7 +10,7 @@ use crate::{
 };
 use anyhow::{Result, anyhow, bail, ensure};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     mem,
 };
 
@@ -63,11 +63,35 @@ struct Lower<'a> {
     low_word: i64,
     indices: HashMap<Expr, String>,
     drives: HashMap<String, Drive>,
+    // Physical writes in alternative arms, with an optional "was driven"
+    // relay for joins where no arm might run.
+    immediate: HashMap<String, Option<String>>,
+    markers: HashMap<String, String>,
+    observers: BTreeSet<(usize, String, String)>,
+    macro_base: usize,
+    arm_len: usize,
     breaks: Vec<String>,
     continues: Vec<String>,
 }
 
 impl Lower<'_> {
+    // A subroutine may also be called from outside this join. Its writes
+    // must never set a caller relay that got reused as ordinary scratch.
+    fn marker(&mut self, addr: &str) -> Result<String> {
+        if let Some(marker) = self.markers.get(addr) {
+            return Ok(marker.clone());
+        }
+        ensure!(
+            self.max_bits < self.bit_limit,
+            "out of M7900..M7997 temporaries"
+        );
+        self.bit_limit -= 1;
+        let n = self.bit_limit;
+        let marker = format!("M{}", 7997 - n / 8 * 10 - n % 8);
+        self.markers.insert(addr.to_owned(), marker.clone());
+        Ok(marker)
+    }
+
     fn bit(&mut self) -> Result<String> {
         let n = self.bit_index;
         ensure!(n < self.bit_limit, "out of M7900..M7997 temporaries");
@@ -93,6 +117,14 @@ impl Lower<'_> {
     }
 
     fn emit(&mut self, tests: &[Test], op: &str, args: Vec<String>, m: &str) -> Result<()> {
+        if let Some(section) = callee(op, &args, self.macro_base) {
+            for (addr, marker) in &self.immediate {
+                if let Some(marker) = marker {
+                    self.observers
+                        .insert((section, addr.clone(), marker.clone()));
+                }
+            }
+        }
         let mut path = tests.to_vec();
         if path.is_empty()
             && !matches!(
@@ -494,6 +526,27 @@ impl Lower<'_> {
     // Alternative arms contribute to one coil. Preserve previous contributions
     // only where a later assignment does not supersede them.
     fn drive(&mut self, dest: &str, g: &[Test], tests: Path, comments: bool) -> Result<()> {
+        if let Some(marker) = self.immediate.get(dest) {
+            // Publish on the selected path, preserving the current physical
+            // value through inactive siblings. The helper tracks whether any
+            // arm drove this coil, so an unmatched switch still drives it off.
+            let seen = marker.clone();
+            let (arm, guard) = g.split_at(self.arm_len);
+            let enabled = match arm {
+                [t @ Contact(..)] => t.clone(),
+                _ => self.capture(arm)?,
+            };
+            if let Some(seen) = seen {
+                self.emit(std::slice::from_ref(&enabled), "SET", args![seen], "W")?;
+            }
+            let keep = vec![enabled.inverse(), on(dest)];
+            let path = if tests == [off("M8125")] {
+                keep
+            } else {
+                self.parallel(vec![series(&[enabled], series(guard, tests)), keep])?
+            };
+            return self.emit(&path, "OUT", args![dest], "W");
+        }
         let zero = tests == [off("M8125")];
         let mut path = if zero { tests } else { series(g, tests) };
         let Some(mut d) = self.drives.remove(dest) else {
@@ -597,10 +650,19 @@ impl Lower<'_> {
                 });
             self.emit(&series(&gate, tests), "SET", args![active], "W")?;
             self.networks.last_mut().unwrap().comment = case.comment.clone();
-            self.block(&case.body, &series(&gate, [on(&active)]), controlled)?;
+            self.alternative(&case.body, &series(&gate, [on(&active)]), controlled)?;
             (self.word_index, self.bit_index) = mark;
         }
         self.breaks.pop();
+        Ok(())
+    }
+
+    // An inactive sibling must preserve the selected value. Inside the
+    // selected arm an ordinary false guard must still turn its OUT off.
+    fn alternative(&mut self, body: &[Stmt], g: &[Test], controlled: bool) -> Result<()> {
+        let previous = mem::replace(&mut self.arm_len, g.len());
+        self.block(body, g, controlled)?;
+        self.arm_len = previous;
         Ok(())
     }
 
@@ -631,14 +693,14 @@ impl Lower<'_> {
             .filter(|(_, d)| !d.readback)
             .map(|(addr, _)| addr.clone())
             .collect();
-        self.block(&s.body, &series(g, tests.clone()), false)?;
+        self.alternative(&s.body, &series(g, tests.clone()), false)?;
         changed.retain(|addr| std::mem::take(&mut self.drives.get_mut(addr).unwrap().readback));
         let other = match &tests[..] {
             [Parallel(p)] => p.iter().map(|path| path[0].inverse()).collect(),
             [t] => vec![t.inverse()],
             _ => self.parallel(tests.iter().map(|t| vec![t.inverse()]).collect())?,
         };
-        self.block(&s.other, &series(g, other), false)?;
+        self.alternative(&s.other, &series(g, other), false)?;
         for addr in changed {
             self.drives.get_mut(&addr).unwrap().readback = true;
         }
@@ -660,8 +722,44 @@ impl Lower<'_> {
             self.indices.clear();
 
             let mut joins = vec![];
+            // A nested alternative can have just one arm writing a coil
+            // shared by an outer join. Resolve its missing arm here, before
+            // the next statement can read the result.
+            let mut nested = vec![];
+            if !self.immediate.is_empty()
+                && (s.op == "switch" || s.op == "if" && !s.other.is_empty())
+            {
+                let mut outputs = BTreeSet::new();
+                coils::destinations(&s.body, &mut outputs);
+                coils::destinations(&s.other, &mut outputs);
+                for addr in outputs {
+                    if self.immediate.contains_key(&addr)
+                        && (g.len() > self.arm_len || !coils::always_driven(s, &addr))
+                    {
+                        let marker = self.marker(&addr)?;
+                        self.emit(&g[..self.arm_len], "RST", args![marker], "W")?;
+                        let old = self
+                            .immediate
+                            .insert(addr.clone(), Some(marker.clone()))
+                            .unwrap();
+                        nested.push((addr, marker, old));
+                    }
+                }
+            }
             for addr in coils::shared(s) {
-                if !self.drives.contains_key(&addr) {
+                if self.drives.contains_key(&addr) || self.immediate.contains_key(&addr) {
+                    continue;
+                }
+                if coils::needs_immediate_write(s, &addr) {
+                    let marker = if g.is_empty() && coils::always_driven(s, &addr) {
+                        None
+                    } else {
+                        let relay = self.marker(&addr)?;
+                        self.emit(&[], "RST", args![relay], "W")?;
+                        Some(relay)
+                    };
+                    self.immediate.insert(addr.clone(), marker);
+                } else {
                     let mut d = Drive {
                         relay: self.bit()?,
                         fallthrough: s.op == "switch",
@@ -671,14 +769,19 @@ impl Lower<'_> {
                         d.written = Some(self.bit()?)
                     }
                     self.drives.insert(addr.clone(), d);
-                    joins.push(addr)
                 }
+                joins.push(addr)
             }
 
             let op = s.op.as_str();
             let e = &s.expr;
             let d = &s.dest;
             let mut args: Vec<_> = s.args.iter().map(ToString::to_string).collect();
+            if matches!(op, "set" | "reset" | "toggle" | "SET" | "RST")
+                && let Some(Some(marker)) = self.immediate.get(&d.to_string())
+            {
+                self.emit(g, "SET", args![marker], "W")?;
+            }
             match op {
                 "const" => continue,
                 "log" => self.log.unwrap().enqueue(self, g, &args[0])?,
@@ -791,7 +894,22 @@ impl Lower<'_> {
                 _ => bail!("unsupported statement {op}"),
             }
 
+            for (addr, marker, old) in nested {
+                let active = self.capture(&g[..self.arm_len])?;
+                let keep = Parallel(vec![vec![active.inverse()], vec![on(&marker)]]);
+                self.emit(&[keep, on(&addr)], "OUT", args![addr], "W")?;
+                if old.is_some() {
+                    self.emit(&[active], "SET", args![marker], "W")?;
+                }
+                self.immediate.insert(addr, old);
+            }
             for addr in joins {
+                if let Some(marker) = self.immediate.remove(&addr) {
+                    if let Some(seen) = marker {
+                        self.emit(&[on(seen), on(&addr)], "OUT", args![addr], "W")?;
+                    }
+                    continue;
+                }
                 let drive = self.drives.remove(&addr).unwrap();
                 // A later arm still reads the incoming value after the last
                 // candidate write. Keep the physical coil intact until here.
@@ -821,6 +939,52 @@ impl Lower<'_> {
             (self.word_index, self.bit_index) = mark;
         }
         Ok(())
+    }
+}
+
+fn callee(op: &str, args: &[String], macro_base: usize) -> Option<usize> {
+    let base = match op {
+        "LCAL" => 0,
+        "UMACRO" => macro_base,
+        _ => return None,
+    };
+    Some(base + args.first()?.parse::<usize>().ok()?)
+}
+
+// Notify a partial join only when its callee actually writes the device.
+// Following calls transitively keeps a read-only arm distinct from one
+// that ran a conditional SET, even if the bit was already on.
+fn observe_calls(c: &mut Lower<'_>, p: &mut Program) {
+    let mut visited = BTreeSet::new();
+    while let Some((section, addr, marker)) = c.observers.pop_first() {
+        if !visited.insert((section, addr.clone(), marker.clone())) {
+            continue;
+        }
+        let Some((_, body)) = p.sections.get_index_mut(section) else {
+            continue;
+        };
+        let mut updated = vec![];
+        for r in mem::take(body) {
+            if let Some(next) = callee(&r.op, &r.args, c.macro_base) {
+                c.observers.insert((next, addr.clone(), marker.clone()));
+            }
+            if COILS.contains(&r.op.as_str()) && r.args.first() == Some(&addr) {
+                updated.push(Network {
+                    line: r.line,
+                    tests: if matches!(r.op.as_str(), "OUT" | "OUTN") {
+                        vec![on("M8125")]
+                    } else {
+                        r.tests.clone()
+                    },
+                    op: "SET".into(),
+                    args: args![marker],
+                    mode: "W".into(),
+                    ..Network::default()
+                });
+            }
+            updated.push(r);
+        }
+        *body = updated;
     }
 }
 
@@ -909,6 +1073,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
     let mut c = Lower {
         log: log.as_ref(),
         first_function,
+        macro_base: count,
         bit_limit: 80 - parsed.storage.peak_bits,
         word_limit: 7900 + parsed.storage.peak_regs,
         low_word: 8000,
@@ -917,6 +1082,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
 
     let mut taken = HashSet::new();
     for (title, mut body) in sections {
+        c.markers.clear();
         bind_devices(&mut body, &layout.bases)?;
 
         // Keep live caller scratch storage separate from every callee.
@@ -976,6 +1142,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
         }
         p.sections.insert(title, mem::take(&mut c.networks));
     }
+    observe_calls(&mut c, &mut p);
     if c.log.is_some() {
         ensure!(
             p.networks().filter(|r| r.op == "DLOG").count() <= 48,

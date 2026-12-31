@@ -162,6 +162,151 @@ fn scan(p: &Program, m: &mut Memory, inputs: &[&str], result: Option<i64>) -> Op
 }
 
 #[test]
+fn shared_coils_apply_latches_in_source_order() {
+    for op in ["set", "reset", "toggle", "SET", "RST"] {
+        let p = compile(&format!(
+            "scan {{ if (I0) {{ Q0=I1; if (I2) {op}(Q0); }} else Q0=I3; Q1=Q0; }}"
+        ))
+        .unwrap();
+        for bits in 0..32 {
+            let mut m = Memory::from([("M8125".into(), 1)]);
+            for (i, key) in ["I0", "I1", "I2", "I3", "Q0"].iter().enumerate() {
+                m.insert(key.to_string(), (bits >> i) & 1);
+            }
+            let expected = if m["I0"] == 0 {
+                m["I3"]
+            } else if m["I2"] == 0 {
+                m["I1"]
+            } else {
+                match op {
+                    "set" | "SET" => 1,
+                    "reset" | "RST" => 0,
+                    _ => 1 - m["I1"],
+                }
+            };
+            run(&p, 0, &mut m);
+            assert_eq!((m["Q0"], m["Q1"]), (expected, expected), "{op} {bits}");
+        }
+    }
+}
+
+#[test]
+fn calls_observe_and_modify_the_selected_coil() {
+    let p = compile(
+        "void mirror() { Q0=M0; toggle(M0); }
+         void indirect() { mirror(); }
+         scan {
+            if (I0) { M0=I1; indirect(); }
+            else { M0=I2; mirror(); }
+            Q1=M0;
+         }",
+    )
+    .unwrap();
+    for bits in 0..16 {
+        let mut m = Memory::from([("M8125".into(), 1)]);
+        for (i, key) in ["I0", "I1", "I2", "M0"].iter().enumerate() {
+            m.insert(key.to_string(), (bits >> i) & 1);
+        }
+        let selected = if m["I0"] == 1 { m["I1"] } else { m["I2"] };
+        run(&p, 0, &mut m);
+        assert_eq!(m["Q0"], selected, "{bits}");
+        assert_eq!((m["M0"], m["Q1"]), (1 - selected, 1 - selected), "{bits}");
+    }
+}
+
+#[test]
+fn a_false_guard_inside_the_selected_arm_drives_off_before_a_call() {
+    for guarded in [
+        "if (I1) M0=1;",
+        "if (I1) M0=1; else D0++;",
+        "if (I1) { if (I2) M0=1; else D0++; }",
+        "if (I1) { if (I2) { M0=1; D0++; } else M0=1; }",
+    ] {
+        let p = compile(&format!(
+            "void mirror() {{ Q0=M0; }}
+         scan {{ if (I0) {{ {guarded} mirror(); }} else M0=I2; }}",
+        ))
+        .unwrap();
+        let mut m = Memory::from([("M8125".into(), 1), ("I0".into(), 1), ("M0".into(), 1)]);
+        run(&p, 0, &mut m);
+        assert_eq!((m["M0"], m["Q0"]), (0, 0));
+    }
+
+    let pure = compile("scan { if (I0) M0=I1; else M0=I2; }").unwrap();
+    assert_eq!(pure.networks().count(), 1);
+    assert!(pure.listing().trim_end().ends_with("OUT M0"));
+}
+
+#[test]
+fn a_call_before_the_first_assignment_can_be_the_only_writer() {
+    for control in [
+        "if (I0) { if (I1) turn_on(); else M0=I2; } else M0=I3;",
+        "switch (D0) { case 0: turn_on(); break; case 1: M0=I2; break; default: M0=I3; }",
+    ] {
+        let p = compile(&format!(
+            "void turn_on() {{ set(M0); }} scan {{ {control} Q0=M0; }}"
+        ))
+        .unwrap();
+        let mut m = Memory::from([("M8125".into(), 1), ("I0".into(), 1), ("I1".into(), 1)]);
+        run(&p, 0, &mut m);
+        assert_eq!((m["M0"], m["Q0"]), (1, 1), "{control}");
+    }
+}
+
+#[test]
+fn a_third_arm_keeps_only_executed_callee_writes() {
+    let p = compile(
+        "void turn_on() { if (I4) set(M0); }
+         void observe() { Q1=M0; turn_on(); }
+         scan { if(I0) M0=I1; else if(I2) M0=I3; else observe(); Q0=M0; }",
+    )
+    .unwrap();
+    for bits in 0..64 {
+        let mut m = Memory::from([("M8125".into(), 1)]);
+        for (i, key) in ["I0", "I1", "I2", "I3", "I4", "M0"].iter().enumerate() {
+            m.insert(key.to_string(), (bits >> i) & 1);
+        }
+        let prior = m["M0"];
+        let expected = if m["I0"] == 1 {
+            m["I1"]
+        } else if m["I2"] == 1 {
+            m["I3"]
+        } else {
+            m["I4"]
+        };
+        run(&p, 0, &mut m);
+        if m["I0"] == 0 && m["I2"] == 0 {
+            assert_eq!(m["Q1"], prior);
+        }
+        assert_eq!((m["M0"], m["Q0"]), (expected, expected), "{bits}");
+    }
+}
+
+#[test]
+fn switch_calls_preserve_fallthrough_and_unmatched_coils_turn_off() {
+    let p = compile(
+        "void mirror() { Q0=M0; }
+         scan { if (I0) switch (D0) {
+             case 1: M0=1; mirror();
+             case 2: M0=I1; toggle(M0); break;
+         } }",
+    )
+    .unwrap();
+    let mut m = Memory::from([("M8125".into(), 1)]);
+    for (enable, case, input, expected) in [(1, 1, 1, 0), (1, 2, 0, 1), (1, 3, 0, 0), (0, 1, 0, 0)]
+    {
+        m.insert("I0".into(), enable);
+        m.insert("D0".into(), case);
+        m.insert("I1".into(), input);
+        m.insert("Q0".into(), 0);
+        m.insert("M0".into(), 1);
+        run(&p, 0, &mut m);
+        assert_eq!(m["Q0"], i64::from(enable == 1 && case == 1));
+        assert_eq!(m["M0"], expected);
+    }
+}
+
+#[test]
 fn nested_alternatives_read_the_incoming_coil_until_their_own_write() {
     for tail in ["Q0=I4;", "Q0=0;", ""] {
         let program = compile(&format!(

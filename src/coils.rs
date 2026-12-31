@@ -198,7 +198,7 @@ fn switch(s: &Stmt) -> Option<Stmt> {
     Some(a)
 }
 
-fn destinations(body: &[Stmt], out: &mut BTreeSet<String>) {
+pub fn destinations(body: &[Stmt], out: &mut BTreeSet<String>) {
     for s in body {
         if s.bit_write() {
             out.insert(s.dest.to_string());
@@ -229,6 +229,46 @@ pub fn shared(s: &Stmt) -> BTreeSet<String> {
         branch(&s.other)
     }
     shared
+}
+
+// An LCAL can observe or change a global through any depth of nested calls.
+// Native instruction operands and explicit latch operations also bypass
+// the expression reader that forwards a pending coil value.
+pub fn needs_immediate_write(s: &Stmt, addr: &str) -> bool {
+    fn visit(s: &Stmt, addr: &str, pending: &mut bool) -> bool {
+        if *pending
+            && (calls(&s.expr)
+                || s.dest.index.as_deref().is_some_and(calls)
+                || matches!(s.op.as_str(), "LCAL" | "UMACRO")
+                || s.args
+                    .iter()
+                    .any(|v| v.dev().is_some_and(|d| d.to_string() == addr)))
+        {
+            return true;
+        }
+        if !s.dest.bank.is_empty() && s.dest.to_string() == addr {
+            if !s.bit_write() {
+                return true;
+            }
+            *pending = true;
+        }
+        s.body
+            .iter()
+            .chain(&s.other)
+            .any(|child| visit(child, addr, pending))
+    }
+    // A call before the first assignment only sees the incoming coil, but
+    // can still be the sole writer on a path with no unconditional OUT.
+    let mut pending = !always_driven(s, addr);
+    visit(s, addr, &mut pending)
+}
+
+pub fn always_driven(s: &Stmt, addr: &str) -> bool {
+    s.op == "if"
+        && [&s.body, &s.other].into_iter().all(|arm| {
+            arm.iter()
+                .any(|s| s.bit_write() && s.dest.to_string() == addr)
+        })
 }
 
 pub fn reads(body: &[Stmt], addr: &str) -> bool {
