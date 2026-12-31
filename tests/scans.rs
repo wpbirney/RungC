@@ -162,6 +162,52 @@ fn scan(p: &Program, m: &mut Memory, inputs: &[&str], result: Option<i64>) -> Op
 }
 
 #[test]
+fn nested_alternatives_read_the_incoming_coil_until_their_own_write() {
+    for tail in ["Q0=I4;", "Q0=0;", ""] {
+        let program = compile(&format!(
+            "scan {{
+            if (I0) Q0=I1;
+            else if (I2) Q0=I3;
+            else {{ if (Q0) D0++; {tail} }}
+        }}"
+        ))
+        .unwrap();
+        for bits in 0..64 {
+            let mut m = Memory::from([("M8125".into(), 1)]);
+            for (i, key) in ["I0", "I1", "I2", "I3", "I4", "Q0"].iter().enumerate() {
+                m.insert(key.to_string(), (bits >> i) & 1);
+            }
+            let last = m["I0"] == 0 && m["I2"] == 0;
+            let expected = if m["I0"] == 1 {
+                m["I1"]
+            } else if m["I2"] == 1 {
+                m["I3"]
+            } else if tail == "Q0=I4;" {
+                m["I4"]
+            } else {
+                0
+            };
+            let increment = last && m["Q0"] == 1;
+            run(&program, 0, &mut m);
+            assert_eq!(read(&m, "D0"), i64::from(increment), "{tail} {bits}");
+            assert_eq!(m["Q0"], expected, "{tail} {bits}");
+        }
+    }
+}
+
+#[test]
+fn nested_siblings_keep_writes_from_before_their_branch() {
+    let p = compile(
+        "scan { if (I0) { M0=I1; if (I2) M0=0; else { if(M0) D0++; M0=I3; } } else M0=I4; }",
+    )
+    .unwrap();
+    let mut m = Memory::from([("M8125".into(), 1), ("I0".into(), 1), ("I1".into(), 1)]);
+    run(&p, 0, &mut m);
+    assert_eq!(read(&m, "D0"), 1);
+    assert_eq!(m["M0"], 0);
+}
+
+#[test]
 fn init_runs_once_per_run_before_when_and_scan() {
     let p = compile(
         r#"

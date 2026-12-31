@@ -524,6 +524,8 @@ impl Lower<'_> {
         }
         self.emit(&path, "OUT", args![d.relay], "W")?;
         d.last = Some(self.networks.len() - 1);
+        // Reads of the original coil up to this point precede this write.
+        d.needs_original = false;
         if let Some(w) = &d.written {
             let seen = if first {
                 g.to_vec()
@@ -602,7 +604,7 @@ impl Lower<'_> {
         Ok(())
     }
 
-    fn branch(&mut self, s: &Stmt, g: &[Test], joins: &[String]) -> Result<()> {
+    fn branch(&mut self, s: &Stmt, g: &[Test]) -> Result<()> {
         let mut tests = self.condition(&s.expr, g)?;
         let first = &s.body[0];
 
@@ -616,17 +618,29 @@ impl Lower<'_> {
             tests = vec![self.capture(&tests)?]
         }
 
+        if s.other.is_empty() {
+            return self.block(&s.body, &series(g, tests), false);
+        }
+
+        // Both arms start with the same visible coils, including any joins
+        // owned by an enclosing if. Keep contributions to the merged OUT,
+        // but hide writes from the first arm while evaluating its sibling.
+        let mut changed: Vec<_> = self
+            .drives
+            .iter()
+            .filter(|(_, d)| !d.readback)
+            .map(|(addr, _)| addr.clone())
+            .collect();
         self.block(&s.body, &series(g, tests.clone()), false)?;
-        if !s.other.is_empty() {
-            for addr in joins {
-                self.drives.get_mut(addr).unwrap().readback = false
-            }
-            let other = match &tests[..] {
-                [Parallel(p)] => p.iter().map(|path| path[0].inverse()).collect(),
-                [t] => vec![t.inverse()],
-                _ => self.parallel(tests.iter().map(|t| vec![t.inverse()]).collect())?,
-            };
-            self.block(&s.other, &series(g, other), false)?
+        changed.retain(|addr| std::mem::take(&mut self.drives.get_mut(addr).unwrap().readback));
+        let other = match &tests[..] {
+            [Parallel(p)] => p.iter().map(|path| path[0].inverse()).collect(),
+            [t] => vec![t.inverse()],
+            _ => self.parallel(tests.iter().map(|t| vec![t.inverse()]).collect())?,
+        };
+        self.block(&s.other, &series(g, other), false)?;
+        for addr in changed {
+            self.drives.get_mut(&addr).unwrap().readback = true;
         }
         Ok(())
     }
@@ -719,7 +733,7 @@ impl Lower<'_> {
                     self.emit(&[], b, vec![], "W")?
                 }
                 "LCAL" | "NOP" | "UMACRO" => self.emit(g, op, args, "W")?,
-                "if" | "when" => self.branch(s, g, &joins)?,
+                "if" | "when" => self.branch(s, g)?,
                 "LABEL" | "COMRF" | "CWRD" | "CWWT" if !g.is_empty() || controlled => {
                     bail!("{op} must be at top level")
                 }
@@ -779,6 +793,12 @@ impl Lower<'_> {
 
             for addr in joins {
                 let drive = self.drives.remove(&addr).unwrap();
+                // A later arm still reads the incoming value after the last
+                // candidate write. Keep the physical coil intact until here.
+                if drive.needs_original {
+                    self.emit(&[on(drive.relay)], "OUT", args![addr], "W")?;
+                    continue;
+                }
                 let last = drive
                     .last
                     .ok_or_else(|| anyhow!("missing coil assignment"))?;
