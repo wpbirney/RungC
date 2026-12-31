@@ -1,0 +1,22 @@
+// A circular buffer of four readings. Each float occupies two D registers.
+const capacity = 4;
+word cursor = D0;
+word raw = D1;
+float readings[capacity] = D100;
+float latest = D120;
+word history[capacity] = D200;
+
+scan {
+    if (rising(I0)) {
+        cursor = 0;
+        NRS(capacity, 0.0, readings[0]);
+        MOV(0, history[], capacity);
+    }
+    if (rising(I1)) {
+        history[cursor] = raw;
+        readings[cursor] = float(history[cursor]) * 0.01;
+        latest = readings[cursor];
+        cursor = (cursor + 1) % capacity;
+    }
+    M0 = readings[3] > 5.0;
+}

@@ -8,12 +8,15 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 
 from idec_cc import catalog
-from idec_cc.forms import ALIASES, CONTACTS, FORMS
+from idec_cc.forms import ALIASES, CONTACTS, FORMS, TYPED_FORMS
 from idec_cc.lower import lower
 from idec_cc.numeric import MODES, REPEAT, SUPPORTED
 
 uses = {}
+multi_mode = catalog.COMPARE | (TYPED_FORMS - {"CVDT"})
+modes = {**SUPPORTED, **dict.fromkeys(sorted(multi_mode), "".join(MODES.values()))}
 variants = {}
+conversions = {}
 repeats = {}
 for example in sorted((root / "examples").glob("*.fc")):
     sections = lower(example.read_text())
@@ -24,7 +27,9 @@ for example in sorted((root / "examples").glob("*.fc")):
             for item in rung.listing():
                 op = item.split()[0].split("(")[0]
                 uses.setdefault(op, set()).add(example.name)
-                if op in catalog.WORD or op in catalog.COMPARE:
+                if op == "CVDT":
+                    conversions.setdefault(item.split()[1], example.name)
+                if op in modes:
                     mode = item.split()[0].split("(")[1].rstrip(")")
                     variants.setdefault((op, mode), example.name)
 
@@ -104,9 +109,8 @@ def example_link(name):
     return f"[{name.removesuffix('.fc')}](../examples/{name})" if name else "—"
 
 
-modes = {**SUPPORTED, **dict.fromkeys(sorted(catalog.COMPARE), "".join(MODES.values()))}
 expected = {(op, m) for op, letters in modes.items() for m in letters}
-if variants.keys() != expected or repeats.keys() != REPEAT:
+if variants.keys() != expected or repeats.keys() != REPEAT | {"CVDT"}:
     raise SystemExit("Numeric examples do not match supported modes or repeat instructions")
 print("## Numeric operands\n")
 print(
@@ -119,3 +123,16 @@ for op in modes:
     cells = [example_link(variants.get((op, mode))) for mode in MODES.values()]
     cells.append(example_link(repeats.get(op)))
     print(f"| `{op}` | " + " | ".join(cells) + " |")
+
+if conversions.keys() != {s + "TO" + d for s in MODES.values() for d in MODES.values()}:
+    raise SystemExit("Missing CVDT conversion modes")
+print("\n## CVDT conversions\n")
+print(
+    "Rows select the source and columns select the destination. "
+    f"All {len(conversions)} pairs have examples. "
+    f"See {example_link(repeats['CVDT'])} for repeat operands.\n"
+)
+print("| From / to | W | I | D | L | F |\n|---|---|---|---|---|---|")
+for source in MODES.values():
+    cells = [example_link(conversions[source + "TO" + dest]) for dest in MODES.values()]
+    print(f"| {source} | " + " | ".join(cells) + " |")

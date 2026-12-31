@@ -1,0 +1,20 @@
+// Compile-time and runtime offsets are measured in elements.
+const size = 8;
+word cursor = D0;
+word index = D1;
+word bins[size] = D100;
+int counts[size] = D120;
+dword totals[size] = D140;
+long distances[size] = D160;
+float levels[size] = D180;
+
+scan {
+    if (rising(I0)) {
+        bins[cursor]++;
+        counts[cursor] -= 2;
+        totals[index] += dword(bins[cursor]);
+        distances[index] = long(counts[cursor]) * 100000;
+        levels[(index + 1) % size] = float(distances[index]) / 100.0;
+    }
+    M0 = levels[cursor] > levels[size - 1];
+}

@@ -1,0 +1,25 @@
+// One array per mode. NSET writes consecutive elements and NRS fills a range.
+word flags[8] = D100;
+int deltas[8] = D110;
+dword ticks[8] = D120;
+long positions[8] = D140;
+float samples[8] = D160;
+
+scan {
+    if (I0) {
+        NSET(1, flags[0]);
+        NSET(-1, 2, deltas[0]);
+        NSET(65536, 100000, 4294967295, ticks[0]);
+        NSET(-50000, -10000, 0, 10000, 50000, positions[0]);
+        NSET(1.5, 2.5, 3.5, 4.5, 5.5, 6.5, samples[0]);
+    }
+    if (I1) {
+        NRS(7, 0, flags[1]);
+        NRS(6, -5, deltas[2]);
+        NRS(5, 100000, ticks[3]);
+        NRS(3, positions[0], positions[5]);
+        NRS(2, 0.25, samples[6]);
+    }
+    when (I2) CVDT(deltas[], samples[], 8);
+    when (I3) CVDT(samples[2][], flags[], 6);
+}

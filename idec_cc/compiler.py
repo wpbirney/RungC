@@ -1,16 +1,24 @@
 """Parse and type-check C-style FC6A source."""
 
+import operator
 import re
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from .catalog import AUTOMATIC, COILS, COUNTERS, EDGES, TIMERS, UNAVAILABLE, WORD
 from .devices import ADDRESS, CompileError, Device, device
-from .forms import ALIASES, CONTACTS, FORMS, span, validate
-from .numeric import MODES, check_call, check_literal, words
+from .forms import ALIASES, CMP_BLOCKS, CONTACTS, FORMS, span, validate
+from .numeric import (
+    MODES,
+    check_call,
+    check_comparison,
+    check_literal,
+    check_transfer,
+    words,
+)
 
 MATH = {name.lower(): name for name, form in FORMS.items() if form.kind == "F"}
-MATH.update({"sqrt": "ROOT", "float": "CVDT"})
+MATH["sqrt"] = "ROOT"
 
 TOKEN = re.compile(
     r'"[^"\\\r\n]*"|'
@@ -34,7 +42,7 @@ class Expr:
             return str(self.value)
         if self.op == "device":
             return f"[{self.value}]"
-        if self.op in MATH:
+        if self.op in MATH or self.op in MODES:
             return f"{self.op}({', '.join(arg.text() for arg in self.args)})"
         if len(self.args) == 1:
             return f"({self.op}{self.args[0].text()})"
@@ -53,6 +61,7 @@ class Statement:
     operands: tuple = ()
     repeat: int = 0
     mask: int = 0
+    mode: str = "W"
 
 
 def require(expr, kind):
@@ -89,6 +98,25 @@ def numeric_kind(args, default="word"):
     return next((x.kind for x in args if x.kind in MODES), default)
 
 
+def cast_source(expr):
+    """A register determines the source type. Infer literal-only trees together."""
+    if expr.kind in MODES:
+        return expr.kind
+    source = "word"
+    pending = [expr]
+    while pending:
+        arg = pending.pop()
+        if arg.op == "literal":
+            if isinstance(arg.value, str):
+                return "float"
+            if arg.value < 0:
+                source = "long"
+            elif arg.value > 65535 and source == "word":
+                source = "dword"
+        pending.extend(arg.args)
+    return source
+
+
 def binary(op, a, b):
     comparison = op in ("==", "!=", "<", ">", "<=", ">=")
     if op in ("&&", "||") or (comparison and "bit" in (a.kind, b.kind)):
@@ -112,11 +140,42 @@ def binary(op, a, b):
     return Expr(op, "bit" if comparison else kind, (a, b))
 
 
+INDEX_OPS = {
+    "+": operator.add,
+    "-": operator.sub,
+    "*": operator.mul,
+    "/": operator.floordiv,
+    "%": operator.mod,
+    "&": operator.and_,
+    "|": operator.or_,
+    "^": operator.xor,
+    "<<": operator.lshift,
+    ">>": operator.rshift,
+}
+
+
+def constant_index(expr):
+    """Evaluate a constant subscript without wrapping an overflowing address."""
+    if expr.op == "literal":
+        value = expr.value
+    elif len(expr.args) == 1:
+        arg = constant_index(expr.args[0])
+        value = 65535 ^ arg if expr.op == "~" else -arg
+    else:
+        left, right = map(constant_index, expr.args)
+        if expr.op in ("/", "%") and not right:
+            raise CompileError("division by zero in index")
+        value = INDEX_OPS[expr.op](left, right)
+    check_literal(value, "word")
+    return value
+
+
 class Parser:
     def __init__(self, source, cpu="C24", expansion=False):
         self.cpu = cpu
         self.expansion = expansion
         self.names = {}
+        self.arrays = {}
         self.timers = set()
         self.counters = set()
         self.shifts = set()
@@ -158,10 +217,35 @@ class Parser:
             return True
         return False
 
-    def resolve(self, name):
+    def resolve(self, name, *, dynamic=False, repeat=False):
+        if name in self.arrays:
+            base, length = self.arrays[name]
+            stride = words(MODES[base.kind])
+            if repeat and self.token == "[" and self.tokens[self.pos + 1][0] == "]":
+                return base  # leave [] for the repeat operand parser
+            self.take("[")
+            index = self.expression()
+            self.take("]")
+            require(index, "word")
+            if index.kind in ("literal", "number"):
+                offset = constant_index(index)
+                if offset >= length:
+                    raise CompileError(f"{name}[{offset}] outside array of length {length}")
+                return replace(
+                    base, number=base.number + offset * stride, remaining=(length - offset) * stride
+                )
+            if not dynamic:
+                raise CompileError("runtime subscripts require an expression or assignment")
+            return replace(base, index=index)
         if name in self.names:
             return self.names[name]
         return device(name, self.cpu, self.expansion)
+
+    def constant(self):
+        n = self.literal() if self.token[:1].isdigit() else self.resolve(self.take())
+        if not isinstance(n, int):
+            raise CompileError("expected an unsigned constant")
+        return n
 
     def literal(self, limit=65535):
         token = self.take()
@@ -206,6 +290,14 @@ class Parser:
                 a = Expr(op, kind, (arg,))
         elif self.token and self.token[0].isdigit():
             a = Expr("literal", "literal", value=self.number())
+        elif self.token in MODES:
+            kind = self.take()
+            self.take("(")
+            arg = self.expression()
+            self.take(")")
+            source = cast_source(arg)
+            require(arg, source)
+            a = Expr(kind, kind, (arg,), source)
         elif self.token in MATH and self.tokens[self.pos + 1][0] == "(":
             name = self.take()
             self.take("(")
@@ -215,7 +307,7 @@ class Parser:
                 args.append(self.expression())
             self.take(")")
             for arg in args:
-                require(arg, "word" if name == "float" else "float")
+                require(arg, "float")
             a = Expr(name, "float", tuple(args))
         elif self.token in CONTACTS:
             op, _ = CONTACTS[self.take()]
@@ -244,7 +336,7 @@ class Parser:
             require(arg, "bit")
             a = Expr(op, "bit", (arg,))
         else:
-            v = self.resolve(self.take())
+            v = self.resolve(self.take(), dynamic=True)
             if isinstance(v, int):
                 a = Expr("literal", "literal", value=v)
             else:
@@ -263,8 +355,8 @@ class Parser:
             statements.append(self.statement())
         return tuple(statements)
 
-    def destination(self):
-        d = self.resolve(self.take())
+    def destination(self, **options):
+        d = self.resolve(self.take(), **options)
         if not isinstance(d, Device) or not d.writable:
             raise CompileError(f"cannot write to {d}")
         return d
@@ -307,12 +399,17 @@ class Parser:
             self.take(")")
             self.take(";")
             return Statement(line, op, d)
-        d = self.destination()
+        d = self.destination(dynamic=True)
         op = self.take()
         if op in ("++", "--"):
             if d.kind not in MODES or d.kind == "float":
                 raise CompileError("increment and decrement need an integer register")
             self.take(";")
+            if d.index:
+                value = binary(
+                    op[0], Expr("device", d.kind, value=d), Expr("literal", "literal", value=1)
+                )
+                return Statement(line, "=", d, value)
             return Statement(line, "INC" if op == "++" else "DEC", d)
         if op not in ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="):
             raise CompileError("expected assignment")
@@ -378,6 +475,38 @@ class Parser:
             return Statement(line, "fork", expr=condition, body=branches)
         return Statement(line, "when", expr=condition, body=(self.action(),))
 
+    def numeric_operand(self, repeat=False):
+        if self.token[:1].isdigit() or self.token == "-":
+            negative = self.accept("-")
+            v = self.number()
+            if negative:
+                return -v if isinstance(v, int) else "-" + v
+            return v
+        return self.resolve(self.take(), repeat=repeat)
+
+    def transfer(self, line, op):
+        mask = count = 0
+        if op == "CVDT":
+            args = []
+            for i in range(2):
+                if i:
+                    self.take(",")
+                args.append(self.resolve(self.take(), repeat=True))
+                if self.accept("["):
+                    self.take("]")
+                    mask |= 1 << i
+            if mask:
+                self.take(",")
+                count = self.constant()
+        else:
+            args = [self.numeric_operand()]
+            while self.accept(","):
+                args.append(self.numeric_operand())
+        mode = check_transfer(op, args, mask, count)
+        self.take(")")
+        self.take(";")
+        return Statement(line, op, operands=tuple(args), mode=mode, repeat=count, mask=mask)
+
     def action(self):
         line = self.line
         name = self.take()
@@ -406,6 +535,17 @@ class Parser:
         op = ALIASES.get(op, op)
         if op == "NOP":
             d = None
+        elif op in CMP_BLOCKS:
+            for _ in range(2):
+                args.append(self.numeric_operand())
+                self.take(",")
+            args.append(self.destination())
+            mode = check_comparison(op, args)
+            self.take(")")
+            self.take(";")
+            return Statement(line, op, operands=tuple(args), mode=mode)
+        elif op in ("NSET", "NRS", "CVDT"):
+            return self.transfer(line, op)
         elif op in FORMS:
             for i, kind in enumerate(FORMS[op].signature):
                 if i:
@@ -452,19 +592,13 @@ class Parser:
                 if i:
                     self.take(",")
                 if i == WORD[op] - 1:
-                    d = self.destination()
-                elif self.token[:1].isdigit() or self.token == "-":
-                    negative = self.accept("-")
-                    v = self.number()
-                    if negative:
-                        v = -v if isinstance(v, int) else "-" + v
-                    args.append(v)
+                    d = self.destination(repeat=True)
                 else:
-                    args.append(self.resolve(self.take()))
+                    args.append(self.numeric_operand(repeat=True))
                 if self.accept("["):
                     self.take("]")
                     mask |= 1 << i
-            repeat = self.literal(99) if mask and self.accept(",") else 0
+            repeat = self.constant() if mask and self.accept(",") else 0
             check_call(op, args, d, mask, repeat)
             self.take(")")
             self.take(";")
@@ -485,6 +619,7 @@ class Parser:
             or name in ALIASES
             or name in self.macros
             or name in self.functions
+            or name in self.arrays
             or name in self.names
             or name in EDGES
             or name in MODES
@@ -499,6 +634,20 @@ class Parser:
         while self.token in ("bit", "const") or self.token in MODES:
             kind, name = self.take(), self.take()
             self.check_name(name)
+            if self.accept("["):
+                if kind not in MODES:
+                    raise CompileError("arrays require a numeric type")
+                length = self.constant()
+                self.take("]")
+                self.take("=")
+                base = device(self.take(), self.cpu, self.expansion)
+                if base.bank != "D" or base.bit is not None or not length:
+                    raise CompileError("array needs a positive length and a D register base")
+                size = length * words(MODES[kind])
+                span(base, size)
+                self.arrays[name] = replace(base, numeric=kind, remaining=size), length
+                self.take(";")
+                continue
             self.take("=")
             if kind == "const":
                 v = self.literal()

@@ -101,7 +101,7 @@ class NumericTests(unittest.TestCase):
             "float x=D0; scan{x=x%2;}",
             "float x=D0; scan{x=~x;}",
             "float x=D0; scan{x=sin(D2);}",
-            "float x=D0; scan{x=float(x);}",
+            "float x=D0; scan{x=float(I0);}",
             "long x=D0; scan{x=D1+2;}",
             "int x=D0; scan{M0=x>D2;}",
             "float x=D0; scan{x++;}",
@@ -145,4 +145,4 @@ class NumericTests(unittest.TestCase):
         self.assertEqual(catalog.WORD.keys(), SUPPORTED.keys())
         self.assertEqual(outputs, {(op, m) for op, modes in SUPPORTED.items() for m in modes})
         self.assertEqual(contacts, {(op, m) for op in catalog.COMPARE for m in MODES.values()})
-        self.assertEqual(repeated, REPEAT)
+        self.assertEqual(repeated, REPEAT | {"CVDT"})

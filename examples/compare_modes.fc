@@ -1,0 +1,49 @@
+// Direct comparison blocks retain the output when disabled.
+word raw = D0;
+int delta = D2;
+dword ticks = D4;
+long offset = D6;
+float volts = D8;
+
+scan {
+    if (I0) {
+        CMP_EQ(raw, 100, M0);
+        CMP_NE(raw, 100, M1);
+        CMP_LT(raw, 100, M2);
+        CMP_LE(raw, 100, M3);
+        CMP_GT(raw, 100, M4);
+        CMP_GE(raw, 100, M5);
+    }
+    if (I1) {
+        CMP_EQ(delta, -10, M10);
+        CMP_NE(delta, -10, M11);
+        CMP_LT(delta, -10, M12);
+        CMP_LE(delta, -10, M13);
+        CMP_GT(delta, -10, M14);
+        CMP_GE(delta, -10, M15);
+    }
+    if (I2) {
+        CMP_EQ(ticks, 80000, M20);
+        CMP_NE(ticks, 80000, M21);
+        CMP_LT(ticks, 80000, M22);
+        CMP_LE(ticks, 80000, M23);
+        CMP_GT(ticks, 80000, M24);
+        CMP_GE(ticks, 80000, M25);
+    }
+    if (I3) {
+        CMP_EQ(offset, -90000, M30);
+        CMP_NE(offset, -90000, M31);
+        CMP_LT(offset, -90000, M32);
+        CMP_LE(offset, -90000, M33);
+        CMP_GT(offset, -90000, M34);
+        CMP_GE(offset, -90000, M35);
+    }
+    if (I4) {
+        CMP_EQ(volts, 1.5, M40);
+        CMP_NE(volts, 1.5, M41);
+        CMP_LT(volts, 1.5, M42);
+        CMP_LE(volts, 1.5, M43);
+        CMP_GT(volts, 1.5, M44);
+        CMP_GE(volts, 1.5, M45);
+    }
+}

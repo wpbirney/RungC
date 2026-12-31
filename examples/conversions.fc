@@ -1,0 +1,49 @@
+// Each row of conversions reads a typed register and writes five distinct results.
+word src0 = D0;
+word dest0 = D100;
+int src1 = D2;
+int dest1 = D102;
+dword src2 = D4;
+dword dest2 = D104;
+long src3 = D6;
+long dest3 = D106;
+float src4 = D8;
+float dest4 = D108;
+
+scan {
+    if (I0) {
+        dest0 = word(src0);
+        dest1 = int(src0);
+        dest2 = dword(src0);
+        dest3 = long(src0);
+        dest4 = float(src0);
+    }
+    if (I1) {
+        dest0 = word(src1);
+        dest1 = int(src1);
+        dest2 = dword(src1);
+        dest3 = long(src1);
+        dest4 = float(src1);
+    }
+    if (I2) {
+        dest0 = word(src2);
+        dest1 = int(src2);
+        dest2 = dword(src2);
+        dest3 = long(src2);
+        dest4 = float(src2);
+    }
+    if (I3) {
+        dest0 = word(src3);
+        dest1 = int(src3);
+        dest2 = dword(src3);
+        dest3 = long(src3);
+        dest4 = float(src3);
+    }
+    if (I4) {
+        dest0 = word(src4);
+        dest1 = int(src4);
+        dest2 = dword(src4);
+        dest3 = long(src4);
+        dest4 = float(src4);
+    }
+}

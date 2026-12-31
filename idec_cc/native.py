@@ -5,7 +5,7 @@ from pathlib import Path
 from struct import pack
 
 from .devices import CompileError
-from .forms import CONTACT_ID, FORMS
+from .forms import CONTACT_ID, FORMS, TYPED_FORMS, form_width
 from .numeric import REPEAT
 from .project import members
 from .settings import DEFAULTS
@@ -83,7 +83,11 @@ DATA_TYPE = {"": 0, "W": 1, "I": 2, "D": 3, "L": 4, "F": 5}
 
 
 def field(value):
-    if value.startswith("TC"):
+    if value.startswith("D") and value.endswith(":P15"):
+        value = "D" + value[1:-4].zfill(4) + ":P15"
+    elif value == "P15":
+        return text_field(value)
+    elif value.startswith("TC"):
         value = "TC" + value[2:].zfill(4)
     elif value.startswith("CC"):
         value = "CC" + value[2:].zfill(3)
@@ -320,8 +324,14 @@ def rung(r, index, line, pixel, edge_ids=None, state_ids=None):
     elif op in COIL:
         start = 8
         output = element(COIL[op], start, 9, args)
+    elif op in TYPED_FORMS:
+        start = 9 - form_width(op, args)
+        fields = [r.mode if op == "CVDT" else "", *args]
+        if FORMS[op].repeat:
+            fields.append(str(r.repeat) if r.repeat else "")
+        output = block(FORMS[op].element, start, 9, fields, DATA_TYPE[r.mode[0]], r.mask)
     elif op in FORMS:
-        start = 9 - FORMS[op].width
+        start = 9 - form_width(op, args)
         output = advanced(op, args, start, state_ids, r.instance)
     elif op in WORD:
         fields = ["ADD" if op == "SUM" else "", *args]

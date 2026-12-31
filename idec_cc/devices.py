@@ -2,6 +2,10 @@
 
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .compiler import Expr
 
 
 class CompileError(ValueError):
@@ -19,6 +23,9 @@ class Device:
     number: int
     bit: int | None = None
     numeric: str | None = None
+    # Number of words left in a declared D array, starting at this address.
+    remaining: int | None = None
+    index: "Expr | None" = None
 
     @property
     def kind(self):

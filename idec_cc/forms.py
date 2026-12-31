@@ -52,7 +52,7 @@ FORMS = {
     "LABEL": Form(1132, "k", "", columns=1),
     "LJMP": Form(1129, "k", ""),
     "DJNZ": Form(1131, "Dk", ""),
-    "NSET": Form(1097, "ssssD", "W", (1, 1, 1, 1, 4)),
+    "NSET": Form(1097, "s...D"),
     "DISP": Form(1078, "db", "", option="BCD4", columns=4),
     "DGRD": Form(1079, "iqD", "", option="BCD4"),
     "IOREF": Form(1271, "p", ""),
@@ -77,7 +77,7 @@ FORMS = {
     "BCDLS": Form(1286, "Dk", "", (2, 1)),
     "ROTL": Form(1071, "Dk"),
     "ROTR": Form(1072, "Dk"),
-    "CVDT": Form(1296, "dD", "W", (1, 2), "WTOF", True),
+    "CVDT": Form(1296, "dD", repeat=True),
     "AVRG": Form(1137, "dikDb", "W", (1, 1, 1, 3, 1)),
     "FIFOF": Form(1340, "kkDm", "W", (), "0"),
     "FIEX": Form(1341, "d", "W", (), "0"),
@@ -127,6 +127,9 @@ ALIASES = {"CMP_" + key: "CMP" + symbol for key, symbol in RELATIONS.items()}
 for number, op in enumerate(ALIASES.values(), 1334):
     FORMS[op] = Form(number, "ssb", repeat=True)
 
+CMP_BLOCKS = frozenset(ALIASES.values())
+TYPED_FORMS = CMP_BLOCKS | {"NSET", "NRS", "CVDT"}
+
 ALIASES["ICMP_GE"] = "ICMP>="
 
 CONTACTS = {
@@ -141,8 +144,16 @@ CONTACT_ID = dict(CONTACTS.values())
 def span(d, size):
     if not isinstance(d, Device) or d.bank != "D":
         return
+    if d.remaining is not None and size > d.remaining:
+        raise CompileError(f"{size} words at {d} exceed array bounds ({d.remaining} available)")
     if size < 1 or not (d.number + size <= 7900 or 10000 <= d.number and d.number + size <= 56000):
         raise CompileError(f"unsupported D register range at {d} for {size} words")
+
+
+def form_width(op, args):
+    if op == "NSET":
+        return len(args) + 1
+    return FORMS[op].width
 
 
 def validate(op, values):
@@ -166,10 +177,7 @@ def validate(op, values):
             valid = (kind == "s" and isinstance(v, int)) or (
                 isinstance(v, Device)
                 and v.bank == "D"
-                and (
-                    v.kind == "word"
-                    or (v.kind == "float" and (form.kind == "F" or (op == "CVDT" and kind == "D")))
-                )
+                and (v.kind == "word" or (v.kind == "float" and form.kind == "F"))
                 and (kind != "D" or v.writable)
             )
         if not valid:
@@ -237,8 +245,6 @@ def validate(op, values):
         if status.number > 17495 or 7896 <= status.number < 10000:
             raise CompileError("FIFO needs three consecutive status bits")
         widths = (1, 1, size * count + 2, 1)
-    elif op == "NRS":
-        widths = (1, 1, values[0])
     elif op == "BMOV":
         widths = (values[1], 1, values[1])
     elif op == "WSFT":

@@ -88,3 +88,60 @@ def check_call(op, args, dest, mask, count):
             check_literal(v, kind)
             if op == "DIV" and i == 1 and not Decimal(v):
                 raise CompileError("division by zero")
+
+
+def check_transfer(op, args, mask, count):
+    dest = args[-1]
+    if (
+        not isinstance(dest, Device)
+        or dest.bank != "D"
+        or not dest.writable
+        or dest.kind not in MODES
+    ):
+        raise CompileError(f"{op} requires a writable D destination")
+    mode = MODES[dest.kind]
+    if op == "CVDT":
+        src = args[0]
+        if not isinstance(src, Device) or src.bank != "D" or src.kind not in MODES:
+            raise CompileError("CVDT requires a numeric D source")
+        if mask and not 1 <= count <= 99:
+            raise CompileError("CVDT repeat must be 1..99")
+        # Retain the original CVDT(D0,D2) word-to-float shorthand.
+        if dest.numeric is None:
+            mode = "F"
+        source = MODES[src.kind]
+        span(src, words(source) * (count if mask & 1 else 1))
+        span(dest, words(mode) * (count if mask & 2 else 1))
+        return source + "TO" + mode
+    if op == "NRS":
+        if len(args) != 3 or not isinstance(args[0], int) or not 1 <= args[0] <= 65535:
+            raise CompileError("NRS requires a positive word count, a value and a destination")
+        n, sources = args[0], args[1:2]
+    else:
+        n, sources = len(args) - 1, args[:-1]
+        if not 1 <= n <= 6:
+            raise CompileError("NSET requires 1..6 values and a destination")
+    span(dest, n * words(mode))
+    for v in sources:
+        if isinstance(v, Device):
+            if v.bank != "D" or v.kind != dest.kind:
+                raise CompileError(f"{op} expects {dest.kind} D registers")
+            span(v, words(mode))
+        else:
+            check_literal(v, dest.kind)
+    return mode
+
+
+def check_comparison(op, args):
+    a, b, dest = args
+    if dest.bank not in ("M", "Q"):
+        raise CompileError(f"{op} requires an M or Q output")
+    kind = next((v.kind for v in (a, b) if isinstance(v, Device)), "word")
+    for v in (a, b):
+        if isinstance(v, Device):
+            if v.bank != "D" or kind not in MODES or v.kind != kind:
+                raise CompileError(f"{op} expects matching numeric D registers")
+            span(v, words(MODES[kind]))
+        else:
+            check_literal(v, kind)
+    return MODES[kind]

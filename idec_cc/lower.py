@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 
 from .catalog import COILS, COUNTERS, TIMERS, WORD
-from .compiler import MATH, numeric_kind, parse
+from .compiler import MATH, Expr, numeric_kind, parse
 from .devices import CompileError, Device
-from .forms import CONTACT_ID, FORMS
+from .forms import CONTACT_ID, FORMS, TYPED_FORMS, form_width
 from .numeric import MODES, result_words, words
 
 ARITH = {
@@ -85,13 +85,15 @@ class Network:
                 yield action + " " + address
             return
         kind = FORMS[op].kind if op in FORMS else self.mode if op in WORD else ""
+        if op in TYPED_FORMS:
+            kind = self.mode
         if self.repeat:
             args = [v + ("[]" if self.mask & (1 << i) else "") for i, v in enumerate(args)]
             args.append(str(self.repeat))
         if op in FORMS and FORMS[op].signature.startswith("x"):
             args[0] = '"' + args[0] + '"'
         if op == "CVDT":
-            yield " ".join((op, "WTOF", *args))
+            yield " ".join((op, self.mode, *args))
         else:
             yield " ".join((op + (f"({kind})" if kind else ""), *args))
 
@@ -139,7 +141,7 @@ class Lower:
         if op == "UMACRO":
             limit = 6
         elif op in FORMS:
-            limit = 9 - FORMS[op].width
+            limit = 9 - form_width(op, args)
         elif op in WORD:
             limit = 4
         while sum(width(t) for t in tests) > limit:
@@ -161,11 +163,42 @@ class Lower:
             Network(self.line, tests, (op, *map(str, args)), instance, mode, repeat, mask)
         )
 
+    def array_access(self, device, gate, *, write=None):
+        # Snapshot a mutable index once per statement. Test the same widened
+        # value that is used for the offset, even for a compound assignment.
+        mode = MODES[device.kind]
+        stride = words(mode)
+        index = device.index
+        if index not in self.indices:
+            value = self.arithmetic(index, gate, "W")
+            self.indices[index] = self.word(2)
+            self.emit(gate, "CVDT", value, self.indices[index], mode="WTOL")
+        position = self.indices[index]
+        bound = str(device.remaining // stride)
+        valid = (*gate, ("LC<", position, bound, "L"))
+        if stride == 2:
+            self.emit(valid, "MUL", position, 2, "P15", mode="L")
+        else:
+            self.emit(valid, "MOV", position, "P15", mode="L")
+        indirect = f"{device}:P15"
+        if write is not None:
+            self.emit(valid, "MOV", write, indirect, mode=mode)
+            return
+        out = self.word(stride)
+        self.emit(gate, "MOV", 0, out, mode=mode)
+        self.emit(valid, "MOV", indirect, out, mode=mode)
+        return out
+
     def arithmetic(self, expr, gate, mode, dest=None):
-        if expr.op in MATH:
+        if expr.op == "device" and expr.value.index:
+            value = self.array_access(expr.value, gate)
+            if dest:
+                self.emit(gate, "MOV", value, dest, mode=mode)
+            return value
+        if expr.op in MODES or expr.op in MATH:
             # The math blocks consume register pairs. Materialize constants
             # in the input mode, including word inputs to CVDT.
-            source_mode = "W" if expr.op == "float" else "F"
+            source_mode = MODES[expr.value] if expr.op in MODES else "F"
             args = []
             for arg in expr.args:
                 if arg.op == "literal":
@@ -174,8 +207,11 @@ class Lower:
                     args.append(tmp)
                 else:
                     args.append(self.arithmetic(arg, gate, source_mode))
-            out = dest or self.word(2)
-            self.emit(gate, MATH[expr.op], *args, out, mode="F")
+            out = dest or self.word(words(mode))
+            if expr.op in MODES:
+                self.emit(gate, "CVDT", *args, out, mode=source_mode + "TO" + mode)
+            else:
+                self.emit(gate, MATH[expr.op], *args, out, mode="F")
             return out
         if expr.op == "literal" and mode == "W" and expr.value < 0:
             out = dest or self.word()
@@ -287,6 +323,7 @@ class Lower:
     def block(self, stmts, gate=(), controlled=False):
         for s in stmts:
             self.line = s.line
+            self.indices = {}
             d = str(s.dest)
             if s.op == "fork":
                 prefix = gate + self.condition(s.expr, gate)
@@ -320,7 +357,9 @@ class Lower:
                 single = first.op in WORD.keys() | COILS | TIMERS | {"set", "reset"}
                 if first.op == "=" and first.dest.kind == "word":
                     single = (
-                        first.expr.op not in MATH
+                        not first.dest.index
+                        and first.expr.op not in MODES
+                        and first.expr.op not in MATH
                         and first.expr.op not in ("*", "/", "%", "<<", ">>")
                         and all(not x.args for x in first.expr.args)
                     )
@@ -335,7 +374,7 @@ class Lower:
             elif s.op in ("LABEL", "COMRF", "CWRD", "CWWT") and (gate or controlled):
                 raise CompileError(f"{s.op} must be at top level")
             elif s.op in FORMS:
-                self.emit(gate, s.op, *s.operands)
+                self.emit(gate, s.op, *s.operands, mode=s.mode, repeat=s.repeat, mask=s.mask)
             elif s.op in COUNTERS:
                 if gate:
                     raise CompileError(
@@ -368,6 +407,9 @@ class Lower:
                 old = self.capture((("+", d),))
                 self.emit(gate + (old,), "RST", d)
                 self.emit(gate + (invert(old),), "SET", d)
+            elif s.dest.index:
+                value = self.arithmetic(s.expr, gate, MODES[s.dest.kind])
+                self.array_access(s.dest, gate, write=value)
             elif s.dest.kind in MODES:
                 self.arithmetic(s.expr, gate, MODES[s.dest.kind], d)
             elif not gate:
@@ -382,15 +424,17 @@ class Lower:
 
 def check_devices(nodes):
     for s in nodes:
-        pending = [s.expr] if s.expr else []
-        devices = [s.dest, *s.operands]
+        pending = [s.expr, s.dest, *s.operands]
         while pending:
-            expr = pending.pop()
-            devices.append(expr.value)
-            pending.extend(expr.args)
-        for d in devices:
+            d = pending.pop()
+            if isinstance(d, Expr):
+                pending.extend(d.args)
+                pending.append(d.value)
+                continue
             if not isinstance(d, Device):
                 continue
+            if d.index:
+                pending.append(d.index)
             if d.bank in ("D", "M") and 7900 <= d.number < 8000:
                 raise CompileError(f"line {s.line}: {d} reserved for compiler temporaries")
             if d.bit is not None or d.bank not in ("D", "Q", "I", "M", "T", "C", "R", "A"):

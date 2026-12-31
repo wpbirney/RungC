@@ -9,7 +9,7 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | Mnemonic | Source form | Operands | Example |
 |---|---|---|---|
 | `AND` | `I0 && I1` |  | [branches.fc](../examples/branches.fc) |
-| `ANDLOD` | `I3 && (M0 \|\| !M1)` |  | [count.fc](../examples/count.fc) |
+| `ANDLOD` | `I3 && (M0 \|\| !M1)` |  | [arrays.fc](../examples/arrays.fc) |
 | `ANDN` | `I0 && !I1` |  | [branches.fc](../examples/branches.fc) |
 | `BPP` | `when (...) { ... }` |  | [branches.fc](../examples/branches.fc) |
 | `BPS` | `when (...) { ... }` |  | [branches.fc](../examples/branches.fc) |
@@ -34,14 +34,14 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `OR` | `I0 \|\| I1` |  | [math.fc](../examples/math.fc) |
 | `ORLOD` | `(I0 && I1) \|\| (I2 && I3)` |  | [compare.fc](../examples/compare.fc) |
 | `ORN` | `I0 \|\| !I1` |  | [math.fc](../examples/math.fc) |
-| `OUT` | `OUT` | b | [branches.fc](../examples/branches.fc) |
+| `OUT` | `OUT` | b | [arrays.fc](../examples/arrays.fc) |
 | `OUTN` | `OUTN` | b | [native.fc](../examples/native.fc) |
 | `RST` | `RST` | b | [logic.fc](../examples/logic.fc) |
 | `SET` | `SET` | b | [logic.fc](../examples/logic.fc) |
 | `SFR` | `SFR` |  | [shift.fc](../examples/shift.fc) |
 | `SFRN` | `SFRN` |  | [shift.fc](../examples/shift.fc) |
 | `SOTD` | `falling(I1)` |  | [counters.fc](../examples/counters.fc) |
-| `SOTU` | `rising(I1)` |  | [counters.fc](../examples/counters.fc) |
+| `SOTU` | `rising(I1)` |  | [arrays.fc](../examples/arrays.fc) |
 | `TIM` | `TIM` |  | [moves.fc](../examples/moves.fc) |
 | `TIMO` | `TIMO` |  | [native.fc](../examples/native.fc) |
 | `TMH` | `TMH` |  | [native.fc](../examples/native.fc) |
@@ -56,7 +56,7 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | Mnemonic | Source form | Operands | Example |
 |---|---|---|---|
 | `NOP` | `NOP` |  | [flow.fc](../examples/flow.fc) |
-| `MOV` | `MOV` | sD | [count.fc](../examples/count.fc) |
+| `MOV` | `MOV` | sD | [arrays.fc](../examples/arrays.fc) |
 | `MOVN` | `MOVN` | sD | [modes.fc](../examples/modes.fc) |
 | `IMOV` | `IMOV` | ddDd | [moves.fc](../examples/moves.fc) |
 | `IMOVN` | `IMOVN` | ddDd | [moves.fc](../examples/moves.fc) |
@@ -64,8 +64,8 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `BMOV` | `BMOV` | dkD | [blocks.fc](../examples/blocks.fc) |
 | `IBMV` | `IBMV` | mdmd | [moves.fc](../examples/moves.fc) |
 | `IBMVN` | `IBMVN` | mdmd | [moves.fc](../examples/moves.fc) |
-| `NSET` | `NSET` | ssssD | [refresh.fc](../examples/refresh.fc) |
-| `NRS` | `NRS` | ksD | [blocks.fc](../examples/blocks.fc) |
+| `NSET` | `NSET` | s...D | [refresh.fc](../examples/refresh.fc) |
+| `NRS` | `NRS` | ksD | [arrays.fc](../examples/arrays.fc) |
 | `XCHG` | `XCHG` | DD | [modes.fc](../examples/modes.fc) |
 | `TCCST` | `TCCST` | st | [moves.fc](../examples/moves.fc) |
 | `CMP=` | `CMP_EQ` | ssb | [compare.fc](../examples/compare.fc) |
@@ -77,14 +77,14 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `ICMP>=` | `ICMP_GE` | sssb | [buffers.fc](../examples/buffers.fc) |
 | `LC=` | `D0 == D1` |  | [compare.fc](../examples/compare.fc) |
 | `LC<>` | `D0 != D1` |  | [compare.fc](../examples/compare.fc) |
-| `LC<` | `D0 < D1` |  | [count.fc](../examples/count.fc) |
-| `LC>` | `D0 > D1` |  | [compare.fc](../examples/compare.fc) |
+| `LC<` | `D0 < D1` |  | [arrays.fc](../examples/arrays.fc) |
+| `LC>` | `D0 > D1` |  | [arrays.fc](../examples/arrays.fc) |
 | `LC<=` | `D0 <= D1` |  | [compare.fc](../examples/compare.fc) |
 | `LC>=` | `D0 >= D1` |  | [math.fc](../examples/math.fc) |
-| `ADD` | `ADD` | ssD | [expressions.fc](../examples/expressions.fc) |
-| `SUB` | `SUB` | ssD | [modes.fc](../examples/modes.fc) |
-| `MUL` | `MUL` | ssD | [expressions.fc](../examples/expressions.fc) |
-| `DIV` | `DIV` | ssD | [expressions.fc](../examples/expressions.fc) |
+| `ADD` | `ADD` | ssD | [arrays.fc](../examples/arrays.fc) |
+| `SUB` | `SUB` | ssD | [indexed.fc](../examples/indexed.fc) |
+| `MUL` | `MUL` | ssD | [arrays.fc](../examples/arrays.fc) |
+| `DIV` | `DIV` | ssD | [arrays.fc](../examples/arrays.fc) |
 | `INC` | `INC` | D | [count.fc](../examples/count.fc) |
 | `DEC` | `DEC` | D | [modes.fc](../examples/modes.fc) |
 | `ROOT` | `ROOT` | sD | [expressions.fc](../examples/expressions.fc) |
@@ -109,7 +109,7 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 | `DECO` | `DECO` | dD | [blocks.fc](../examples/blocks.fc) |
 | `BCNT` | `BCNT` | dkD | [blocks.fc](../examples/blocks.fc) |
 | `ALT` | `ALT` | b | [blocks.fc](../examples/blocks.fc) |
-| `CVDT` | `CVDT` | dD | [expressions.fc](../examples/expressions.fc) |
+| `CVDT` | `CVDT` | dD | [arrays.fc](../examples/arrays.fc) |
 | `DTDV` | `DTDV` | sD | [blocks.fc](../examples/blocks.fc) |
 | `DTCB` | `DTCB` | dD | [blocks.fc](../examples/blocks.fc) |
 | `SWAP` | `SWAP` | sD | [blocks.fc](../examples/blocks.fc) |
@@ -210,15 +210,15 @@ In the operand column, `d` reads a D register, `D` writes one, `s` accepts a D r
 
 ## Numeric operands
 
-The examples cover 86 instruction and type combinations in this table. Each link points to a source using the indicated mode. The final column shows one repeat example per supported block. A dash indicates no coverage in this compiler.
+The examples cover 126 instruction and type combinations in this table. Each link points to a source using the indicated mode. The final column shows one repeat example per supported block. A dash indicates no coverage in this compiler.
 
 | Instruction | W | I | D | L | F | Repeat |
 |---|---|---|---|---|---|---|
-| `MOV` | [count](../examples/count.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [expressions](../examples/expressions.fc) | [repeat](../examples/repeat.fc) |
-| `ADD` | [macros](../examples/macros.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [repeat](../examples/repeat.fc) | [expressions](../examples/expressions.fc) | [repeat](../examples/repeat.fc) |
-| `SUB` | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [typed](../examples/typed.fc) | [modes](../examples/modes.fc) |
-| `MUL` | [math](../examples/math.fc) | [typed](../examples/typed.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [expressions](../examples/expressions.fc) | [modes](../examples/modes.fc) |
-| `DIV` | [math](../examples/math.fc) | [typed](../examples/typed.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [expressions](../examples/expressions.fc) | [repeat](../examples/repeat.fc) |
+| `MOV` | [arrays](../examples/arrays.fc) | [indexed](../examples/indexed.fc) | [indexed](../examples/indexed.fc) | [arrays](../examples/arrays.fc) | [arrays](../examples/arrays.fc) | [arrays](../examples/arrays.fc) |
+| `ADD` | [arrays](../examples/arrays.fc) | [modes](../examples/modes.fc) | [indexed](../examples/indexed.fc) | [repeat](../examples/repeat.fc) | [expressions](../examples/expressions.fc) | [repeat](../examples/repeat.fc) |
+| `SUB` | [modes](../examples/modes.fc) | [indexed](../examples/indexed.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [typed](../examples/typed.fc) | [modes](../examples/modes.fc) |
+| `MUL` | [math](../examples/math.fc) | [typed](../examples/typed.fc) | [modes](../examples/modes.fc) | [arrays](../examples/arrays.fc) | [arrays](../examples/arrays.fc) | [modes](../examples/modes.fc) |
+| `DIV` | [arrays](../examples/arrays.fc) | [typed](../examples/typed.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [expressions](../examples/expressions.fc) | [repeat](../examples/repeat.fc) |
 | `SUM` | [words](../examples/words.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [repeat](../examples/repeat.fc) | — |
 | `INC` | [count](../examples/count.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | — | — |
 | `DEC` | [words](../examples/words.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | [modes](../examples/modes.fc) | — | — |
@@ -231,9 +231,29 @@ The examples cover 86 instruction and type combinations in this table. Each link
 | `HTOB` | [words](../examples/words.fc) | — | — | — | — | — |
 | `BTOH` | [words](../examples/words.fc) | — | — | — | — | — |
 | `RNDM` | [words](../examples/words.fc) | — | — | — | — | — |
-| `LC<` | [count](../examples/count.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
+| `CMP<` | [compare](../examples/compare.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | — |
+| `CMP<=` | [compare](../examples/compare.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | — |
+| `CMP<>` | [compare](../examples/compare.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | — |
+| `CMP=` | [compare](../examples/compare.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | — |
+| `CMP>` | [compare](../examples/compare.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | — |
+| `CMP>=` | [compare](../examples/compare.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | [compare_modes](../examples/compare_modes.fc) | — |
+| `LC<` | [count](../examples/count.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [arrays](../examples/arrays.fc) | [relations](../examples/relations.fc) | — |
 | `LC<=` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
 | `LC<>` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
 | `LC=` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
-| `LC>` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [expressions](../examples/expressions.fc) | — |
+| `LC>` | [compare](../examples/compare.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [arrays](../examples/arrays.fc) | — |
 | `LC>=` | [math](../examples/math.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | [relations](../examples/relations.fc) | — |
+| `NRS` | [blocks](../examples/blocks.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | [arrays](../examples/arrays.fc) | — |
+| `NSET` | [refresh](../examples/refresh.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | [transfers](../examples/transfers.fc) | — |
+
+## CVDT conversions
+
+Rows select the source and columns select the destination. All 25 pairs have examples. See [transfers](../examples/transfers.fc) for repeat operands.
+
+| From / to | W | I | D | L | F |
+|---|---|---|---|---|---|
+| W | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [arrays](../examples/arrays.fc) | [arrays](../examples/arrays.fc) |
+| I | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) |
+| D | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) |
+| L | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) |
+| F | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) | [conversions](../examples/conversions.fc) |
