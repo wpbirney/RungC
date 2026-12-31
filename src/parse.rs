@@ -1064,7 +1064,7 @@ impl<'a> Parser<'a> {
         }
 
         let mut sections = IndexMap::new();
-        sections.insert("0 Subroutine".into(), scan);
+        sections.insert("0 RungC Scan".into(), scan);
         sections.extend(subs);
         sections.extend(macros);
         Ok(Parsed {

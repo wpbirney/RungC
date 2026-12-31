@@ -54,8 +54,22 @@ fn editable_ladder_only() {
         }
         let src = fs::read_to_string(&path).unwrap();
         let files = build(&src);
-        assert!(template.keys().all(|k| files.contains_key(k)));
-        assert_ne!(files[SUB], template[SUB]);
+        assert!(
+            template
+                .keys()
+                .filter(|k| !k.starts_with("Subroutines/"))
+                .all(|k| files.contains_key(k))
+        );
+        assert_eq!(files["build.bmk"], template["build.bmk"]);
+        assert_eq!(files["Subroutines/0 RungC Scan.bmk"], [0, 0]);
+        assert_eq!(&files[SUB][119..132], b"\x0c0 RungC Scan");
+        assert_eq!(
+            files
+                .keys()
+                .filter(|k| k.starts_with("Subroutines/0 "))
+                .count(),
+            2
+        );
         assert!(
             !files
                 .keys()

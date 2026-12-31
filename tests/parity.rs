@@ -25,11 +25,17 @@ fn python_reference() {
             .unwrap_or_else(|| fs::read_to_string(format!("examples/{name}")).unwrap());
         let label = format!("{} {name}", i + 1);
         match compile(&src) {
-            Ok(p) => {
+            Ok(mut p) => {
                 if let Some(e) = v["error"].as_str() {
                     failures.push(format!("{label} accepted, expected {e}"));
                     continue;
                 }
+                // The reference predates the scan title. Restore only its name
+                // before comparing the complete listing and project hashes.
+                assert_eq!(
+                    p.sections.replace_index(0, "0 Subroutine".into()).unwrap(),
+                    "0 RungC Scan"
+                );
                 if hash(p.listing()) != v["listing"] {
                     failures.push(format!("{label} listing mismatch"))
                 }

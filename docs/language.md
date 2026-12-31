@@ -33,7 +33,7 @@ After the optional controller declaration, write these parts in order. Include a
 4. Write any top-level `when` rungs.
 5. Write up to one `scan { ... }` block.
 
-Top-level `when` rungs run first on **every scan**. Statements inside `scan` follow in source order. The compiler places both in subroutine 0. Functions have separate subroutines that run when called. End simple statements with `;` and group statements with braces.
+Top-level `when` rungs run first on **every scan**. Statements inside `scan` follow in source order. The compiler places both in **Programs → Subroutines → 0 RungC Scan**. Main Program calls it with `LCAL 0`. Functions have separate subroutines that run when called. End simple statements with `;` and group statements with braces.
 
 ## Declarations and addresses
 

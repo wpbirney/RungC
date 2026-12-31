@@ -4,7 +4,7 @@ use crate::{
     drawing::{padded, subroutine},
     ladder::Program,
 };
-use anyhow::{Result, anyhow, ensure};
+use anyhow::{Result, anyhow, bail, ensure};
 use flate2::{Compression, GzBuilder, read::MultiGzDecoder};
 use indexmap::IndexMap;
 use libz_sys as _;
@@ -17,7 +17,7 @@ use std::{
 
 pub type Members = IndexMap<String, Vec<u8>>;
 
-pub const SUB: &str = "Subroutines/0 Subroutine.sub";
+pub const SUB: &str = "Subroutines/0 RungC Scan.sub";
 
 pub const TEMPLATE: &[u8] = include_bytes!("../tools/scan.pjw");
 
@@ -142,11 +142,20 @@ pub fn build(p: &Program) -> Result<Vec<u8>> {
         files["build.ldr"] = profile.to_vec()
     }
 
-    let header = files[SUB].clone();
-    ensure!(
-        p.sections.contains_key("0 Subroutine"),
-        "missing scan entry point"
-    );
+    // Main calls label 0 by number. Replace both template members so the
+    // editor sees exactly one entry point, with matching file and ladder names.
+    let Some((entry, _)) = p
+        .sections
+        .first()
+        .filter(|(name, _)| name.starts_with("0 "))
+    else {
+        bail!("missing scan entry point")
+    };
+    let header = files
+        .shift_remove("Subroutines/0 Subroutine.sub")
+        .ok_or_else(|| anyhow!("missing template subroutine"))?;
+    files.shift_remove("Subroutines/0 Subroutine.bmk");
+    files.insert(format!("Subroutines/{entry}.bmk"), vec![0, 0]);
     for (title, rungs) in &p.sections {
         let path = section_path(title);
         let bmk = format!("{}.bmk", path.rsplit_once('.').unwrap().0);

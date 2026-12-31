@@ -52,7 +52,7 @@ OUT Q1
 
 **Bit assignment drives an `OUT` coil.** The fan turns off when any contact opens. Use [`set` and `reset`](docs/language.md#coils-and-scan-order) for a latch. RungC compiles directly to native ladder. Only an explicit `SCRPT` call invokes a registered WindLDR script.
 
-Copy `build/fan.pjw` to Windows. In WindLDR 9.5, check the module configuration, open **Programs → Subroutines → 0 Subroutine** and run **Convert** (Ctrl+M). The [walkthrough](docs/getting-started.md) shows how to follow a program across scans and find its tags and comments.
+Copy `build/fan.pjw` to Windows. In WindLDR 9.5, check the module configuration, open **Programs → Subroutines → 0 RungC Scan** and run **Convert** (Ctrl+M). The [walkthrough](docs/getting-started.md) shows how to follow a program across scans and find its tags and comments.
 
 `build` also accepts `compile` as its command name. Use `-o DIRECTORY` to change the output directory. Each successful build replaces the same-named output. A failed build may leave an older project on disk. Keep the source file and save manual project edits separately. Some instructions change the [project's communication settings](docs/language.md#communication-settings).
 
@@ -95,7 +95,7 @@ The following screenshot shows the series and parallel paths at the end of [nati
 
 The current project targets onboard C24 I/O. I and Q addresses end in 0 through 7. The compiler reserves **M7900–M7997** and **D7900–D7999** for intermediate values. Internal relay numbers also end in 0 through 7. Keep indirect accesses, HMI writes, array ranges and work areas clear of those devices. Review device ownership, retention, peripheral settings, pulse behavior and scan time for the actual installation. The compiler cannot prove every dynamic address, timing condition, register overlap or instruction combination valid.
 
-All [50 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
+All [50 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The archived project hashes predate the rename of subroutine 0 to `0 RungC Scan`. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
 cargo test --locked
@@ -124,7 +124,7 @@ The project format is based on observed editor saves and is version-specific. To
 
 ### Migration checks
 
-The reference fixtures in `tests/fixtures/` capture revision `e4d5268`. The Rust suite checks 127 successful compilations for identical listings and project bytes, 176 exact diagnostics, and 72 simulated scan results. The examples also check all 186 explicit entries, 126 instruction and type combinations, repeat forms, and all 25 conversion pairs. These are finite regression checks. They do not establish hardware behavior.
+The reference fixtures in `tests/fixtures/` capture revision `e4d5268`. For 127 successful compilations, the parity test restores the historical scan title before comparing listing and project hashes. The suite also checks 176 exact diagnostics and 72 simulated scan results. The examples also check all 186 explicit entries, 126 instruction and type combinations, repeat forms, and all 25 conversion pairs. These are finite regression checks. They do not establish hardware behavior.
 
 Run `cargo test --locked --test windldr -- --ignored` to check existing converted examples in `.local/verified/`. Use `./tools/check-builds` to perform fresh conversions. Run `./tools/package` with the `zip` command installed to test and assemble both ZIP files under `build/`.
 

@@ -82,7 +82,7 @@ The first rung loads I0, detects the rising edge (`SOTU`) and increments the wor
 
 1. Copy `build/comments.pjw` to Windows and open it in WindLDR 9.5.
 2. Check the CPU and module configuration. In Main Program, the run contact `M8125` enables `LCAL 0`.
-3. Open **Programs → Subroutines → 0 Subroutine** to find the two generated rungs.
+3. Open **Programs → Subroutines → 0 RungC Scan** to find the two generated rungs.
 4. Select **View → Tag Name** to see `cycle_done`, `cycles` and `service_due`. Switch back with **View → Device Address**. Select a rung and open **Home → Rung Comment** to see its notes.
 5. Run **Convert** (Ctrl+M) and review the result. Save any manual edits separately to keep them across rebuilds.
 
