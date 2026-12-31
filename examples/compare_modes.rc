@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Direct comparison blocks retain the output when disabled.
 word raw = D0;
 int delta = D2;

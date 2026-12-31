@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Structured master control and jump regions.
 scan {
     master (I0) {

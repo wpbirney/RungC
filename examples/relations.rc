@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // One contact of each comparison type and numeric mode.
 // The comparison result is written to a distinct internal relay.
 word raw = D0;

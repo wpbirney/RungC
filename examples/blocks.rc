@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Conversion fixture for array, bit and conversion instructions.
 scan {
     if (I0) {

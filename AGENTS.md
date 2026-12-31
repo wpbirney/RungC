@@ -1,9 +1,10 @@
-# Working on idec-cc
+# Working on RungC
 
 **RungC** is the language. Use `.rc` for its source files and `idec-cc` for the compiler. Start with [the walkthrough](docs/getting-started.md), [the reference](docs/language.md) and [the instruction index](docs/coverage.md).
 
 ## Project boundaries
 
+* A RungC file targets one controller. Start new IDEC examples with `target "idec.fc6a-c24p1ce";`. Keep device addresses inline. An explicit unsupported controller must fail before any project is written. See [controller backends](docs/backends.md) for extending the compiler.
 * Keep the compiler native to Linux and written in Rust. The release executable embeds the templates and builds offline. It generates an editable WindLDR 9.5 `.pjw` for the FC6A-C24P1CE. WindLDR performs final conversion on Windows.
 * Emit ladder directly. `SCRPT` is available only as an explicit call to a user-registered script. Keep Wine and licensed IDEC software optional for verification. The project has no PLC communications or download step.
 * Keep `serial.txt`, installers, Wine prefixes and everything in `.local/` private. Leave user programs such as `test.rc` out of commits unless requested. Generated projects and ZIPs belong in `build/`. Review `git status --short` before staging.
@@ -13,6 +14,7 @@
 Run commands from the repository root. The launcher builds the release binary as needed. Building from source requires stable Rust, Cargo and a C compiler for the pinned zlib dependency.
 
 ```sh
+./idec-cc targets
 ./idec-cc list examples/coils.rc
 ./idec-cc build examples/coils.rc
 ./idec-cc inspect build/coils.pjw
@@ -27,6 +29,8 @@ Use `-o DIRECTORY` for a separate build destination. Successful builds replace t
 
 | Files under `src/` | Responsibility |
 |---|---|
+| `rungc.rs` | Shared tokens, comments, controller declaration, scalar type names and expression grammar |
+| `backend.rs`, `fc6a.rs` | Controller registry, output interface and IDEC adapter |
 | `main.rs`, `lib.rs` | CLI, public compiler entry points |
 | `parse.rs`, `model.rs`, `check.rs` | Source syntax, scoped names, devices, types, operand and register span checks |
 | `catalog.rs`, `coverage.rs` | Instruction definitions, editor settings and coverage report |

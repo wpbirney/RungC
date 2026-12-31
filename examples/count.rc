@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // One increment per scan while the input is on, up to 100.
 bit enable = I0;
 word count = D102;

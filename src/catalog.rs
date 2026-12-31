@@ -212,7 +212,7 @@ pub const COILS: &[&str] = &["OUT", "OUTN", "RST", "SET"];
 
 pub const COUNTERS: &[&str] = &["CDP", "CDPD", "CNT", "CNTD", "CUD", "CUDD", "SFR", "SFRN"];
 
-pub const MODES: &[&str] = &["word", "int", "dword", "long", "float"];
+pub use crate::rungc::{MODES, precedence};
 
 pub const NUMERIC: &[&str] = &[
     "MOV", "ADD", "SUB", "MUL", "DIV", "SUM", "INC", "DEC", "MOVN", "ROOT", "XCHG", "ANDW", "ORW",
@@ -417,30 +417,6 @@ pub fn initial(op: u32) -> &'static str {
         1270 => "0 100 100 100 0 0 100000000 -1 -1 0 0",
         1287 => "0 100 100 -1 100 100 100 0 0 0 0",
         _ => "",
-    }
-}
-
-pub fn precedence(op: &str) -> u8 {
-    match op {
-        "||" => 1,
-        "&&" => 2,
-        "|" => 3,
-        "^" => 4,
-        "&" => 5,
-        "==" => 6,
-        "!=" => 6,
-        "<" => 7,
-        "<=" => 7,
-        ">" => 7,
-        ">=" => 7,
-        "<<" => 8,
-        ">>" => 8,
-        "+" => 9,
-        "-" => 9,
-        "*" => 10,
-        "/" => 10,
-        "%" => 10,
-        _ => 0,
     }
 }
 

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Set M3 after five seconds. Drop immediately on inhibit.
 bit enable = I0;
 bit inhibit = I1;

@@ -1,16 +1,19 @@
-//! Compile RungC source directly to editable WindLDR ladder.
+//! Compile controller-specific RungC programs to editable ladder.
 
+pub mod backend;
 pub mod catalog;
 mod check;
 mod coils;
 pub mod coverage;
 mod drawing;
+mod fc6a;
 pub mod ladder;
 mod lower;
 mod model;
 mod parse;
 pub mod project;
+mod rungc;
 pub mod verify;
 
-pub use lower::{compile, compile_for};
+pub use fc6a::{compile, compile_for};
 pub use model::{Cpu, Target};

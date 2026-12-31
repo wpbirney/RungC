@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Numeric aliases refer to existing PLC registers. Pairs use the upper word first.
 int correction = D10;
 long distance = D12;

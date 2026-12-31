@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
-use idec_cc::{compile, coverage, project, verify};
+use idec_cc::{backend, coverage, project};
 use std::{
     fs,
     io::Write,
@@ -12,7 +12,7 @@ use std::{
 #[command(
     name = "idec-cc",
     version,
-    about = "Compile RungC (.rc) source to editable FC6A-C24P1CE ladder."
+    about = "Compile controller-specific RungC (.rc) source to editable ladder."
 )]
 struct Args {
     #[command(subcommand)]
@@ -21,10 +21,13 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Show supported RungC controller IDs and project formats
+    Targets,
+
     /// Preview the ladder mnemonics for a RungC source file
     List { source: PathBuf },
 
-    /// Compile a RungC source file to an editable WindLDR project (.pjw)
+    /// Compile a RungC source file to the selected project format
     #[command(visible_alias = "compile")]
     Build {
         source: PathBuf,
@@ -51,6 +54,21 @@ enum Action {
 
 fn run(action: Action) -> Result<()> {
     let source = match &action {
+        Action::Targets => {
+            for target in backend::TARGETS {
+                let default = if target.id == backend::DEFAULT.id {
+                    " (default)"
+                } else {
+                    ""
+                };
+                println!(
+                    "{}  {}  .{}{}",
+                    target.id, target.description, target.extension, default
+                );
+            }
+            return Ok(());
+        }
+
         Action::Catalog => {
             print!("{}", coverage::catalog());
             return Ok(());
@@ -87,33 +105,20 @@ fn run(action: Action) -> Result<()> {
         .with_context(|| source.display().to_string())?
         .replace("\r\n", "\n")
         .replace('\r', "\n");
-    let program = compile(&src)?;
+    let (backend, program) = backend::compile(&src)?;
     if matches!(action, Action::List { .. }) {
         print!("{}", program.listing());
         return Ok(());
     }
 
-    let (serial, ethernet) = program.links();
-    if serial {
-        println!("Project settings change port 1 to User Protocol (115200, 7E1).")
+    for message in program.notices() {
+        println!("{message}");
     }
-    if ethernet {
-        println!(
-            "Project settings change connection 1 to User Communication Server \
-             (TCP 2102, allowed IP 192.0.2.1)."
-        )
-    }
-    if program.networks().any(|r| r.op == "SCRPT") {
-        println!(
-            "Register scripts in WindLDR Script Manager. \
-             Literal IDs require registration before conversion."
-        )
-    }
-
-    let data = project::build(&program)?;
+    let data = program.build()?;
     if let Action::Build { out, .. } = &action {
         let mut name = source.file_stem().unwrap().to_os_string();
-        name.push(".pjw");
+        name.push(".");
+        name.push(backend.extension);
         let output = out.join(name);
         ensure!(
             output.canonicalize().ok() != Some(source.canonicalize()?),
@@ -122,17 +127,12 @@ fn run(action: Action) -> Result<()> {
 
         fs::create_dir_all(out)?;
         fs::write(&output, data)?;
-        println!(
-            "{} (rungs {}, sections {})",
-            output.display(),
-            program.networks().count(),
-            program.sections.len()
-        );
+        println!("{} ({})", output.display(), program.summary());
     } else {
         let root =
             std::env::var_os("IDEC_CC_ROOT").map_or_else(|| PathBuf::from("."), PathBuf::from);
-        verify::run(&root, &data, &program)?;
-        println!("{} converted and checked in WindLDR", source.display());
+        let result = program.verify(&root, &data)?;
+        println!("{} {result}", source.display());
     }
     Ok(())
 }

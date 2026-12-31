@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Counter address, preset, then input pins in WindLDR order.
 scan {
     CNT(C0, 20, I0, I1);

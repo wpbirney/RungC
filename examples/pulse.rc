@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline conversion fixture only. Leave the pulse outputs disabled.
 when (0) PULS1(D100, M1, M10);
 when (0) PULS2(D110, M2, M20);

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline conversion fixture. Format 0, four words per record, eight records.
 // Initialize before use. M20, M21 and M22 hold the FIFO status.
 scan {

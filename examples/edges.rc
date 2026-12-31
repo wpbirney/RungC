@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Count rising edges of the enabled input. No physical outputs.
 bit signal = I0;
 bit inhibit = I1;

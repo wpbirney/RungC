@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Convert an unsigned word reading to float and process it in native ladder.
 word raw = D0;
 float volts = D10;

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Each row of conversions reads a typed register and writes five distinct results.
 word src0 = D0;
 word dest0 = D100;

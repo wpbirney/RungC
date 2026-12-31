@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline fixture. Keep offsets zero and use internal destinations only.
 scan {
     D2 = 0;

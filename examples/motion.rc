@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline conversion fixture only. Mutually exclusive motion instructions.
 when (0) ABS(0);
 when (0) RAMP1(D100, M0, M10);

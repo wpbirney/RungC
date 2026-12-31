@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Conversion fixture for all eight timer modes and the four output actions.
 // Internal relays only. One tick is 1 s, 100 ms, 10 ms or 1 ms.
 when (I0) TML(T0, 1);

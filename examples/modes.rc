@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline conversion fixture. Direct calls use the destination's numeric mode.
 // Leave clearance after each base for full results, remainders and repeats.
 int signedValue = D100;

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Conversion fixture. Each float occupies two consecutive D registers.
 // Provide valid floating-point inputs in each pair before enabling.
 scan {

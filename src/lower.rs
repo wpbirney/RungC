@@ -6,7 +6,7 @@ use crate::{
     coils,
     ladder::{Network, Program, Test, Test::*},
     model::*,
-    parse::parse,
+    parse::Parsed,
 };
 use anyhow::{Result, anyhow, bail, ensure};
 use std::{
@@ -850,26 +850,7 @@ fn check_devices(stmts: &[Stmt]) -> Result<()> {
     Ok(())
 }
 
-pub fn compile(source: &str) -> Result<Program> {
-    compile_for(source, Target::default())
-}
-
-pub fn compile_for(source: &str, target: Target) -> Result<Program> {
-    // Deep expression trees need more stack than the default Rust test or
-    // application thread provides. Reserve virtual space for the parser,
-    // lowering and AST drop together, independent of the caller's stack.
-    std::thread::scope(|scope| {
-        std::thread::Builder::new()
-            .name("idec-cc".into())
-            .stack_size(64 * 1024 * 1024)
-            .spawn_scoped(scope, || lower(source, target))?
-            .join()
-            .unwrap_or_else(|err| std::panic::resume_unwind(err))
-    })
-}
-
-fn lower(source: &str, target: Target) -> Result<Program> {
-    let parsed = parse(source, target)?;
+pub fn lower(parsed: Parsed) -> Result<Program> {
     let mut p = Program {
         tags: parsed.tags,
         ..Program::default()

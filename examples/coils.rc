@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Ordinary bit assignments drive coils. Only explicit state changes persist.
 bit run = I4;
 bit permit = I1;

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 scan {
     when (I0) XCHG(D0, D1);
     when (I1) RNDM(1, 25, D2);

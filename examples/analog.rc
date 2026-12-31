@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Two-point calibration and register-based process blocks.
 scan {
     XYFS(1, 0, 0, 100, 200);

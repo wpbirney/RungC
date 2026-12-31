@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Word operations. Multiply and divide use a temporary register pair.
 scan {
     if (I0) {

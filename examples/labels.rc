@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 scan {
     when (I0) LJMP(101);
     D0 = 3;

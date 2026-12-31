@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Each [] selects WindLDR's Repeat checkbox for one operand.
 long sample = D100;
 long adjusted = D120;

@@ -1,4 +1,4 @@
-use idec_cc::{compile, project};
+use idec_cc::backend;
 
 #[test]
 fn rungc_examples_and_listings() {
@@ -32,8 +32,11 @@ fn rungc_examples_and_listings() {
             }
 
             if fence == "```c" {
-                let program = compile(&block).unwrap_or_else(|err| panic!("{location} {err}"));
-                project::build(&program).unwrap_or_else(|err| panic!("{location} {err}"));
+                let (_, program) =
+                    backend::compile(&block).unwrap_or_else(|err| panic!("{location} {err}"));
+                program
+                    .build()
+                    .unwrap_or_else(|err| panic!("{location} {err}"));
                 listing = Some(program.listing());
                 examples += 1;
             } else {

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // One array per mode. NSET writes consecutive elements and NRS fills a range.
 word flags[8] = D100;
 int deltas[8] = D110;

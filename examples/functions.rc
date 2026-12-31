@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // A call appears as a ladder LCAL instruction. State lives in PLC devices.
 bit enabled = I0;
 word count = D100;

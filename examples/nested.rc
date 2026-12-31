@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Reverse traversal with switch-local break and loop-level continue.
 word commands[4] = D100;
 word result = D0;

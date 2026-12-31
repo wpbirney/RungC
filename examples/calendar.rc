@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Register-controlled schedules. Set parameters and clock before use.
 when (0) WKTIM(D0, D1, D2, M0);
 when (0) WKTBL(D10, D11, D12, D13, D14);

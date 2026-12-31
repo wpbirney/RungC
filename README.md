@@ -1,14 +1,18 @@
-# idec-cc
+# RungC
 
-**RungC** is a C-style language for writing ladder logic for the **IDEC FC6A-C24P1CE**. Save programs as `.rc` files. The `idec-cc` compiler runs on Linux and produces editable WindLDR 9.5 projects (`.pjw`). Open the project in WindLDR on Windows for final conversion.
+**RungC** is a C-style language for writing ladder logic. Each `.rc` file targets a specific PLC. The language defines how to express a scan, while the controller determines which addresses, instructions and project format are available.
+
+The first supported controller is the **IDEC FC6A-C24P1CE**. The `idec-cc` compiler runs on Linux and produces editable WindLDR 9.5 projects (`.pjw`). Open the project in WindLDR on Windows for final conversion.
 
 [First program](docs/getting-started.md) · [RungC language reference](docs/language.md) · [Instruction index](docs/coverage.md) · [Examples](examples/)
 
 ## From RungC to ladder
 
-Save this as `fan.rc`. Each declaration gives a PLC device a name that also appears in WindLDR's tag table.
+Save this as `fan.rc`. The first line selects the controller. Each bit declaration gives a PLC device a name that also appears in WindLDR's tag table.
 
 ```c
+target "idec.fc6a-c24p1ce";
+
 bit run = I4;
 bit permit = I1;
 bit ready = Q4;
@@ -24,10 +28,13 @@ From a source checkout, install stable Rust with Cargo and a C compiler for the 
 The resulting `target/release/idec-cc` is a standalone Linux executable with the project templates embedded. You can copy it to another compatible Linux machine and run it directly. In the Linux ZIP, run the included `./idec-cc` binary. The standalone compiler works offline without Wine, IDEC software, credentials or a PLC.
 
 ```sh
+./idec-cc targets
 ./idec-cc list fan.rc
 ./idec-cc build fan.rc
 ./idec-cc inspect build/fan.pjw
 ```
+
+`targets` lists the controllers built into this compiler. Existing files without a `target` declaration default to `idec.fc6a-c24p1ce`. The compiler rejects unknown IDs. See [controller selection](docs/language.md#controller-selection) for the rules.
 
 The listing shows three contacts in series driving one coil.
 
@@ -85,7 +92,7 @@ On a fresh verification machine, `tools/install-windldr` stages the suite 5.1 in
 
 ## Implementation
 
-The compiler and command-line tools are Rust. `src/parse.rs` produces typed statements. `src/check.rs` validates numeric operations and register spans. `src/coils.rs` and `src/lower.rs` produce ordered networks. The listing and the project writer consume the same networks. `src/drawing.rs` writes ladder geometry and operands. `src/catalog.rs` contains the instruction tables and fixed editor settings. `src/project.rs` handles project members and deterministic compression.
+The compiler and command-line tools are Rust. [Controller backends](docs/backends.md) describes target selection and the boundary between shared RungC syntax and controller-specific code. For the IDEC target, `src/parse.rs` produces typed statements. `src/check.rs` validates numeric operations and register spans. `src/coils.rs` and `src/lower.rs` produce ordered networks. The listing and the project writer consume the same networks. `src/drawing.rs` writes ladder geometry and operands. `src/catalog.rs` contains the instruction tables and fixed editor settings. `src/project.rs` handles project members and deterministic compression.
 
 The baseline `tools/scan.pjw` contains module settings and the call to subroutine 0. The executable embeds this file and the three communication profiles. It constructs circuits from source and leaves the mnemonic cache empty for conversion in WindLDR. Native builds contain neither SIP scripts nor compiled COD. To extract a converted project’s code, use `./idec-cc inspect project.pjw --extract-cod project.cod`. The destination must be a new file.
 

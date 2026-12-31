@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline fixture. Review special input assignments and I/O wiring before use.
 when (0) IOREF(I0);
 when (0) HSCRF(1);

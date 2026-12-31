@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // A circular buffer of four readings. Each float occupies two D registers.
 const capacity = 4;
 word cursor = D0;

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Conversion fixtures only. Editor defaults require application-specific tuning.
 when (0) PID(D0, M0, D50, D60, D70);
 when (0) PIDA(D100, M1, M100);

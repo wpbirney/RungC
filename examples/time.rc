@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Conversion fixture. Time mode 0 uses three words for hours, minutes and seconds.
 scan {
     if (I0) {

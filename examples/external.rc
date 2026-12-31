@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Explicit calls only. Configure IDs, scripts and network settings in WindLDR.
 when (0) SCRPT(D0, D10);
 when (0) PING(D20, M10, D30);

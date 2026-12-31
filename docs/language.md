@@ -2,10 +2,11 @@
 
 [Home](../README.md) · [First program](getting-started.md) · [Instruction index](coverage.md) · [Example sources](../examples/)
 
-RungC uses C-style statements to describe a PLC scan. The Linux compiler `idec-cc` translates a `.rc` file into editable ladder for an FC6A-C24P1CE. Run `./idec-cc list path/to/program.rc` to see the instructions in execution order.
+RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the controller it runs on. This reference covers RungC on the IDEC FC6A-C24P1CE. Run `./idec-cc list path/to/program.rc` to see the instructions in execution order.
 
 | Task | Read |
 |---|---|
+| Choose the controller | [Controller selection](#controller-selection) · [Program structure](#program-structure) |
 | Name PLC devices | [Declarations and addresses](#declarations-and-addresses) · [Comments and tag names](#comments-and-tag-names) |
 | Control an output | [Coils and scan order](#coils-and-scan-order) · [Contacts and edges](#contacts-and-edges) |
 | Use an instruction | [Rungs and instruction calls](#rungs-and-instruction-calls) · [Advanced blocks](#advanced-blocks) · [Communication settings](#communication-settings) |
@@ -14,9 +15,17 @@ RungC uses C-style statements to describe a PLC scan. The Linux compiler `idec-c
 | Reuse logic | [Functions and local variables](#functions-and-local-variables) · [Macros and labels](#macros-and-labels) |
 | Resolve a compiler error | [Common diagnostics](#common-diagnostics) |
 
+## Controller selection
+
+For new programs, start with `target "idec.fc6a-c24p1ce";`. Run `./idec-cc targets` for the exact, case-sensitive IDs available in your compiler. An explicit controller declaration comes before all other declarations. Comments may precede it. A second declaration, a misplaced declaration or an unsupported ID stops the build.
+
+Files without a target retain the original FC6A-C24P1CE default. Most short examples below use that default. `list`, `build` and `verify` all select the same controller from the source.
+
+RungC gives programs a common syntax for variables, expressions and scan logic. Each controller defines its available operations, device names, operand types, limits and output format. Keep the addresses in the source file. Porting a program involves reviewing those bindings and the instructions used, including their scan behavior. Selecting a target never translates vendor-specific calls to approximate equivalents.
+
 ## Program structure
 
-Write these parts in order. Include at least one executable statement in a top-level `when` or the `scan` block.
+After the optional controller declaration, write these parts in order. Include at least one executable statement in a top-level `when` or the `scan` block.
 
 1. Declare global constants, device aliases and register arrays.
 2. Define any `macro` blocks.
@@ -29,6 +38,8 @@ Top-level `when` rungs run first on **every scan**. Statements inside `scan` fol
 ## Declarations and addresses
 
 ```c
+target "idec.fc6a-c24p1ce";
+
 const limit = 100;
 bit enabled = I0;
 word count = D10;
@@ -345,6 +356,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 
 | Message fragment | What to check |
 |---|---|
+| `unsupported target` | Check the quoted ID against `./idec-cc targets`. |
 | `expected when or scan` | Check declaration order and put executable statements in `scan` or top-level `when` rungs. |
 | `unknown name or device` | Check spelling, case, scope and whether the name was declared before use. |
 | `must end in 0..7` | Skip the last digits 8 and 9 in I, Q and M addresses. |

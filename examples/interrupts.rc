@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Conversion fixture only. No interrupt handlers have been configured.
 scan {
     when (I2) DI(1);

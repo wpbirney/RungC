@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // WindLDR parameter setup macros. Disabled conversion fixtures.
 when (0) PULSST(D10);
 when (0) PWMST(D20);

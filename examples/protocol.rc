@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Offline user protocol fixture only. Input relay, local D, remote number,
 // completion relay, status registers. Never deploy this example.
 scan {

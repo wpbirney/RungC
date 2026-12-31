@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Record a completed cycle.
 bit cycle_done = I0;
 word cycles = D50;

@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Compare instructions and parallel paths.
 scan {
     CNT(C0, 20, I0, I1);

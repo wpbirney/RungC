@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Port 1 and connection 1. Configure user communication in WindLDR.
 when (0) TXD(D10, M1, D40);
 when (0) RXD(D11, M2, D50);

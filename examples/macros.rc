@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // A word parameter is passed by reference to an editable ladder macro.
 macro advance(word value) {
     value++;

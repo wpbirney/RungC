@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Single line, priority zero. Requires an HMI for actual display.
 when (0) MSG("Ready");
 scan { COMRF(); }

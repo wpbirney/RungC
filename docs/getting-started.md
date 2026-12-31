@@ -9,6 +9,8 @@ Count completed pump cycles and turn on a service reminder at 100. You'll use on
 Open [examples/comments.rc](../examples/comments.rc). The example is ready to build. For your own programs, use a text editor and save the file with a `.rc` extension.
 
 ```c
+target "idec.fc6a-c24p1ce";
+
 // Record a completed cycle.
 bit cycle_done = I0;
 word cycles = D50;
@@ -24,7 +26,7 @@ scan {
 }
 ```
 
-The three names at the top refer to actual PLC addresses. `word cycles = D50;` gives D50 a name. It leaves the existing value in D50 alone.
+The `target` declaration selects the IDEC FC6A-C24P1CE. The three names below it refer to actual PLC addresses. `word cycles = D50;` gives D50 a name. It leaves the existing value in D50 alone.
 
 The PLC executes `scan` repeatedly. On a transition from off to on, `rising(cycle_done)` enables the increment for one scan. Using `if (cycle_done)` would count every scan while the input stayed high.
 

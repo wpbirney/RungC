@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 scan {
     SFR(R0, 8, I0, I1, I2);
     SFRN(R10, 8, I0, I1, I3);

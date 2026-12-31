@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Classify the reading and update the state once per enabled scan.
 bit enabled = I0;
 word reading = D20;

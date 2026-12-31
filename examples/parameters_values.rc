@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Each function is an editable ladder subroutine.
 word channelA = D0;
 word channelB = D1;

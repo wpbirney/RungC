@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Each scan evaluates the branch condition before changing its inputs.
 bit enabled = M0;
 word count = D50;

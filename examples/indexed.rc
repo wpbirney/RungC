@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Compile-time and runtime offsets are measured in elements.
 const size = 8;
 word cursor = D0;

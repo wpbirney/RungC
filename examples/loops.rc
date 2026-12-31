@@ -1,3 +1,5 @@
+target "idec.fc6a-c24p1ce";
+
 // Aggregate the first readings up to the end marker.
 const size = 8;
 word readings[size] = D100;
