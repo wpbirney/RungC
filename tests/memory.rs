@@ -149,6 +149,24 @@ fn skip_reserved_banks_and_report_exhaustion_at_the_declaration() {
 }
 
 #[test]
+fn pidst_reserves_the_set_and_all_three_reset_relays() {
+    let p = compile(
+        "bit controls; bit safe; scan { safe=I1; when(I2) PIDST(D100,controls,D180); Q0=safe; }",
+    )
+    .unwrap();
+    assert!(p.memory_map.contains("controls\tbit\tM0..M3\tauto"));
+    assert_eq!(p.tags["M4"], "safe");
+    let p = compile(r#"scan { when(I0) PIDST(D100,M0,D180); if(I1) log("Armed"); }"#).unwrap();
+    assert_eq!(p.tags["M4"], "rcLogFlags");
+    for base in [7894, 17494] {
+        let src = |n| format!("scan {{ PIDST(D100,M{n},D180); }}");
+        compile(&src(base)).unwrap();
+        assert!(compile(&src(base + 1)).is_err());
+    }
+    assert!(compile("scan { bit flags; PIDST(D100,flags,D180); }").is_err());
+}
+
+#[test]
 fn map_command_shows_tag_addresses_without_writing_a_project() {
     let dir = tempfile::tempdir().unwrap();
     let src = "target \"idec.fc6a-c24p1ce\"; bit input = I0; float value; bit flag; word data[3]; scan { flag = input; }";

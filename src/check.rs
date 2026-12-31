@@ -406,6 +406,10 @@ pub fn advanced(memory: &mut Memory, op: &str, f: &Form, args: &[Value]) -> Resu
             alnum() && text().len() <= 8,
             "expected 1..8 alphanumeric folder characters"
         ),
+        "PIDST" => ensure!(
+            n(1) <= 17494 && !(7895..10000).contains(&n(1)),
+            "PIDST needs four consecutive control relays"
+        ),
         "PIDA" | "PIDD" => {
             let end = n(2) + if op == "PIDA" { 10 } else { 30 };
             widths[2] = if op == "PIDA" { 16 } else { 32 };

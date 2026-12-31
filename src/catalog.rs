@@ -36,7 +36,8 @@ pub fn form(op: &str) -> Option<Form> {
         "PWMST" => (1291, "D", "", &[8], "", false, 0),
         "RAMPST" => (1293, "D", "", &[12], "", false, 0),
         "ZRNST" => (1294, "D", "", &[14], "", false, 0),
-        "PIDST" => (1295, "DmD", "", &[40, 1, 16], "", false, 0),
+        // WindLDR expands the relay operand to one SET and three RSTs.
+        "PIDST" => (1295, "DmD", "", &[40, 4, 16], "", false, 0),
 
         "COMRF" => (1315, "", "", &[], "", false, 0),
         "MSG" => (1366, "x", "", &[], "", false, 0),
