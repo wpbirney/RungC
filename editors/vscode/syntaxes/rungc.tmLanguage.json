@@ -1,0 +1,13 @@
+{
+  "scopeName": "source.rungc",
+  "patterns": [
+    { "name": "comment.line.double-slash.rungc", "match": "//.*$" },
+    { "name": "comment.block.rungc", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted.double.rungc", "match": "\"[^\"]*\"?" },
+    { "name": "keyword.control.rungc", "match": "\\b(target|const|macro|init|scan|when|master|skip_if|return|if|else|for|switch|case|break|continue|default)\\b" },
+    { "name": "storage.type.rungc", "match": "\\b(void|bit|word|int|dword|long|float)\\b" },
+    { "name": "constant.language.device.rungc", "match": "(?i)\\b([IQMDRTC]|TC|TP|CC|CP)\\d+(\\.\\d+)?\\b" },
+    { "name": "constant.numeric.rungc", "match": "\\b(0[xX][0-9a-fA-F]+|\\d+(\\.\\d+)?)\\b" },
+    { "name": "entity.name.function.rungc", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" }
+  ]
+}

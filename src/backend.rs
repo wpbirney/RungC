@@ -61,7 +61,13 @@ fn compile_with<'b>(
     source: &str,
     targets: &[&'b Backend],
 ) -> Result<(&'b Backend, Box<dyn Program>)> {
-    let input = Source::parse(source)?;
+    compile_input(Source::parse(source)?, targets)
+}
+
+pub(crate) fn compile_input<'b>(
+    input: Source<'_>,
+    targets: &[&'b Backend],
+) -> Result<(&'b Backend, Box<dyn Program>)> {
     let backend = match input.target() {
         None => DEFAULT,
         Some((id, line)) => targets

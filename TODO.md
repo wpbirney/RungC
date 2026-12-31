@@ -13,7 +13,11 @@
 
 - [x] [Native PLC simulator](docs/simulator.md) — Run repeatable FC6A scans on Linux with scripted inputs and assertions on coils, latches, edges, timers and registers.
 
+## Editors
+
+- [x] [Neovim and VS Code](docs/editors.md) — Shared language server, diagnostics, completion, hover, signatures, symbol navigation, rename and highlighting.
+
 ## Upcoming work
 
-- [ ] **VS Code extension** — Add `.rc` syntax highlighting, controller-aware completion and compiler diagnostics.
+- [ ] **Tree-sitter** — Add structural editing support for RungC.
 - [ ] **Standard library** — Provide reusable scaling, hysteresis, state machines and control functions with examples and tests.

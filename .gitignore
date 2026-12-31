@@ -3,3 +3,6 @@
 /.local/
 /build/
 /target/
+/editors/vscode/node_modules/
+/editors/vscode/*.vsix
+/editors/vscode/.vscode-test/

@@ -9,7 +9,7 @@ use std::{
     path::Path,
 };
 
-fn explicit() -> BTreeSet<&'static str> {
+pub(crate) fn explicit() -> BTreeSet<&'static str> {
     BASIC
         .iter()
         .chain(ADVANCED)
@@ -31,7 +31,7 @@ pub fn catalog() -> String {
     )
 }
 
-fn source(op: &str) -> &str {
+pub(crate) fn source(op: &str) -> &str {
     match op {
         "CMP=" => "CMP_EQ",
         "CMP<>" => "CMP_NE",
@@ -69,7 +69,7 @@ fn source(op: &str) -> &str {
     }
 }
 
-fn signature(op: &str) -> &'static str {
+pub(crate) fn signature(op: &str) -> &'static str {
     match op {
         "XCHG" => "DD",
         "SUM" => "dkD",
