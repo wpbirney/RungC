@@ -1,10 +1,18 @@
 # RungC
 
-**RungC** is a C-style language for writing ladder logic. Each `.rc` file targets a specific PLC. The language defines how to express a scan, while the controller determines which addresses, instructions and project format are available.
-
-The first supported controller is the **IDEC FC6A-C24P1CE**. The `rungc` compiler runs on Linux and produces editable WindLDR 9.5 projects (`.pjw`). Open the project in WindLDR on Windows for final conversion.
+**RungC** is a C-style language for writing PLC ladder logic. The `rungc` compiler runs natively on Linux and turns `.rc` source files into editable ladder projects.
 
 [First program](docs/getting-started.md) · [RungC language reference](docs/language.md) · [Instruction index](docs/coverage.md) · [Examples](examples/)
+
+## Supported controllers
+
+| PLC family | Supported CPU | RungC target ID | Project format | Instruction coverage |
+|---|---|---|---|---|
+| **IDEC FC6A** | FC6A-C24P1CE | `idec.fc6a-c24p1ce` | WindLDR 9.5 (`.pjw`) | [186/186 explicit entries](#instruction-coverage) |
+
+Run `./rungc targets` to list the controllers available in your compiler. Each target defines the available addresses, instructions and project format. For the FC6A, build on Linux and open the project in WindLDR on Windows for final conversion.
+
+The FC6A-C24P1CE is the default for existing files without a `target` declaration. The compiler rejects unknown IDs. See [controller selection](docs/language.md#controller-selection) for details.
 
 ## From RungC to ladder
 
@@ -28,13 +36,10 @@ From a source checkout, install stable Rust with Cargo and a C compiler for the 
 The resulting `target/release/rungc` is a standalone Linux executable with the project templates embedded. You can copy it to another compatible Linux machine and run it directly. In the Linux ZIP, run the included `./rungc` binary. The standalone compiler works offline without Wine, IDEC software, credentials or a PLC.
 
 ```sh
-./rungc targets
 ./rungc list fan.rc
 ./rungc build fan.rc
 ./rungc inspect build/fan.pjw
 ```
-
-`targets` lists the controllers built into this compiler. Existing files without a `target` declaration default to `idec.fc6a-c24p1ce`. The compiler rejects unknown IDs. See [controller selection](docs/language.md#controller-selection) for the rules.
 
 The listing shows three contacts in series driving one coil.
 
