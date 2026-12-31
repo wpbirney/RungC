@@ -1,0 +1,8 @@
+# Compiler reference data
+
+The reference is revision `e4d5268`, the last Python implementation. These fixtures contain data only. Cargo tests read them without Python, Wine or a network connection.
+
+* `python.jsonl` records the 303 distinct source programs passed to the compiler during the 62 original tests and the example sweep. An `example` names a file in `examples/`. A `source` contains an inline program. Each success records SHA-256 for the UTF-8 mnemonic listing including line endings and the entire gzip-compressed project. Each rejection records the exact compiler diagnostic including the line number.
+* `scans.jsonl` records 72 scenarios from the array and control-flow tests. The listing digest identifies the program. Each row contains the input memory and expected final values, excluding compiler scratch and the run contact. The Rust interpreter in `tests/scans.rs` implements just the instructions used in these scenarios.
+
+Run `cargo test --locked` to compare the compiler against these results. An intentional behavior change should include a reviewed fixture update. Keep the baseline independent of the implementation under test.

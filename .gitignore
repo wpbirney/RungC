@@ -1,8 +1,5 @@
 /serial.txt
 /AutomationOrganizerSetup*
 /.local/
-__pycache__/
-*.pyc
-.venv/
 /build/
-/.ruff_cache/
+/target/

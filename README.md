@@ -1,6 +1,6 @@
 # idec-cc
 
-Compile C-style source on Linux to an editable **WindLDR 9.5 ladder project** for the **IDEC FC6A-C24P1CE**. A build uses Python 3.10+ and the files in this directory. It runs offline without Wine, IDEC software, credentials or a PLC. WindLDR on Windows performs the final conversion.
+Compile C-style source on Linux to an editable **WindLDR 9.5 ladder project** for the **IDEC FC6A-C24P1CE**. The standalone Rust compiler runs offline without Python, Wine, IDEC software, credentials or a PLC. WindLDR on Windows performs the final conversion.
 
 **C24 ladder coverage is 186/186 explicit entries** in the [coverage table](docs/coverage.md). Each has at least one source form that converted in WindLDR. This measures mnemonic coverage. Data types, addressing modes, repeat counts, peripheral settings and combinations of operands have narrower support.
 
@@ -13,6 +13,10 @@ Compile C-style source on Linux to an editable **WindLDR 9.5 ladder project** fo
 The original 181 entries come from IDEC B-2342(2), chapter 3 and appendix A. The additional eight come from the C24 instruction picker. A C-style program compiles directly to ladder. Only an explicit `SCRPT` call can invoke an existing WindLDR script.
 
 ## Try it
+
+From a source checkout, install stable Rust with Cargo and a C compiler for the bundled zlib dependency. The first build downloads the locked crates unless they are already cached. The `./idec-cc` launcher builds the release binary if needed. To build it explicitly, run `cargo build --release --locked`.
+
+The resulting `target/release/idec-cc` is a standalone Linux executable with the project templates embedded. You can copy it to another compatible Linux machine and run it directly. In the Linux ZIP, run the included `./idec-cc` binary.
 
 ```sh
 ./idec-cc list examples/timer.fc
@@ -273,12 +277,12 @@ The current project targets onboard C24 I/O. I and Q addresses end in 0 through 
 All [50 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
-python3 -m unittest discover -s tests
+cargo test --locked
 ./idec-cc catalog
 ./tools/coverage > docs/coverage.md
 ```
 
-The optional offline verifier is separate from the Linux compiler.
+The optional offline verifier runs only when requested. Run it from the repository root or set `IDEC_CC_ROOT` to the directory containing `.local/prefix`.
 
 ```sh
 ./idec-cc verify examples/functions.fc
@@ -291,9 +295,17 @@ This workspace already has WindLDR installed. On a fresh verification machine, `
 
 ## Implementation
 
-The parser in `idec_cc/compiler.py` produces typed statements. `lower.py` builds ordered ladder networks. `native.py` writes WindLDR 9.5 subroutine elements, coordinates, wires and operands. The baseline `tools/scan.pjw` contains the module settings and call to subroutine 0. `settings.py` stores the fixed Settings tab data for four advanced blocks. New circuits are assembled directly from the source. There is no layout cache. New user circuits contain no mnemonic cache. Builds contain no SIP script or compiled COD. `project.py` reads the project member table without extracting files to the filesystem.
+The compiler and command-line tools are Rust. `src/parse.rs` produces typed statements. `src/check.rs` validates numeric operations and register spans. `src/coils.rs` and `src/lower.rs` produce ordered networks. The listing and the project writer consume the same networks. `src/drawing.rs` writes ladder geometry and operands. `src/catalog.rs` contains the instruction tables and fixed editor settings. `src/project.rs` handles project members and deterministic compression.
+
+The baseline `tools/scan.pjw` contains module settings and the call to subroutine 0. The executable embeds this file and the three communication profiles. It constructs circuits from source and leaves the mnemonic cache empty for conversion in WindLDR. Native builds contain neither SIP scripts nor compiled COD. To extract a converted project’s code, use `./idec-cc inspect project.pjw --extract-cod project.cod`. The destination must be a new file.
 
 The project format is based on observed editor saves and is version-specific. To extend coverage, create a small ladder example in a WindLDR subroutine, save before conversion, inspect the subroutine fields, add operand checks and drawing elements, then verify the result against WindLDR's converted project. Add a source fixture and regenerate the coverage table. Some advanced functions also need project configuration beyond their rung elements.
+
+### Migration checks
+
+The [reference fixtures](tests/fixtures/README.md) capture revision `e4d5268`. The Rust suite checks 127 successful compilations for identical listings and project bytes, 176 exact diagnostics, and 72 simulated scan results. The examples also check all 186 explicit entries, 126 instruction and type combinations, repeat forms, and all 25 conversion pairs. These are finite regression checks. They do not establish hardware behavior.
+
+Run `cargo test --locked --test windldr -- --ignored` to check existing converted examples in `.local/verified/`. Use `./tools/check-builds` to perform fresh conversions. Run `./tools/package` with the `zip` command installed to test and assemble both ZIP files under `build/`.
 
 ## References
 

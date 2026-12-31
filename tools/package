@@ -1,0 +1,27 @@
+#!/bin/bash
+# Assemble the standalone Linux compiler and Windows ladder example bundles.
+set -euo pipefail
+cd -- "${BASH_SOURCE[0]%/*}/.."
+cargo build --locked --release --target-dir target
+cargo test --locked --release --target-dir target
+mkdir -p build
+tmp=$(mktemp -d "$PWD/build/package.XXXXXX")
+trap 'rm -r -- "$tmp"' EXIT
+mkdir -p "$tmp/idec-cc" "$tmp/ladder/listings"
+cp target/release/idec-cc "$tmp/idec-cc/"
+cp -r Cargo.toml Cargo.lock src tools tests "$tmp/idec-cc/"
+for folder in "$tmp/idec-cc" "$tmp/ladder"; do
+    cp -r README.md docs examples "$folder/"
+done
+for src in examples/*.fc; do
+    stem=${src##*/}
+    "$tmp/idec-cc/idec-cc" build "$src" -o "$tmp/ladder"
+    "$tmp/idec-cc/idec-cc" list "$src" > "$tmp/ladder/listings/${stem%.fc}.txt"
+done
+(
+    cd "$tmp"
+    zip -q -r idec-cc-linux.zip idec-cc
+    cd ladder
+    zip -q -r ../FC6A-C24P1CE-ladder.zip .
+)
+mv "$tmp/idec-cc-linux.zip" "$tmp/FC6A-C24P1CE-ladder.zip" build/

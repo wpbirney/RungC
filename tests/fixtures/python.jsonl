@@ -1,0 +1,303 @@
+{"example": "analog.fc", "listing": "c023130a39442485bf9eec9a2b8d978b5920f9504da51d07e70ffaec3fe0a221", "pjw": "449706f59f15adfbf59c1d2ac639cb781080135667b309095769d92d12152da4"}
+{"example": "arrays.fc", "listing": "9dae73233091482b326ce767ece0746bb7f68de4e84d775047ae22b65a0cc7a1", "pjw": "85c6b423c7746e4755cfe252ef296a00c0483e17eba0a1aef1b301e149b9c7b6"}
+{"example": "blocks.fc", "listing": "45066645610f1404e45534d03937058778164d387413986f35f97db3f6fbc8c9", "pjw": "548976a3d37e3d8fb3070be8b2d55a2b87b74312820586da7a23930a19ae4174"}
+{"example": "branches.fc", "listing": "f01beaf78a4a0dd9d7aa6023b2fb27b43ad07541e5768a6516591a9906eb5bb1", "pjw": "fc7917b362cf0d124cb65d746fd849a1862f03ab2f3a74a2b5d28aec55008459"}
+{"example": "buffers.fc", "listing": "fdbcfdceb627d3bd246585d099703dae6c8c2e466cc0eeeff988a38c07d84744", "pjw": "049497ad8d5d263c5c09f743aa142ed8e43eccd24cac8cf3f7189fa41221e8b0"}
+{"example": "calendar.fc", "listing": "fc2040ceb3e8e85d79dc1dbd3672bfb67084e2a01a3844141790889f0c70c19e", "pjw": "974bfe89212f04251990e665c629003bffe5bef15b72e8b6938c162e9ef60b0a"}
+{"example": "coils.fc", "listing": "a70a1e97dad1d9f32db4d53b2cbe6e40514b6e7a48bad54fc5dac8394f42f32c", "pjw": "81b57eae59f83d054ee7fb1955f6cbe669e21d2ad1f7411cbac0d881c49058ba"}
+{"example": "comments.fc", "listing": "1da1832e7805fcf6072cf5161e0d92cb3c5191ea71bfb125049a2a98d18386a7", "pjw": "b0174e5797a8da3ebd149fd5d40d71274503054ed38d68b411de5df44d8a916e"}
+{"example": "compare.fc", "listing": "f9b14a3d7446fbd4d4c81e41b1b826072c62a7ba19a5c70003df1e99f252b0fd", "pjw": "40b9811cd827cd439dc4a35dbd46bf853b577f37128ba8a09ed3068316ec1844"}
+{"example": "compare_modes.fc", "listing": "5eedb01e5f72689cc78fc57eb6294002447c373e2a82763f2e7455021dcb6538", "pjw": "af82d8ec9b405c24548a77ea9ff47b271b120406a6a5b463a72035dc9a4e32a6"}
+{"example": "conversions.fc", "listing": "05ea5dcaf1e0f3140439db89478f3abd655a5d6165bb7121f57ed9dafcc64974", "pjw": "cdd85794099255ca2881b2c9da17573844da79735e9c1bc7397259363ec71a2a"}
+{"example": "count.fc", "listing": "a30dcfac3e709c4a1d0d2486059ecd5d4d3e8d866216a580e10a7dab1dc4f57d", "pjw": "26b30f1cdbc0a96466d88e9c263bc13c09cc1eb4ca49f55c4a931a53d8f3a8a3"}
+{"example": "counters.fc", "listing": "d78a30ae72239367bbc2285e649031fb2e7af07ad7b35df514ec3678811349f3", "pjw": "e0011fc0f4694b7563b716873ae90483dc45015f04b7e8f744f58b4ff4e1c5c7"}
+{"example": "decisions.fc", "listing": "7da2d07cb55b0f5b4b1779e57c6df693e5aa3176d237972512722680315441a4", "pjw": "1c0800bf0049356c7ac1c0b1d7c74c77a245a168eb3118f1b929a79216dab99f"}
+{"example": "display.fc", "listing": "1c74b8658fd31e94326058bc1f7b0c286f24014c15144498a5fe2dd1bdec9355", "pjw": "19dbccd188e054e32ffa31d30771e7962e1aa4b1ea283fa2493a1702b7133c1c"}
+{"example": "edges.fc", "listing": "2fba09c42bf8075687c2f892b736a61f4e802f4037cb7aacff922f41883693b9", "pjw": "199a9e2512e191c8dbd0552209dfd8b1d1c8d0e66ef58ff9b2201be4db8b102f"}
+{"example": "expressions.fc", "listing": "2d469d6b3ec5d3cfbcba62c96d87e1be857c1c7350ca90031710b446b033197c", "pjw": "884a414b00a8ce43ce6fcdca2c94e367284372f9438cd6fcb196e3de64b90b01"}
+{"example": "external.fc", "listing": "218b54917bb24b9619fc45b392d0b8dd202727f2b2a6d7e7c90e10b9b17de108", "pjw": "1a62902b7b212ea876bf2701dbfb924fbad20f2c301961ba2d8962145085a41d"}
+{"example": "float.fc", "listing": "1df2ef05f62384744d54cc26de8c0735e25247e3b448e54cb8b67984d3dac010", "pjw": "35a10411a29d1489fc273cf1af2c48c8edb95b8265e54b8230966d1031c7fa3d"}
+{"example": "flow.fc", "listing": "9997f54d2b6d3c043e2f33978214a14208777b3accee17337d24e09c9e7b4fa6", "pjw": "253c7b8d51340a093d9e056d57b30d2d4061027164d236eed45571220ee18ba6"}
+{"example": "functions.fc", "listing": "96cdfdc2aa7c8d729da729f7499b728216946915d0d31063ed91f614987510fe", "pjw": "ebf18166de30ef09af79c63f6885f782539cbcf7f5c0db71259395582220fbb1"}
+{"example": "indexed.fc", "listing": "ad98de59d1b89b29823e6e62e8b8e5c9c896ac48a884398de461f3b41133e55e", "pjw": "4a76a0efa8e8c5317edc12b09afe2ab8901744992955e637498481681506c50f"}
+{"example": "interrupts.fc", "listing": "9169712165fde52a5057a229d8bdf5a3c75388e48d140de8215d02c226a5977f", "pjw": "776a7e5ea754b0ee49ef8836532f32a62ef164e3cff3b728b39e7ce3aeb10312"}
+{"example": "labels.fc", "listing": "ae88342b79ef0d9039d05e0ca5780f3f5abdbbd302cbcd2b7417efd31123a3b4", "pjw": "78536097604cbf8d8f19709e923e2bd730891160459f47043f1442466da2bbb9"}
+{"example": "locals.fc", "listing": "85bd858384bd9f8e755f27448019ca7ebb376c30475700b444cda7d7ac4bd048", "pjw": "b98e0969c5e348b8dc1b1abf4a358e587e3ac5b6dcc76f77ee69faa46f6dd14c"}
+{"example": "logic.fc", "listing": "1b738f9ee2e32f88f4d86fa7411f6d7a8ee9011b1a4d877f0cda152bd7eaf3da", "pjw": "37d9e01dfcc33304847bcc0b3144492a055f19ef83727983a247d1a1e896bf92"}
+{"example": "loops.fc", "listing": "bf94b43bb8dbd661bb6567a12b35c7039e0c831465d96cbaa10f63881121d9aa", "pjw": "f68f2e77feb7ff4e082d824656f6ae0bbad00b3cd8da19f96747dc50c734ecfb"}
+{"example": "macros.fc", "listing": "ee6acfe80a5b1680794baf64852617e22950dd5278a23f1538b54e8acbed4e2b", "pjw": "5d3087c55995fdad7df65aea14691ff64034683eba7df886d3de45f0c9c340cf"}
+{"example": "math.fc", "listing": "a85a6e215bddcd1899562537c6cecae82c318aaeddd775a747aa6aee6c5cf4ed", "pjw": "7a2a20a0730bf2545026f1eb16523da256148ca11034d57e91b697d727e2ea28"}
+{"example": "modes.fc", "listing": "634203150b5de0d1b2630ecbdfb3640c79e949cfc229c123400d8cb9eb7bdafd", "pjw": "ec703d1a2a37d16a56fc2cd478bce2681717be2e94605cee87347d028b8b109e"}
+{"example": "motion.fc", "listing": "9021c0ffc68d629e21300f138cef91ce6dd5bb0b26d48dd862adf2b431d9f455", "pjw": "beade9b4b606a6b3a9387985e4ebcfb5e041071f331bd7b4690a0b4f0f473e42"}
+{"example": "moves.fc", "listing": "fc7079714a077ad76e3832c5f092d891dfb30bb729dc2a21eff54471b95135da", "pjw": "d6114f6acfe8442df061239f122bcef9ca0b3739b98cc9c77992dc7c68f37250"}
+{"example": "native.fc", "listing": "c0484554aac4400c92041117dd276348751eb1a8ad10df9fdd86d0b9c36f1e7a", "pjw": "0655edab116a0c5f07be883d7b0ea60a7dc9541632c36062adddc64fbf982755"}
+{"example": "nested.fc", "listing": "6875527b001da1a29a12e65d2afb0b555074a4280398f47d6b0f5910abbe91ea", "pjw": "e452a12101fdc08da2498859fb3a8054a92700ad051b070f2f5031a9a5e9bc3f"}
+{"example": "parameters.fc", "listing": "18db553b4c384d0703f192ec86384a4c7b8514a15e4755166b471e55872fb3d7", "pjw": "f748bf1d5c6c1bcf5758150e3d48c55fc5526a83b645dc5d756a4dbf5a571f29"}
+{"example": "parameters_values.fc", "listing": "0f8492d1cb3d822cf71c648c31e7a5f89bb7e83ef604f9d625bd378cfe2f31e0", "pjw": "55cdd44a399364886da093975ee5b5e1f4ae8ba85dfd58c106d88a775162611e"}
+{"example": "process.fc", "listing": "1dc67d4dbf4c2cd066af701fa8eb98ea328c6d79db2fa8c8f8eb76abe82bff56", "pjw": "dac175e53552404a97433cb55db4f069cc4c42211ec51847726e73fae2ab2e95"}
+{"example": "protocol.fc", "listing": "bdbe2e9f4efbed64f6301039fdfd79a868199359c35123550538fe793931e2d9", "pjw": "86121b700dfc0df9fb8c81844e23e1c9750a9682f265789d629091bda19be7d8"}
+{"example": "pulse.fc", "listing": "1a04c7a448edc3ea35528c0cd10666b7b429d930be2ff5b3a639f3467c353fe5", "pjw": "5c4cb3d81cece354ae1e85dc9853f027e06c6ee8b36cdfe682dd423690013291"}
+{"example": "records.fc", "listing": "3697986232851b4bc8cc0b16b7c1ce78f931b958b7dffcacd874e5abfae6c722", "pjw": "4c39a7ed3030ea5980867e9fa31de37520fd582b7b2fbcd84f5c2ed349306d92"}
+{"example": "refresh.fc", "listing": "2bac9a5236d239480e62774a2f9110b87bfbd9b2923b3df65b8740b4d7035fc0", "pjw": "b193d7c27f8ad1bc22586018e7e0502231728e03be4b09a6ddb938acd5731e92"}
+{"example": "relations.fc", "listing": "6b8c138e512e96a75d64774ea1b2d8764c0c4f4cd3dfb64f6a396aa235b7e134", "pjw": "57661fd72b09ba9302b618028b8bc799b4a44cb6913af940da7eee52a169430f"}
+{"example": "repeat.fc", "listing": "fdc6a53b5403f48136ae0a5d47fd92fadef7a0f6542119e4f6229cf98c8aea79", "pjw": "fb399ce0aa823f435919951f47b9aea3cd5c6eedc4ff8355275aeea1bc3ca13a"}
+{"example": "shift.fc", "listing": "bc57ba1f9b769bb63c8a6c9c1383fe945e6fc1cf11b566c4e6d4eef919f59e45", "pjw": "43d2a8f0ba9d4d0ba034c225cf3b11daa3a34e2d169ff6176856133194197a10"}
+{"example": "time.fc", "listing": "bce10f5dac581e75bef70850228b422178aa3b370d4b014d23a28f12e91a4f8c", "pjw": "373144a8b59a927c7c355974426ac8a58013346dc9720cfaf2f831dca1b79b38"}
+{"example": "timer.fc", "listing": "bee3795bffa561139e4234da0ea08e08ab4f04c691f8c8472f32a389596d27d9", "pjw": "74fb59959077d5b04460b147306d4024b8d9a6b28fbc49cab11e972abba964fe"}
+{"example": "transfer.fc", "listing": "93a72a1b339610132fa6b7f54c9d64086c5a48baa4368484dd97b763521103eb", "pjw": "e4f22c63ac2baea1babbca2c5ff638266b7d6eb69a36573d251a39b356d39bab"}
+{"example": "transfers.fc", "listing": "7a3b16e39f6734206908a435adcb49440ff7ecf6789c695313a35428ea1f9ab6", "pjw": "04865231b46c368ff1f06d4729059ab68990ea69a9ca8c1a94624e29418998c1"}
+{"example": "typed.fc", "listing": "1d89e07305ac0e64af1556b23cf6814ced7a3525c9e9afc15dc8b3d87a77aefc", "pjw": "19d94f055d532d08398f1a0d9a527b28389962a3cf67bd82754af80f224b8f10"}
+{"example": "words.fc", "listing": "7be2031c44d8e27dd18abd52158a250947638383be64159887e3bb3dca9457e9", "pjw": "c0d8bb117e8649912bd7b7d8dbd69f64e4e1db48862ece2b33a5ef3c30dd251a"}
+{"source": "word a[0]=D10; scan{D0=1;}", "error": "line 1: array needs a positive length and a D register base"}
+{"source": "word a[2]=D7899; scan{D0=1;}", "error": "line 1: unsupported D register range at D7899 for 2 words"}
+{"source": "long a[3]=D55995; scan{D0=1;}", "error": "line 1: unsupported D register range at D55995 for 6 words"}
+{"source": "float a[1]=D8000; scan{D0=1;}", "error": "line 1: unsupported D register range at D8000 for 2 words"}
+{"source": "bit a[2]=M10; scan{D0=1;}", "error": "line 1: arrays require a numeric type"}
+{"source": "word a[2]=D5.1; scan{D0=1;}", "error": "line 1: array needs a positive length and a D register base"}
+{"source": "word a[2]=D0; word a=D2; scan{D0=1;}", "error": "line 1: reserved or duplicate name 'a'"}
+{"source": "word a[2]=D0; scan{D0=a;}", "error": "line 1: expected [, got ;"}
+{"source": "word a[2]=D0; scan{a[1+1]=0;}", "error": "line 1: a[2] outside array of length 2"}
+{"source": "word a[2]=D0; scan{D0=a[-1];}", "error": "line 1: expected word literal in 0..65535, got -1"}
+{"source": "word a[2]=D0; scan{D0=a[1/(1-1)];}", "error": "line 1: division by zero in index"}
+{"source": "word a[2]=D0; scan{D0=a[65535+1];}", "error": "line 1: expected word literal in 0..65535, got 65536"}
+{"source": "word a[2]=D0; scan{a[I0]=1;}", "error": "line 1: expected word, got [I0]"}
+{"source": "word a[2]=D0; scan{a[D7998]=1;}", "error": "line 1: D7998 reserved for compiler temporaries"}
+{"source": "word a[2]=D0; scan{D0=a[D7998+1];}", "error": "line 1: D7998 reserved for compiler temporaries"}
+{"source": "word a[2]=D0; long x=D4; scan{a[x]=1;}", "error": "line 1: expected word, got [D4]"}
+{"source": "word a[2]=D0; scan{MOV(0,a[D2]);}", "error": "line 1: runtime subscripts require an expression or assignment"}
+{"source": "word a[2]=D0; scan{MOV(0,a[],3);}", "error": "line 1: 3 words at D0 exceed array bounds (2 available)"}
+{"source": "word a[2]=D0; scan{MOV(a[1][],D10[],2);}", "error": "line 1: 2 words at D1 exceed array bounds (1 available)"}
+{"source": "word a[2]=D0; scan{MUL(1,2,a[1]);}", "error": "line 1: 2 words at D1 exceed array bounds (1 available)"}
+{"source": "word a[2]=D0; scan{BMOV(a[1],2,D4);}", "error": "line 1: 2 words at D1 exceed array bounds (1 available)"}
+{"source": "word a[2]=D0; scan{SUM(a[1],2,D4);}", "error": "line 1: 2 words at D1 exceed array bounds (1 available)"}
+{"source": "word a[2]=D0; scan{NRS(2,0,a[1]);}", "error": "line 1: 2 words at D1 exceed array bounds (1 available)"}
+{"source": "float a[2]=D0; scan{NSET(1.5,2.0,a[1]);}", "error": "line 1: 4 words at D2 exceed array bounds (2 available)"}
+{"source": "long a[2]=D0; scan{DIV(a[0],2,a[1]);}", "error": "line 1: 4 words at D2 exceed array bounds (2 available)"}
+{"source": "scan{D0=word(1.5+2.5); D1=word(-5+10);}", "listing": "1c2cf743f1cef33dec54e006d60d90ce0eff244d5d3c08bffb842109bfa05ebb", "pjw": "5fb28ed9f2981f32a760caf099590131b5e589235593258b22c8ec48a92608b5"}
+{"source": "int s[4]=D0; float f[4]=D10; word n=D20; scan {\n            n=word(f[3]); CVDT(s[1][], f[], 3); CVDT(D2,D30);\n        }", "listing": "f34b6e785fa0b68f5ad74ea29621ef806e9ed805e3c99d611489fb270c767e66", "pjw": "fa44f9baaf7c6444a9a84b42ab0ab8bf0be1d6a101f644bf625bb93a2123211e"}
+{"source": "float f=D0; scan{f=float(f);}", "listing": "3ad52a9a311f61fe9e71ffd5d6d9b7cd1f6b3fa620e23ddd44d8fd1dda27d8e6", "pjw": "705f2295bfe2e0efecf70ac9b0f8c08b71f6bf2b7df7d502591b6812930f53b8"}
+{"source": "long a[3]=D100; word i=D0;\n        scan { if (I0) { a[i] += a[D1]; } }", "listing": "1bb53c7298f220d72246585d01fd723cc26bfb7d7a1e2399b8fd55fddbb92c8b", "pjw": "823842e34fa042f207a68049c737ef74b694ee9a66a0fbbc4e37a6c062596458"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CVDT(s[],f[],4);}", "error": "line 1: 4 words at D100 exceed array bounds (3 available)"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CVDT(f[],s[],3);}", "error": "line 1: 6 words at D110 exceed array bounds (4 available)"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CVDT(s[],f[],0);}", "error": "line 1: CVDT repeat must be 1..99"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CVDT(s[],f[]);}", "error": "line 1: expected ,, got )"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CVDT(s[0],D55999);}", "error": "line 1: unsupported D register range at D55999 for 2 words"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CVDT(s[0],I0);}", "error": "line 1: CVDT requires a writable D destination"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{NRS(0,1,s[0]);}", "error": "line 1: NRS requires a positive word count, a value and a destination"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{NRS(2,1.5,s[0]);}", "error": "line 1: expected int literal in -32768..32767, got 1.5"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{NSET(1,2,3,4,5,6,7,D10);}", "error": "line 1: NSET requires 1..6 values and a destination"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{NSET(f[0],s[0]);}", "error": "line 1: NSET expects int D registers"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{NSET(-32769,s[0]);}", "error": "line 1: expected int literal in -32768..32767, got -32769"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{NSET(0,D8000);}", "error": "line 1: NSET requires a writable D destination"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CMP_GE(s[0],f[0],M0);}", "error": "line 1: CMP>= expects matching numeric D registers"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CMP_GT(f[0],1.5,D0);}", "error": "line 1: CMP> requires an M or Q output"}
+{"source": "int s[3]=D100; float f[2]=D110; scan{CMP_LE(s[0],32768,M1);}", "error": "line 1: expected int literal in -32768..32767, got 32768"}
+{"source": "word a[3]=D10; word b[2]=D20; scan{D3=a[b[D0]+1];}", "listing": "82e4042821039f7a9164f0c9b188afad861b9f0efd088fdce60fa28ea08cba08", "pjw": "60e460dc4119f97f320bcfbcc0ff70c67f9a8424170f3c7b12dea7691d8b081c"}
+{"source": "scan{if(I0 && I1){NSET(1,2,3,4,5,6,D0);}}", "listing": "d3e4c370bba34b21d7c6dbb872903f7cbb6e564e913ae73b6ceec6d3250ba5a4", "pjw": "5372b1e5a99bdf9ba03c82529aa96e8ccf3d73d2137c2f27791cab20df78dc8c"}
+{"source": "\n        const n=4; float data[n]=D100; word other[n]=D200;\n        scan { data[n-1] = float(other[1+1]); other[0]++; }\n        ", "listing": "8269ec3bc968570b99750ae7a09365ddf4a22393601c22f0aa475ae18c80b3d4", "pjw": "20bc0640ad7155bfa149177601a8a1a44ea7e6d619e5ed0e1d5978b8b3a556b9"}
+{"source": "word a[3]=D10; scan{D2=a[D0]; a[D0]=42;}", "listing": "2313c8f5832241cc78d8decba8c3427fcd35e40843bef32f53a6ac1372b6e664", "pjw": "23a51a96d4a47c27fe9c71038f0ff13fe3d6146ea72bd5651da70095fdf00fb5"}
+{"source": "scan {\nif(I0) Q1=I1; else Q1=I2;\n}", "listing": "49261be7cab78f91f5df5e4223833ae1a965969bc70325c86f583face4731430", "pjw": "63867ae5decfcd804ece53a913c610f23034d531b99750da921f93522c059595"}
+{"source": "scan {\nswitch (D0) { case 1: M1=1; break; default: M1=0; }\n}", "listing": "b61bc3b0fa7a47e89c7e4da07a2391fbf2bafecf6e82c4b6df2a4cad0cbb24f0", "pjw": "6b527798435c7b1b05c7bc485b7c244451f3f6787c573c122d5597c597f15309"}
+{"source": "scan {\nif (I0) { M1 = !M1; }\n}", "listing": "ce150692a46e108160638fd42ca097c1ab934d70064d2f1c5ad61557d012cdc5", "pjw": "5770e0ea6ba31bffcf32791bbfe6d5afea6c26daf2ba6dff87fbdce50724ef89"}
+{"source": "scan {\nif (I4 && I1 && Q4) Q1 = 1;\n}", "listing": "9ef6bc6098cf77545ef476e460946e56891a4933b6e3edfd58e02d9f863b5723", "pjw": "0e76d297f4158243a6fc96a5a783d45f70e7df3a8b7aaa7654c6323d07946e26"}
+{"source": "scan {\nif (I0) Q1 = 0;\n}", "listing": "026f4ed15b6f3b525cbea144cd2ba7aacc56d64b63d2de73acb002f5175dc7ca", "pjw": "be50be7e2a4d044859d036002f0f1821cdf05d3d96dc499974b6db1f1c2f1860"}
+{"source": "scan {\nif (Q4) Q1 = 1; else Q1 = 0;\n}", "listing": "c5e74aed2a1dcb0dc4713d00714044a43180e48c433869a43665dd8fac3eac81", "pjw": "d72ef59b3aa17fb643427be2d4acabcda3eaa7553340fe633e75cfac53ce017c"}
+{"source": "scan {\nCNTD(C510, 4294967295, !I0, I1);\n}", "listing": "af676641713548fe2cba81498786d750144137d81b876dc8fad54848b8180dbd", "pjw": "124c1b1a6949dff3bc1fe7b7a8ad62f50bba1f6a39abfa306565c0c073a137ca"}
+{"source": "scan {\nif (Q4 && I1) { Q1=1; Q2=1; } else Q3=1;\n}", "listing": "dc473630ffb4f788006db8a9a809d65ea5db25491ff8156286d3d8d607cfa11f", "pjw": "edc853f058afa77e37d63f4578175102c7489121cdd5e57de044e00806422cbf"}
+{"source": "void f(bit run, word n){Q1=run;D1=n;} scan{f(I0,D0);}", "listing": "ebbd9236d9e47f437907ec787d768da3aa387ca4cf978fa125baac93bcd94283", "pjw": "40976a3648cbdff4a4e747fc636458fb5990754414fdcc6a209a25762de56163"}
+{"source": "scan {\nM0 = I0 && rising(I1);\n}", "listing": "ac79334cd3a1cbc2625f084548c168446e8e269e33c927106207e5ab84ed1486", "pjw": "9901f762ba2cbf889f1bc3785a14bfae3268537e8ddc86355f362f9b55011900"}
+{"source": "scan {\nI0=1;\n}", "error": "line 2: cannot write to I0"}
+{"source": "scan {\nM8125=0;\n}", "error": "line 2: cannot write to M8125"}
+{"source": "scan {\nM0=D1;\n}", "error": "line 2: expected bit, got [D1]"}
+{"source": "scan {\nD0=I0;\n}", "error": "line 2: expected word, got [I0]"}
+{"source": "scan {\nM1=2;\n}", "error": "line 2: expected bit, got 2"}
+{"source": "scan {\nD1=65536;\n}", "error": "line 2: expected word literal in 0..65535, got 65536"}
+{"source": "scan {\nD1=2/0;\n}", "error": "line 2: division by zero"}
+{"source": "scan {\nD1=0x;\n}", "error": "line 2: expected ;, got x"}
+{"source": "scan {\nD1.16=1;\n}", "error": "line 2: invalid bit selector in D1.16"}
+{"source": "scan {\nD1=typo;\n}", "error": "line 2: unknown name or device 'typo'"}
+{"source": "scan {\nT0=1;\n}", "error": "line 2: cannot write to T0"}
+{"source": "scan {\nD8100=3;\n}", "error": "line 2: cannot write to D8100"}
+{"source": "scan {\nif(I0){ }\n}", "error": "line 2: empty block"}
+{"source": "scan {\nD1=0\n}", "error": "line 2: missing semicolon"}
+{"source": "scan {\nQ12=1;\n}", "error": "line 2: Q12 outside FC6A-C24 range (expansion disabled)"}
+{"source": "scan {\nI0++;\n}", "error": "line 2: cannot write to I0"}
+{"source": "scan {\nM0++;\n}", "error": "line 2: increment and decrement need an integer register"}
+{"source": "scan {\nD3 = D0 << 16;\n}", "error": "line 2: word shift must be a constant in 0..15"}
+{"source": "scan {\nD7999=0;\n}", "error": "line 2: D7999 reserved for compiler temporaries"}
+{"source": "scan {\nM7900=0;\n}", "error": "line 2: M7900 reserved for compiler temporaries"}
+{"source": "scan {\nif(D1){D2=0;}\n}", "error": "line 2: expected bit, got [D1]"}
+{"source": "scan {\nTIM(T0, 5); TIM(T0, 6);\n}", "error": "line 2: duplicate timer T0"}
+{"source": "scan {\nCNTD(C511, 1, I0, I1);\n}", "error": "line 2: counter conflict or out of range at C511"}
+{"source": "scan {\nCNTD(C0, 1, I0, I1); CNT(C1, 1, I0, I1);\n}", "error": "line 2: counter conflict or out of range at C1"}
+{"source": "scan {\nSFTL(D0, 0, 16, 16);\n}", "error": "line 2: invalid shift fill, length or distance"}
+{"source": "scan {\nMUL(D0, 3, D7899);\n}", "error": "line 2: unsupported D register range at D7899 for 2 words"}
+{"source": "scan {\nDIV(1, 2, D55999);\n}", "error": "line 2: unsupported D register range at D55999 for 2 words"}
+{"source": "scan {\nFIEX(D10);\n}", "error": "line 2: declare FIFOF before FIEX or FOEX"}
+{"source": "scan {\nBMOV(D10, 10, D7891);\n}", "error": "line 2: unsupported D register range at D7891 for 10 words"}
+{"source": "scan {\nSCRPT(0, D0);\n}", "error": "line 2: script ID must be 1..255"}
+{"source": "scan {\nSCRPT(256, D0);\n}", "error": "line 2: script ID must be 1..255"}
+{"source": "scan {\nSCRPT(D1,D7899);\n}", "error": "line 2: unsupported D register range at D7899 for 2 words"}
+{"source": "scan {\nSCRPT(M1,D10);\n}", "error": "line 2: invalid SCRPT operand M1"}
+{"source": "scan {\nCOMRF(I0);\n}", "error": "line 2: expected ), got I0"}
+{"source": "scan {\nwhen (I0) COMRF();\n}", "error": "line 2: COMRF must be at top level"}
+{"source": "scan {\nwhen (I0) LABEL(2);\n}", "error": "line 2: LABEL must be at top level"}
+{"source": "scan {\nLABEL(0);\n}", "error": "line 2: duplicate or reserved label 0"}
+{"source": "scan {\nLJMP(9);\n}", "error": "line 2: missing local label 9"}
+{"source": "scan {\nLABEL(10); LABEL(10);\n}", "error": "line 2: duplicate or reserved label 10"}
+{"source": "scan {\nDJNZ(D0,256);\n}", "error": "line 2: label must be 0..255"}
+{"source": "scan {\nPULS1(D7893,M1,M10);\n}", "error": "line 2: unsupported D register range at D7893 for 8 words"}
+{"source": "scan {\nZRN1(D1,I0,M0,M11);\n}", "error": "line 2: motion status must start at Mxxx0"}
+{"source": "scan {\nPIDA(D1,M1,M7890);\n}", "error": "line 2: invalid PIDA control relay range"}
+{"source": "scan {\nPIDD(D100,M0,M10,D130);\n}", "error": "line 2: PIDD process variable overlaps its control registers"}
+{"source": "scan {\nPIDD(D100,M0,M10,D99);\n}", "error": "line 2: PIDD process variable overlaps its control registers"}
+{"source": "scan {\nARAMP1(D10,M0,M1,D7890,M10);\n}", "error": "line 2: unsupported D register range at D7890 for 11 words"}
+{"source": "scan {\nRAMPL(D10,M0,M10);\n}", "error": "line 2: RAMPL is unavailable on the FC6A-C24P1CE"}
+{"source": "scan {\nXYFS(30, 1, 2, 3, 4);\n}", "error": "line 2: invalid XY format number"}
+{"source": "scan {\nXYFS(1, 2, 3, 2, 4);\n}", "error": "line 2: XYFS needs increasing X values"}
+{"source": "scan {\nDISP(D10,Q4);\n}", "error": "line 2: DISP needs eight consecutive outputs"}
+{"source": "scan {\nDGRD(I13,Q0,D1);\n}", "error": "line 2: DGRD needs four consecutive inputs and outputs"}
+{"source": "scan {\nNSET(1,2,3,4,D7897);\n}", "error": "line 2: unsupported D register range at D7897 for 4 words"}
+{"source": "scan {\nMOVC(\"AA\", D7899);\n}", "error": "line 2: unsupported D register range at D7899 for 2 words"}
+{"source": "scan {\nMOVC(\"é\", D10);\n}", "error": "line 2: invalid MOVC operand é"}
+{"source": "scan {\nMSG(\"1234567890123456789012345\");\n}", "error": "line 2: MSG supports one line of 24 characters"}
+{"source": "scan {\nDLOG(\"../logs\", D0, M0, D10);\n}", "error": "line 2: expected 1..8 alphanumeric folder characters"}
+{"source": "scan {\nTRACE(\"log\", D0, I0, D10);\n}", "error": "line 2: invalid TRACE operand I0"}
+{"source": "scan {\nCWWT(M0, D10, 1, M1, D7899);\n}", "error": "line 2: unsupported D register range at D7899 for 6 words"}
+{"source": "scan {\nMACRO(\"ABC\", D55999);\n}", "error": "line 2: unsupported D register range at D55999 for 2 words"}
+{"source": "scan {\nwhen (M1) CWRD(M0,D1,2,M3,D10);\n}", "error": "line 2: CWRD must be at top level"}
+{"source": "scan {\nFOO(D1);\n}", "error": "line 2: unknown name or device 'FOO'"}
+{"source": "scan {\nSIN(D7899,D0);\n}", "error": "line 2: unsupported D register range at D7899 for 2 words"}
+{"source": "scan {\nDIV(1,0,D0);\n}", "error": "line 2: division by zero"}
+{"source": "scan {\nRNDM(100,50,D0);\n}", "error": "line 2: RNDM needs two increasing constants in 0..32767"}
+{"source": "scan {\nSCRPT(1, D0);\n}", "listing": "5bdb224669b6245de1e9d01957467467104ae230554da3d3aceea248e9e63d80", "pjw": "35b495cc84c60eb6e1f43e851efc3c1ed917bfd3b5394d6656929b4f35bc3565"}
+{"source": "scan {\nSCRPT(D1, D2);\n}", "listing": "3f0de9b43c88f2d49197862faada73ee571699ec8ed708c2082d3d16b7061129", "pjw": "b6a946f63040c66e3e9ddb0a07f2abdf0fc47217c60c4efe91a6dcddfb7d0e74"}
+{"source": "void a(){M1=I0;} void b(){a();} void c(){b();} void d(){c();} scan{d();}", "error": "line 1: LCAL depth exceeds four levels including the scan"}
+{"source": "void loop(){loop();} scan{loop();}", "error": "line 1: unknown name or device 'loop'"}
+{"source": "void I0(){M1=I0;} scan{I0();}", "error": "line 1: reserved or duplicate name 'I0'"}
+{"source": "scan {\nif (M0) {reset(M0); D2++;} else {D2=0;}\n}", "listing": "dbed0b5c3790340dca18d494ea58613bee16bdfea199a62f16e1cb4ebf6b174f", "pjw": "9710ef0797b81deb8a581f7d5a3ef278354e68249d3bb30ebe2183b1f3354305"}
+{"source": "void f(){LABEL(1);}scan{f();}", "error": "line 1: duplicate or reserved label 1"}
+{"source": "void f(){LABEL(2);}scan{LJMP(2);}", "error": "line 1: missing local label 2"}
+{"source": "void f(){LABEL(2);}scan{LABEL(2);}", "error": "line 1: duplicate or reserved label 2"}
+{"source": "scan {\nLABEL(42);\n}", "listing": "536cc28102d86d6440dcf0405f5457c5bba1bb0f793634ff7cc99bf4703a417c", "pjw": "f990e58f8f770e1357faa37e60498063de0d5900898d709fa74f58fc4a82cb17"}
+{"source": "scan {\nCOMRF();\n}", "listing": "f5a9cbfb490fdc9cee41743f5b6af4ffff17fa4effd69e85c609e5b242a26971", "pjw": "46de5170ec33e1c8946eec326a335be5cf7126d5df52e789cd482786a1227b85"}
+{"source": "macro f(word x){LABEL(5);}scan{f(D0);}", "error": "line 1: LABEL forbidden in macro"}
+{"source": "macro f(word x){x++;}scan{f(Q0);}", "error": "line 1: macro argument must be a writable D register"}
+{"source": "macro f(word x){x++;}scan{x++;}", "error": "line 1: unknown name or device 'x'"}
+{"source": "macro f(word x){x++;}macro g(word y){f(D0);}scan{g(D2);}", "error": "line 1: UMACRO forbidden in macro"}
+{"source": "word n=D2; const k=0x10; scan {n += 2 + 3*k;}", "listing": "283284ce5a41eb1515d92f8e4c6b399fd1da7928e81ec98b08c5f94688e63dcf", "pjw": "fc2dc7145e104dbf7dd0a192c5bdec4935bd2f135c2bd443904394c2f9fffcea"}
+{"source": "scan {\nD10 = 0; if(I0 && I1 && I2 && I3 && I4) {D10 += 3;}\n}", "listing": "fcaf672217dfe861bbeb845e11a5261273cedfe7cc049c67dbb2403f77b26d26", "pjw": "da2fc1d5bcefd533880794f7bfd9a733f456ad86f0f52f253f3b61152c1e3eda"}
+{"source": "scan {\nMOVC(\"D1\",D10); MSG(\"a // b\");\n}", "listing": "b3610b55f2516b42907c8ba4e3d670838f7fa535af09c3768eb6791a3db1c832", "pjw": "59c1ed06724e1a87eb975e1b0226494152e9688b639e5fde97bb919f6646c445"}
+{"source": "scan {\nRAMPL(D0,M0,M10);\n}", "error": "line 2: RAMPL is unavailable on the FC6A-C24P1CE"}
+{"source": "scan {\nLRET();\n}", "error": "line 2: WindLDR generates LRET automatically"}
+{"source": "scan {\nEND();\n}", "error": "line 2: WindLDR generates END automatically"}
+{"source": "when (!I0 && I1) TMH(T1023, 65535);", "listing": "067d6e13037a6f244c06287e94f936b23b14099cf3dd1f9e19dc4c8fccd322b2", "pjw": "3a8a1c7ae12f3a5d812468eab96379dffa502a04ccf85f4b609e0c315c0f743d"}
+{"source": "when (!I0 && I1) TMLO(T1023, 65535);", "listing": "a69be802323e9f02ccbd565c53e1a04ba3b5aeb021f18cb4e04cd0f5e6b6ae48", "pjw": "f2f3f712cc829272c33895ed56933353d68b1689b3a6e805b247e882bcc94021"}
+{"source": "when (!I0 && I1) TIMO(T1023, 65535);", "listing": "e2bc2c30af9fe31e5e849040900bb3e5fc0c84b607dc065d5965286aef204c6f", "pjw": "5c5c1fcc630fb28deb2fac9be921199ecca4222b3a17f4272a9bfb8732163140"}
+{"source": "when (!I0 && I1) TIM(T1023, 65535);", "listing": "60801d861e3afc1d27490364c221592581f73273f71f33859abb3af951f493f1", "pjw": "e8d59b9431fd6e78264d4abfbb9653b63e54da815a2f910ddd7db002e34b942c"}
+{"source": "when (!I0 && I1) TMHO(T1023, 65535);", "listing": "14d0a33c07abf1c906abd124b55fc053ac4cb730519a3e36d624c78133189723", "pjw": "f20d0c192d0e37433a7356b5fbb885602d9e5db57d05935c5ffbedab48030cf0"}
+{"source": "when (!I0 && I1) TMS(T1023, 65535);", "listing": "57a1ef55c0b14071648aa6f0bd83d7656a935ac1fbfcf6a6453debdf83f45947", "pjw": "de8546ce88a37a7a2af4aa07c0a30de3f24e340335c6e06e2417ea78423ab1ff"}
+{"source": "when (!I0 && I1) TMSO(T1023, 65535);", "listing": "211138bdcf210ec0b41b523f4dc6096fcc1e10b1bf658320f471e61d1865c0e9", "pjw": "f1ceb30a1af80a3c613aa5883a8181cf5939e299b38c7fc3c947c32e9a0e0936"}
+{"source": "when (!I0 && I1) TML(T1023, 65535);", "listing": "ca536de280d5d0cf196450a56fccfbc8445aea6eebafd49508c2114f79f4f542", "pjw": "dd983c0747119f50b4114a50f960f72fe81f77bd59406488757a77d885e6a0e3"}
+{"source": "when (I0) TIM(T2, D5);", "listing": "0cfa16db3cf8919e7b3a37f87cf9126cd1d891aa0987ef7c450d33da0db02583", "pjw": "1c671bf5b68ed701d7706b43000e09c036daf0db4c0d47587720bc32b728822a"}
+{"source": "scan {\nM0 = I0 && !I1; M1 = I2 || !I3;\n}", "listing": "fe06d57e9179c79e66fa05586553ba21bfacd15fa6c50c21ef4feeed60564f63", "pjw": "4a2d7a1fbc9f8f6e5fef87ce29d68373ff39599b7bddb3b1f761ba7107061260"}
+{"source": "scan {\nM0 = (I0 && I1) || (!I2 && I3);\n}", "listing": "f9c95da7ff87750ead580b96c28348e6598a70475e4c695d21c232769b0a91c4", "pjw": "48f1d47660c6f7c9241292159ff5a095902d29526e4d1221434f583014df3558"}
+{"source": "scan {\nM0 = I0 && (I1 || I2);\n}", "listing": "5cf856916e6027ab896f990817edd0796af498dde7b35810ab6296be4635d43a", "pjw": "ad9366bd35ce56de0fc57ea163c3e50797735b3a8bae9ecbe36c63608fc13694"}
+{"source": "scan {\nM0 = (I0 && I1 && I2 && I3 && I4 && I5 && I6 && I7 || I11) && I10;\n}", "listing": "c61dbe01f465b719d51c0c5a1e5df98e49e9aa812388a098cf40cbc84bf0392a", "pjw": "628de851a5b68d31e7df0fd36008ca1090071d7ce20588bf60c8a8900b90c53d"}
+{"source": "scan {\nM40 = M00 || M01 || M02 || M03 || M04 || M05 || M06 || M07 || M10 || M11 || M12 || M13 || M14 || M15 || M16 || M17 || M20 || M21 || M22 || M23 || M24 || M25 || M26 || M27 || M30;\n}", "listing": "0f069622ec9526304f61cb9b01c3c2e223413a1dcc716e5c67ffa68a35d176ba", "pjw": "2186cc769a4dbf65b3a86867ffa441e22c83ecbe7289a97b794bcfd8378676e1"}
+{"source": "scan {\nD100 = D0 % 5; D101 = D2 * 3; D8 = D4 << 2;\n}", "listing": "e69bebf8c14971617e9fbf5f628e65f025a9338d068c1ee47daf5348a81b7019", "pjw": "bc0fb354f07a514281472d675683a951a577e08738d36219326b75ddb0b96f98"}
+{"source": "scan{M0=I0;}", "listing": "6aaf69d22766e2055c42b6f8a8edb92a934ae0670d11a715f5e1ed6a419a3b6c", "pjw": "94ae7ec7c7c4b3e2789c761a226ce1d9f36f73d859a54643c041d52b1a25c9c0"}
+{"source": "scan {\nM0 = I0 || I1;\n}", "listing": "0f83f06cca715220102fe2dd12f60393b4712bea455e57983f96dd86edf3df3f", "pjw": "37e95519d1630f94ebcee8306307c2888e0cff0440d5560be02f54760c20815e"}
+{"source": "scan {\nPIDD(D10,M0,M10,D200);PIDD(D300,M0,M60,D500);\n}", "listing": "b002d5af91b1cc724ee4d3c85089c1dfe9868a250ffc8ff304403aacc76d1b83", "pjw": "82c6f14c193c247c4e87e2ef3dbc40581dfcfb64e10685d20ab28cd0ddb8ed18"}
+{"source": "scan {\nPIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);PIDD(D10,M0,M10,D200);\n}", "error": "line 2: at most 32 PIDD controllers"}
+{"source": "scan {\nTXD(D0,M0,D10);\n}", "listing": "c4273c8fb84dfe13268fe02242472580dfe723c167a7dbdeb3b99ef7c7b39e7f", "pjw": "fbe846c1312de7cb4cbe4f35bffcc10c2214903868b42f6359087aaeacf55904"}
+{"source": "scan {\nERXD(D0,M0,D10);\n}", "listing": "4459833587e00489aeedb1dafab26ab8141c5d8f6e1ce7504c609cc2be40bc34", "pjw": "c92db18e1d03139632559fe0d586e19f27c33cc6062908c1ae74600bdd1d8284"}
+{"source": "scan {\nTXD(D0,M0,D10);ERXD(D1,M1,D20);\n}", "listing": "e086ed3dab2e1855fcc1ad34bf76ec284ff84ec913c148b6b3d837abff01f861", "pjw": "b56ccb696d8deb925d63f1483f4db4204f1938b8bae84af45fdcdd58bd2f07b1"}
+{"source": "scan {\nD0++;\n}", "listing": "aa14ea927c60b598eca9f173dac13e2da0fc94fc03ef7b6240d5f02a8fe40af0", "pjw": "0ccb4a60837f5a5c27d752349180453e60af287ac92eb6ab26cb9005a4c0d372"}
+{"source": "scan {\nM0 = I0;\n}", "listing": "6aaf69d22766e2055c42b6f8a8edb92a934ae0670d11a715f5e1ed6a419a3b6c", "pjw": "94ae7ec7c7c4b3e2789c761a226ce1d9f36f73d859a54643c041d52b1a25c9c0"}
+{"source": "scan {\n            // Read channel\n            D0 = (D1 + 1) + 2; // complete\n            /* Next line\n             * A < B & B > C */\n            M0 = I0;\n            MSG(\"a // b\");\n        }", "listing": "e9132269fae47987332536f04736a9c6b146033de059aecf8a66942d28ba37ed", "pjw": "f5547a0fcf88d5c0397fd729618510690bbad62306379aa796a08763fb15934d"}
+{"source": "word total=D2; word alias=total; bit active=M10;\n            long values[3]=D100; bit ready=I0; bit motor=Q0;\n            scan{word scratch=1;total=scratch;}", "listing": "362536262e3bca2bcc66d6c8f82cb257196dc0f10b196278d83e82d0fcc16695", "pjw": "6d0cdf27b7cd49a76b6495f1c642c53dd3b0ac949fc2af2776ed838da33e1c64"}
+{"source": "word selectValue(word x){\n            word temp = 0;\n            if(x > 5) temp = 1;\n            /* fallback */ else temp = 2;\n            return temp; // final value\n        }\n        scan { D1 = selectValue(D0); }", "listing": "5ce12bdd84628a96ffd0f9dcef5485115c5cc9752d69d44c20363dff4054d733", "pjw": "0027e52169dcd0eafb8bdedf3b128c75e4a9dcf3aaa367f5c529ac2543794cc3"}
+{"source": "void clear(bit flag){\n            if(flag){reset(M0); D0=7;} else {D0=8;}\n        }\n        scan{if(M0){ clear(I0); D0+=10; } else {D0=90;}}", "listing": "5a5fd5a5a76edefd4f5a08c44c08790aead44b56df5bdc77ea085a1c558ba0ba", "pjw": "c2126d704cd0302799c0deea1663dcdd2b69c2f2275694ab44f7677edb9b8ffe"}
+{"source": "scan {\n            if (I0) { Q0=1; M0=I1; D0=9; set(Q1); }\n            if (I2) reset(Q1);\n        }", "listing": "dc95a4211a4928818a0fbcff9b1f956f835c628fb404c89c37a32db32fa6933b", "pjw": "50b1df330ef5174d7b949d78f13ebdd44c039bb23ab9ade3818fc3188f88b9bb"}
+{"source": "scan {\n            if (I0) Q1=I1; else Q1=I2;\n            if (I0) Q2=I1; else if (I2) Q2=1; else Q2=0;\n            if (I0) { Q3=I1; D0++; } else { Q3=I2; D1++; }\n            Q4=1;\n            if (I0) Q4=I1;\n        }", "listing": "784b08ba303c71f2c60720b77ccc855bb606eaa4228b9cef301421a585c184d2", "pjw": "7baefaa1d3756e9609bab92d58eb8b85559bd669c89cc51e6301fc295a09ae71"}
+{"source": "word data[6]=D10; scan {\n            for (word i=0;i<6;i+=2) data[i]=i+1;\n            for (int j=5;j>=1;j-=2) data[j]=j;\n            for (word k=0;k!=0;k++) D0++;\n        }", "listing": "9b6ac79f60179d91ab76ab04a670430a3b6d213a16581303368b4e92356fa453", "pjw": "5fe704f1809793012c2348509aec5bec037fc0a3f9efe63b94d60e95e3247fb9"}
+{"source": "scan{switch(D0){case 0: break; case 0: break;}}", "error": "line 1: duplicate switch case or default"}
+{"source": "scan{switch(D0){default: break; default: break;}}", "error": "line 1: duplicate switch case or default"}
+{"source": "scan{switch(D0){case D1: break;}}", "error": "line 1: expected word literal in 0..65535, got D1"}
+{"source": "scan{switch(D0){case -1: break;}}", "error": "line 1: expected word literal in 0..65535, got -1"}
+{"source": "float x=D0;scan{switch(x){case 0: break;}}", "error": "line 1: switch needs an integer selector"}
+{"source": "scan{break;}", "error": "line 1: misplaced break"}
+{"source": "scan{continue;}", "error": "line 1: misplaced continue"}
+{"source": "scan{switch(D0){case 0:continue;}}", "error": "line 1: misplaced continue"}
+{"source": "scan{for(word i=0;i<D1;i++) D0++;}", "error": "line 1: for bounds and steps must be compile-time constants"}
+{"source": "scan{for(word i=0;i<2;i--) D0++;}", "error": "line 1: for step must advance toward the bound"}
+{"source": "scan{for(word i=0;i!=3;i+=2) D0++;}", "error": "line 1: for step cannot reach the bound"}
+{"source": "scan{for(word i=0;i<2;i+=0) D0++;}", "error": "line 1: for step must advance toward the bound"}
+{"source": "scan{for(word i=0;i<2;i++) i++;}", "error": "line 1: cannot write to 0"}
+{"source": "scan{for(word i=0;i<2;i++) D0++;D1=i;}", "error": "line 1: unknown name or device 'i'"}
+{"source": "scan{if(I0){word x=0;}D0=x;}", "error": "line 1: unknown name or device 'x'"}
+{"source": "word f(word x){D0=x;} scan{D1=f(1);}", "error": "line 1: expected a final return value"}
+{"source": "word f(word x){return x; D0=0;} scan{D1=f(1);}", "error": "line 1: expected }, got D0"}
+{"source": "void f(word x){x++;} scan{f(I0);}", "error": "line 1: expected word, got [I0]"}
+{"source": "void f(word x){x++;} scan{f();}", "error": "line 1: unknown name or device ')'"}
+{"source": "void f(word x){x++;} scan{D1=f(1);}", "error": "line 1: f has no return value"}
+{"source": "scan{word x=0;NRS(2,1,x);}", "error": "line 1: 2 words at D7900 exceed array bounds (1 available)"}
+{"source": "scan{word x=D7900;}", "error": "line 1: D7900 reserved for compiler temporaries"}
+{"source": "word plus(word a,word b){a+=b;return a;}\n        scan{D1=plus(D0,plus(10,11))+plus(1,2);}", "listing": "41ec6ded7e40c0832344ef7b1a53b49509174ca07de94889c27c685f8fd4cf05", "pjw": "97deca650e70a6e8a9b31d5d5297b617d156b7896152dba9b96555f00d9916cc"}
+{"source": "scan {\n            if (D0 == 1) { D0 = 2; D1 = 10; }\n            else if (D0 == 2) D1 = 20;\n            else D1 = 30;\n            if (I0) if (I1) D2=1; else D2=2;\n        }", "listing": "0057635237209c8285a1a2a08624053a17a125a5d1a984191dbdaf25126e3d61", "pjw": "b1bceae4e3c6233f971453e0d5b307a1390ef4091c34e000bbf1472d13597be9"}
+{"source": "scan{if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}if(M0){word tmp=D0+1; D0=(tmp+1)+1;}}", "listing": "765aef2b380f6e8db3e7142b0a1321551f313c38ae4017f968630917dadb9b05", "pjw": "b5b280b6340d0f6b5efc5715c4fc5abf9c98b85a25cf401fb2e326932fe4e799"}
+{"source": "scan{word temp0;word temp1;word temp2;word temp3;word temp4;word temp5;word temp6;word temp7;word temp8;word temp9;word temp10;word temp11;word temp12;word temp13;word temp14;word temp15;word temp16;word temp17;word temp18;word temp19;word temp20;word temp21;word temp22;word temp23;word temp24;word temp25;word temp26;word temp27;word temp28;word temp29;word temp30;word temp31;word temp32;word temp33;word temp34;word temp35;word temp36;word temp37;word temp38;word temp39;word temp40;word temp41;word temp42;word temp43;word temp44;word temp45;word temp46;word temp47;word temp48;word temp49;word temp50;word temp51;word temp52;word temp53;word temp54;word temp55;word temp56;word temp57;word temp58;word temp59;word temp60;word temp61;word temp62;word temp63;word temp64;word temp65;word temp66;word temp67;word temp68;word temp69;word temp70;word temp71;word temp72;word temp73;word temp74;word temp75;word temp76;word temp77;word temp78;word temp79;word temp80;word temp81;word temp82;word temp83;word temp84;word temp85;word temp86;word temp87;word temp88;word temp89;word temp90;word temp91;word temp92;word temp93;word temp94;word temp95;word temp96;word temp97;word temp98;word temp99; D0=(D1+D2)+D3;}", "error": "line 1: out of D7900..D7999 temporaries"}
+{"source": "scan{word temp0;word temp1;word temp2;word temp3;word temp4;word temp5;word temp6;word temp7;word temp8;word temp9;word temp10;word temp11;word temp12;word temp13;word temp14;word temp15;word temp16;word temp17;word temp18;word temp19;word temp20;word temp21;word temp22;word temp23;word temp24;word temp25;word temp26;word temp27;word temp28;word temp29;word temp30;word temp31;word temp32;word temp33;word temp34;word temp35;word temp36;word temp37;word temp38;word temp39;word temp40;word temp41;word temp42;word temp43;word temp44;word temp45;word temp46;word temp47;word temp48;word temp49;word temp50;word temp51;word temp52;word temp53;word temp54;word temp55;word temp56;word temp57;word temp58;word temp59;word temp60;word temp61;word temp62;word temp63;word temp64;word temp65;word temp66;word temp67;word temp68;word temp69;word temp70;word temp71;word temp72;word temp73;word temp74;word temp75;word temp76;word temp77;word temp78;word temp79;word temp80;word temp81;word temp82;word temp83;word temp84;word temp85;word temp86;word temp87;word temp88;word temp89;word temp90;word temp91;word temp92;word temp93;word temp94;word temp95;word temp96;word temp97;word temp98;word temp99;word extra;}", "error": "line 1: out of data registers for locals"}
+{"source": "scan { switch(D0) {\n            case 1: D0=3; D1+=10;\n            case 2: D1+=20; if(I0) break;\n            default: D1+=40; break;\n            case 3: { D1+=80; break; }\n        }}", "listing": "e483b6637b1fda4ee9d924ec30023ceb2d846f078845d5320cf1402301701e4c", "pjw": "feebfd5532a6e64715f04e94dd0201e3de51d849cc6a7e6d9a9cec3128b7f13e"}
+{"source": "int n=D0; scan{switch(n){case -1: case -2: D1++; break;}}", "listing": "b688996bf702ca031630aca005f7baf6c5e5d4c70a3ec8988afa68ec85a7eaca", "pjw": "1dc67176f446407298a8cd8ed68506200e590281f057a5129b1174e2f05bb838"}
+{"source": "scan {\n            if (I0) { Q1=I1; Q3=Q1; } else { Q2=Q1; Q1=0; }\n            if (I0) { Q4=1; Q4=0; } else Q4=1;\n        }", "listing": "1e08238cb214a2c29bc9231435c4bc75d696cddb031c383a5a6ae92536b7a284", "pjw": "5f932d55c86f6794a75a868e9233aabc798357e65401ca020823bb71e30eac8e"}
+{"source": "scan {\n            switch (D0) {\n                case 1: Q1=1;\n                case 2: Q1=I1; break;\n                default: Q1=0;\n            }\n            switch (D0) {\n                case 1: Q2=I1; break;\n                case 2: Q2=I1; break;\n                default: Q2=0;\n            }\n        }", "listing": "7ebe654bb4258392321b587b23b2e6d24f8d6644eac5ba7d14533d5e2a5506d6", "pjw": "229fa3b8a62a2dd1a24f79174be3091a0e043b2c2042506d85629c5b64f733e6"}
+{"source": "scan {\n            switch (D0) {\n                case 1: Q1=0;\n                case 2: Q1=!Q1;\n            }\n        }", "listing": "f4a6d71cfbf2157fb35f1a505287392cef4b547c62e2e4d6c53c640e6c9d9439", "pjw": "47bd160ab0898ee751d226924887f848cccc00b8710a75c56b4af3d2b8b6000a"}
+{"source": "scan{for(int i=0;i<0;i++) TIM(T0,10); TIM(T0,20);}", "listing": "b7bc4f5bfb489a16fedcac2421d1bf2a192e114fc62d6f5580f6e1da7c6d307e", "pjw": "de3661ec1e68fc04557edc8deafd8848b6084b25808f226f5bf939dde86d21ff"}
+{"source": "long n=D0; float x=D2; scan{\n            n=100000+2*50000;\n            x=1.75+2;\n            M0=!(n >= -2147483648) && x>1.0;\n        }", "listing": "11c2cb508bf9823e0a172a2ce1ff76900f8e3cbe774d67d19fec24fe6c711c4e", "pjw": "947c817a8f5944c82a4a802f269427f12f070f1cb587ade0eea3b35253dc4de2"}
+{"source": "long n=D20; scan{n=n/3; n=n%3;}", "listing": "9ca6513fab283d25c2f4734753b23925b041b066ccbb6c48578cfffcfdb243df", "pjw": "d5eea8b92627f68d4d1a43644f3904c5772efd928e8196d1d46ef3bc3978db16"}
+{"source": "dword n=D20; scan{n=n/3; n=n%3;}", "listing": "26115c2a0090ca3e6a6d65332e2d5dd1e76c104ce5e97e7bbef9ca67ae18b1c7", "pjw": "f73085c18a9f4ebe27416d2b69c42512a24e4f6641a34758270f993e5bdf86e6"}
+{"source": "float x=D0; scan{x=x/3.5;}", "listing": "19c8dfed62f5656d8d2052090e33a37a6867004d449cbf3b9c7d060a1c51b1da", "pjw": "12edff55e314c1932d86320e7d5dabb73a109f827fa69d5029eddd7aeceaa8c2"}
+{"source": "int x=D0; scan{x=-32769;}", "error": "line 1: expected int literal in -32768..32767, got -32769"}
+{"source": "int x=D0; scan{x=32768;}", "error": "line 1: expected int literal in -32768..32767, got 32768"}
+{"source": "dword x=D0; scan{x=4294967296;}", "error": "line 1: literal exceeds 4294967295"}
+{"source": "long x=D0; scan{x=-2147483649;}", "error": "line 1: expected long literal in -2147483648..2147483647, got -2147483649"}
+{"source": "long x=D0; scan{x=1+2147483648;}", "error": "line 1: expected long literal in -2147483648..2147483647, got 2147483648"}
+{"source": "float x=D0; scan{x=1.0/0.00;}", "error": "line 1: division by zero"}
+{"source": "float x=D0; scan{x=x%2;}", "error": "line 1: float division has no remainder"}
+{"source": "float x=D0; scan{x=~x;}", "error": "line 1: bitwise expressions require word or dword operands"}
+{"source": "float x=D0; scan{x=sin(D2);}", "error": "line 1: expected float, got [D2]"}
+{"source": "float x=D0; scan{x=float(I0);}", "error": "line 1: expected word, got [I0]"}
+{"source": "long x=D0; scan{x=D1+2;}", "error": "line 1: expected long, got ([D1] + 2)"}
+{"source": "int x=D0; scan{M0=x>D2;}", "error": "line 1: expected int, got [D2]"}
+{"source": "float x=D0; scan{x++;}", "error": "line 1: increment and decrement need an integer register"}
+{"source": "float x=D0; scan{INC(x);}", "error": "line 1: unsupported INC destination D0 (float)"}
+{"source": "int x=D0; scan{MOV(D2,x);}", "error": "line 1: MOV expects int D registers"}
+{"source": "dword x=D0; scan{x=x<<1;}", "error": "line 1: shifts require word operands"}
+{"source": "float x=D0; scan{DIV(x,0.0,x);}", "error": "line 1: division by zero"}
+{"source": "scan{D0=0.5;}", "error": "line 1: expected word literal in 0..65535, got 0.5"}
+{"source": "scan{D0=0<<-1;}", "error": "line 1: word shift must be a constant in 0..15"}
+{"source": "float x=D55999; scan{x=0;}", "error": "line 1: unsupported D register range at D55999 for 2 words"}
+{"source": "long x=D7899; scan{x=1;}", "error": "line 1: unsupported D register range at D7899 for 2 words"}
+{"source": "dword x=D55998; scan{DIV(x,2,x);}", "error": "line 1: unsupported D register range at D55998 for 4 words"}
+{"source": "long x=D7894; scan{DIV(x,2,x[],2);}", "error": "line 1: unsupported D register range at D7894 for 8 words"}
+{"source": "dword x=D7894; scan{SUM(x,4,x);}", "error": "line 1: unsupported D register range at D7894 for 8 words"}
+{"source": "long x=D7894; scan{ADD(x[],2,x,4);}", "error": "line 1: unsupported D register range at D7894 for 8 words"}
+{"source": "scan{MOV(D1[],D2);}", "error": "line 1: MOV repeat needs [] on a register and a count of 1..99"}
+{"source": "scan{MOV(0,D1[],0);}", "error": "line 1: MOV repeat needs [] on a register and a count of 1..99"}
+{"source": "scan{MOV(0,D1[],100);}", "error": "line 1: MOV repeat needs [] on a register and a count of 1..99"}
+{"source": "scan{MOV(1[],D1,2);}", "error": "line 1: only registers can advance"}
+{"source": "scan{XCHG(D0[],D10,2);}", "error": "line 1: XCHG repeat needs [] on a register and a count of 1..99"}
+{"source": "scan{MOV(1,D7899[],2);}", "error": "line 1: unsupported D register range at D7899 for 2 words"}
+{"source": "scan{MUL(D0,2,D55997[],2);}", "error": "line 1: unsupported D register range at D55997 for 4 words"}
+{"source": "scan{MOV(D55999[],D0,2);}", "error": "line 1: unsupported D register range at D55999 for 2 words"}
+{"source": "macro put(word x){MOV(7,x);} scan{put(D2);}", "listing": "b5071741110b69e479c656b71466a6587f7d7fd4808e7efc9549fe49bbb25bf0", "pjw": "e817b7d8b010d7897c4127baacc3c34b2ccfff178ed41e69f3375cf458b72fc0"}
+{"source": "macro put(word x){MOV(7,x[],2);} scan{put(D2);}", "error": "line 1: MOV expects word D registers"}
+{"source": "float y=D2; scan{y=sqrt(float(D0)+pow(2.0,3.0)); SIN(y,y);}", "listing": "50df91c891f36bb35b1d04736e4869adf3cd2a437e16650eadd45acafcd12b2d", "pjw": "a9d77207ed780116dbf9298ef9ff01fdf7be58a06f02bb30d13e4569ab390f8e"}
+{"source": "long a=D10; long b=D30; scan{ADD(a[],7,b[],3);}", "listing": "12a8db2ffc55c97cd83a4b6682089308068f2663fb1d4ef4dee3c9b3a88d1cdf", "pjw": "bac0e1eab30d1496c0297e67773eaafc3634823f6b0bea13caafc72d3e3ad3aa"}
+{"source": "scan{MOV(7,D30[],99);}", "listing": "7b493d866ea51003cd0c8dc4ee5e809ca1442274b52f223eebd1a8ead8c6e47d", "pjw": "f44fe7b884cec8aa686160661022695c09db8731ad33e3c0b5beea0121f77cd9"}
+{"source": "scan{ADD(D0,D2[],D4,2);}", "listing": "837e9cf4f272ebc734893466f3232344de54e9045733fbdf2a3f7a205f0c886d", "pjw": "d1a99ac1ea937dc14e450d6d04901d2787ad1be042734177f0466ced39f83729"}
+{"source": "scan{ADD(D0[],D2[],D4[],3);}", "listing": "a09d8b683b8106666fd7cb74fabbff42e7d4465c3973a2035ecc03d3cbe3956d", "pjw": "8970d7e52d1cae5f9254213118e88d4d170db9d0bd51148797916ad23df70ba7"}
+{"source": "int n=D1; scan{D0=3*16; n=-3*16;}", "listing": "3198ae3d911d1138ffb122dfe1aebd86e8a3f4d5665b042aab7dcf6703aec972", "pjw": "f9b565c9b256d0a2c54fee96050b1351498aed6e00df2d120e32e38a98ef80cc"}
+{"source": "scan{D0=-1;}", "listing": "25bdba5d44783150a6b41b497256ccabd43e258d3d4440e70ce0eb47c35b4ef4", "pjw": "050eb4246d12f666896ba05146e16cb45ef8ad2eed508beeaac9bf2de44bad48"}

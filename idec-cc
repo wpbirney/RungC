@@ -1,5 +1,14 @@
-#!/usr/bin/env python3
-from idec_cc.cli import main
-
-if __name__ == "__main__":
-    main()
+#!/bin/bash
+# Keep the checkout runnable from any working directory. A built compiler
+# can run offline, including on a machine without Cargo in PATH.
+set -euo pipefail
+root=$(cd -- "${BASH_SOURCE[0]%/*}" && pwd)
+export IDEC_CC_ROOT="${IDEC_CC_ROOT:-$root}"
+bin="$root/target/release/idec-cc"
+for input in "$root"/Cargo.{toml,lock} "$root"/src/*.rs "$root"/tools/{scan.pjw,*.ldr,windldr.c}; do
+    if [[ ! -x "$bin" || "$input" -nt "$bin" ]]; then
+        cargo build --quiet --release --locked --manifest-path "$root/Cargo.toml" --target-dir "$root/target"
+        break
+    fi
+done
+exec "$bin" "$@"
