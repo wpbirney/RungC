@@ -7,6 +7,7 @@ mod coils;
 pub mod coverage;
 mod drawing;
 mod fc6a;
+mod fold;
 pub mod ladder;
 mod lower;
 mod memory;

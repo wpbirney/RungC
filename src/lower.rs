@@ -62,6 +62,7 @@ struct Lower<'a> {
     max_bits: i64,
     low_word: i64,
     indices: HashMap<Expr, String>,
+    uses_carry: bool,
     drives: HashMap<String, Drive>,
     // Physical writes in alternative arms, with an optional "was driven"
     // relay for joins where no arm might run.
@@ -193,10 +194,19 @@ impl Lower<'_> {
         let pos = if let Some(p) = self.indices.get(index) {
             p.clone()
         } else {
-            let value = self.arithmetic(index, g, "W", None)?;
+            // Cache the source subscript. Folding first could make two
+            // different calls share a single evaluation.
+            let mut folded = index.clone();
+            crate::fold::expression(&mut folded, "word")?;
+            let source = if self.uses_carry { index } else { &folded };
+            let value = self.arithmetic(source, g, "W", None)?;
             let p = self.word(2)?;
             self.indices.insert(index.clone(), p.clone());
-            self.emit(g, "CVDT", args![value, p], "WTOL")?;
+            if source.op == "literal" {
+                self.emit(g, "MOV", args![value, p], "L")?;
+            } else {
+                self.emit(g, "CVDT", args![value, p], "WTOL")?;
+            }
             p
         };
 
@@ -1047,6 +1057,7 @@ fn bind_devices(stmts: &mut [Stmt], bases: &[i64]) -> Result<()> {
 }
 
 pub fn lower(parsed: Parsed) -> Result<Program> {
+    let carry = parsed.memory.uses_carry;
     let (layout, log) = events::allocate(parsed.memory, parsed.events.first_line)?;
     // A log call anywhere in the program needs the same first-scan setup as
     // an explicit init block. Assign function labels only after parsing both.
@@ -1071,6 +1082,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
         ..Program::default()
     };
     let mut c = Lower {
+        uses_carry: carry,
         log: log.as_ref(),
         first_function,
         macro_base: count,
@@ -1083,6 +1095,7 @@ pub fn lower(parsed: Parsed) -> Result<Program> {
     let mut taken = HashSet::new();
     for (title, mut body) in sections {
         c.markers.clear();
+        crate::fold::block(&mut body, carry)?;
         bind_devices(&mut body, &layout.bases)?;
 
         // Keep live caller scratch storage separate from every callee.

@@ -81,7 +81,7 @@ scan {
 
 | Declaration | Meaning |
 |---|---|
-| `const limit = 100;` | A compile-time unsigned value from 0 to 65535. Use decimal or hexadecimal, e.g. `0x64`. |
+| `const limit = 100;` | A checked unsigned expression such as `4 * 25` or `0x64`. Each intermediate value must fit in 0 to 65535. |
 | `word count;` at file scope | A global with a compiler-assigned D address. Its value carries over between scans. |
 | `word count = D10;` at file scope | An alias. Reading or writing `count` accesses D10. This declaration never initializes D10. |
 | `word previous = count;` inside a block | A local copy taken when the statement runs. Later changes to `count` leave the copy alone. |
@@ -319,6 +319,26 @@ The functions `sqrt`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `rad`,
 
 Expressions use the low 16 bits of a `word` or `int` product. Integer division selects the quotient for `/` and the remainder for `%`. Direct instruction calls expose the full result at the supplied base. Allow two registers for `MUL` and `SUM`, two for `DIV` in W, I or F mode, and four for `DIV` in D or L mode. The latter stores the quotient first and the remainder two registers later. See [modes.rc](../examples/modes.rc) and the [numeric coverage table](coverage.md#numeric-operands).
 
+### Constant folding
+
+RungC evaluates constant arithmetic, shifts, bitwise operations, numeric comparisons and casts at compile time. It also simplifies constant parts of longer expressions. For example, `raw + (3 * 4)` adds 12 to the register. Calls, native math functions such as `sqrt` and explicit ladder instructions still run on the PLC.
+
+```c
+float result = D420;
+scan {
+    result = 42.7 * 64 + (-420 * 45) + 420 - (5 + 98);
+}
+```
+
+```ladder
+LOD M8125
+MOV(F) -15850.2 D420
+```
+
+Each operation uses its ladder mode. Floats round to single precision at each step. Integer division truncates toward zero. Constant casts use FC6A `CVDT` rules, dropping fractional digits for integer destinations and clamping out-of-range values. Computed zero divisors, overflowing 32-bit products, signed division overflow and nonzero float results outside the normal range are compile errors.
+
+For addition and subtraction, unsigned results wrap at the register width. Signed carry or borrow subtracts or adds 32768 for `int` and 2147483648 for `long`, following the FC6A Ladder Programming Manual, chapter 7. For example, `32767 + 1` in `int` mode gives zero. If the program references carry relay `M8003`, RungC retains runtime arithmetic so the relay remains observable. Bounds, shift counts and `const` declarations use checked values.
+
 ## Register arrays and indexing
 
 ```c
@@ -344,7 +364,7 @@ Use runtime subscripts in assignments, expressions and conditions. For direct in
 
 ## Conversions and typed blocks
 
-* `word(x)`, `int(x)`, `dword(x)`, `long(x)` and `float(x)` emit native CVDT. All [25 conversion pairs](coverage.md#cvdt-conversions) have fixtures. Conversion to an integer discards the fractional part and clips values to the destination range. These are PLC conversion semantics (B-2342(2), pp. 10-19–10-20).
+* `word(x)`, `int(x)`, `dword(x)`, `long(x)` and `float(x)` emit native CVDT for runtime values. Constant casts can fold at compile time. All [25 conversion pairs](coverage.md#cvdt-conversions) have fixtures. Conversion to an integer discards the fractional part and clips values to the destination range. These are PLC conversion semantics (B-2342(2), pp. 10-19–10-20).
 * `CVDT(source, destination)` takes its modes from the declared operands. For compatibility, an untyped D destination in a direct CVDT call selects float and writes two registers. Use a declared `word` destination for a one-word unsigned result. `CVDT(rawValues[], volts[], 4)` converts four elements with independent source and destination strides.
 * `NSET(1.0, 2.0, 3.0, samples[0])` writes consecutive elements. The compiler accepts one to six sources to fit one rung. `NRS(8, 0.0, samples[0])` fills eight elements. Both blocks use the destination type. See [transfers.rc](../examples/transfers.rc).
 * `CMP_EQ`, `CMP_NE`, `CMP_LT`, `CMP_LE`, `CMP_GT` and `CMP_GE` accept each numeric mode with a matching register or literal. A disabled comparison block retains its output. See [compare_modes.rc](../examples/compare_modes.rc).

@@ -65,8 +65,13 @@ pub fn parse(input: Source<'_>, target: Target) -> Result<Parsed> {
         input,
         ..Parser::default()
     };
-    p.program()
-        .map_err(|e| anyhow!("line {}: {e}", p.input.line()))
+    p.program().map_err(|e| {
+        if e.to_string().starts_with("line ") {
+            e
+        } else {
+            anyhow!("line {}: {e}", p.input.line())
+        }
+    })
 }
 
 impl<'a> Expressions<'a> for Parser<'a> {
@@ -226,6 +231,9 @@ impl<'a> Parser<'a> {
                     dynamic,
                     "runtime subscripts require an expression or assignment"
                 );
+                // Validate even discarded loop bodies. Keep the source form
+                // until the subscript snapshot is selected in lowering.
+                crate::fold::expression(&mut e.clone(), "word")?;
                 d.index = Some(Box::new(e))
             }
             return Ok(Value::Dev(d));
@@ -423,7 +431,7 @@ impl<'a> Parser<'a> {
                 self.name(name)?;
                 if t == "const" {
                     self.input.expect("=")?;
-                    let v = self.constant()?;
+                    let v = self.const_word()?;
                     self.names.insert(name, Value::Int(v));
                     self.input.expect(";")?
                 } else {
@@ -556,11 +564,16 @@ impl<'a> Parser<'a> {
     }
 
     fn bound(&mut self) -> Result<i64> {
+        self.checked_word("for bounds and steps must be compile-time constants")
+    }
+
+    fn const_word(&mut self) -> Result<i64> {
+        self.checked_word("expected an unsigned constant expression")
+    }
+
+    fn checked_word(&mut self, message: &str) -> Result<i64> {
         let x = self.expr(1)?;
-        ensure!(
-            matches!(x.kind, "literal" | "number"),
-            "for bounds and steps must be compile-time constants"
-        );
+        ensure!(matches!(x.kind, "literal" | "number"), "{message}");
         require(&x, "word")?;
         index(&x)
     }
@@ -649,11 +662,13 @@ impl<'a> Parser<'a> {
             let v = Value::Int(start + i as i64 * step);
             literal(&v, kind)?;
             self.input.pos = first;
-            let body = self.scoped(|p| {
+            let mut body = self.scoped(|p| {
                 p.names.insert(name, v);
                 p.body()
             })?;
-            if count != 0 {
+            if count == 0 {
+                crate::fold::block(&mut body, false)?;
+            } else {
                 s.body.push(Stmt {
                     body,
                     ..Stmt::new(s.line, "iteration")
@@ -948,7 +963,7 @@ impl<'a> Parser<'a> {
         self.name(name)?;
         if k == "const" {
             self.input.expect("=")?;
-            let value = self.unsigned(65535)?;
+            let value = self.const_word()?;
             self.names.insert(name, Value::Int(value));
             return self.input.expect(";");
         }

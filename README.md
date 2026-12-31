@@ -143,7 +143,7 @@ The project format is based on observed editor saves and is version-specific. To
 
 ### Migration checks
 
-The reference fixtures in `tests/fixtures/` capture revision `e4d5268`. For 127 successful compilations, the parity test restores the historical scan title before comparing listing and project hashes. The suite also checks 176 exact diagnostics and 72 simulated scan results. The examples also check all 186 explicit entries, 126 instruction and type combinations, repeat forms, and all 25 conversion pairs. These are finite regression checks. They do not establish hardware behavior.
+The [reference fixtures](tests/fixtures/README.md) capture revision `e4d5268`. The parity test restores the historical scan title before comparing listing and project hashes. It checks intentional numeric changes against hand-written equivalent programs. The suite also checks diagnostics and 72 historical scan scenarios. The examples cover all 186 explicit entries, 126 instruction and type combinations, repeat forms and all 25 conversion pairs. These are finite regression checks. They do not establish hardware behavior.
 
 Run `cargo test --locked --test windldr -- --ignored` to check existing converted examples in `.local/verified/`. Use `./tools/check-builds` to perform fresh conversions. Run `./tools/package` with the `zip` command installed to test and assemble both ZIP files under `build/`.
 

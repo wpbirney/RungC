@@ -57,6 +57,7 @@ struct Global {
 
 #[derive(Clone)]
 pub struct Memory {
+    pub uses_carry: bool,
     words: Pool,
     bits: Pool,
     globals: Vec<Global>,
@@ -65,6 +66,7 @@ pub struct Memory {
 impl Default for Memory {
     fn default() -> Self {
         Self {
+            uses_carry: false,
             words: Pool(vec![0..7900, 10000..56000]),
             bits: Pool(vec![
                 0..relay_index(7900),
@@ -117,7 +119,11 @@ impl Memory {
         } else if !d.internal {
             match d.bank.as_str() {
                 "D" => self.words.reserve(d.n, width),
-                "M" => self.bits.reserve(relay_index(d.n), width),
+                "M" => {
+                    let start = relay_index(d.n);
+                    self.uses_carry |= (start..start + width).contains(&relay_index(8003));
+                    self.bits.reserve(start, width)
+                }
                 _ => {}
             }
         }

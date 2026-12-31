@@ -24,18 +24,22 @@ pub fn literal(v: &Value, k: &str) -> Result<()> {
         return Ok(());
     }
 
-    let (lo, hi) = match k {
-        "word" => (0, 65535),
-        "int" => (-32768, 32767),
-        "dword" => (0, 4294967295),
-        "long" => (-2147483648, 2147483647),
-        _ => bail!("expected numeric type"),
-    };
+    let (lo, hi) = limits(k)?;
     ensure!(
         v.int().is_some_and(|n| (lo..=hi).contains(&n)),
         "expected {k} literal in {lo}..{hi}, got {v}"
     );
     Ok(())
+}
+
+pub fn limits(k: &str) -> Result<(i64, i64)> {
+    Ok(match k {
+        "word" => (0, 65535),
+        "int" => (-32768, 32767),
+        "dword" => (0, 4294967295),
+        "long" => (-2147483648, 2147483647),
+        _ => bail!("expected numeric type"),
+    })
 }
 
 pub fn operator(op: &str, k: &str) -> Result<()> {
@@ -110,7 +114,7 @@ pub fn numeric_kind(a: &[Expr], fallback: &'static str) -> &'static str {
         .unwrap_or(fallback)
 }
 
-pub fn binary(op: &str, a: Expr, b: Expr) -> Result<Expr> {
+pub fn binary(op: &str, a: Expr, mut b: Expr) -> Result<Expr> {
     let cmp = comparison(op);
     let bits = a.kind == "bit" || b.kind == "bit";
     if matches!(op, "&&" | "||") || cmp && bits {
@@ -119,6 +123,10 @@ pub fn binary(op: &str, a: Expr, b: Expr) -> Result<Expr> {
         return Ok(Expr::new(op, "bit", vec![a, b]));
     }
     ensure!(!bits, "expected numeric operands");
+    if matches!(op, "<<" | ">>") && b.kind == "number" {
+        require(&b, "word")?;
+        b = Expr::lit(index(&b)?);
+    }
     let args = vec![a, b];
     let k = numeric_kind(&args, if cmp { "word" } else { "number" });
     if k != "number" {

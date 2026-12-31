@@ -8,3 +8,5 @@ The reference is revision `e4d5268`, the last Python implementation. These fixtu
 The parity test checks that the compiler names its entry point `0 RungC Runtime`, then restores `0 Subroutine` in memory for comparison with the original hashes. Project tests check the current archive paths and embedded title.
 
 Run `cargo test --locked` to compare the compiler against these results. An intentional behavior change should include a reviewed fixture update. Keep the baseline independent of the implementation under test.
+
+For intentional numeric changes, `tests/parity.rs` supplies hand-written equivalent programs keyed by the original fixture row. It compares both the complete listing and the project bytes. Rows 76, 188, 224, 258 and 302 now fold constant expressions. The original captures remain unchanged.
