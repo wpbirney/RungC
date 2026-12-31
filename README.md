@@ -152,3 +152,11 @@ Run `cargo test --locked --test windldr -- --ignored` to check existing converte
 * [IDEC FC6A-C24P1CE specifications](https://www.idec.com/en-us/automation/programmable-logic-controller/micro-plc/fc6a-microsmart-plc/fc6a-c24p1ce)
 * [IDEC FC6A Ladder Programming Manual B2342(2)](https://www.jfknudtzen.no/content/uploads/2026/05/FC6A-Ladder-Programming-Manual.pdf), especially chapters 2 through 4, the instruction chapters and appendix A
 * WindLDR 9.5 installed Help, Subroutine and keyboard shortcuts
+
+## License
+
+Copyright © 2026 Wilson Birney
+
+RungC is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`), without warranty.
+
+You can keep your PLC source private and distribute your compiled projects under your own terms. The [permission for generated output](OUTPUT-EXCEPTION.md) covers RungC material included in generated files, including project templates and the event viewer. Third-party rights still apply.
