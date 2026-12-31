@@ -161,7 +161,7 @@ impl<'a> Expressions<'a> for Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
-    fn name(&self, n: &str) -> Result<()> {
+    fn name(&mut self, n: &str) -> Result<()> {
         ensure!(
             !n.is_empty()
                 && !digit(n)
@@ -201,12 +201,15 @@ impl<'a> Parser<'a> {
                 ),
             "reserved or duplicate name '{n}'"
         );
+        self.input.declare();
         Ok(())
     }
 
     fn resolve(&mut self, dynamic: bool, repeat: bool) -> Result<Value> {
         let n = self.input.take()?;
-        if let Some((mut d, len)) = self.arrays.get(n).cloned() {
+        if let Some((def, array)) = self.arrays.get_key_value(n) {
+            self.input.reference(self.input.pos - 1, def);
+            let (mut d, len) = array.clone();
             if repeat && self.input.token() == "[" && self.input.at(1) == "]" {
                 return Ok(Value::Dev(d));
             }
@@ -232,7 +235,8 @@ impl<'a> Parser<'a> {
             }
             return Ok(Value::Dev(d));
         }
-        if let Some(v) = self.names.get(n) {
+        if let Some((def, v)) = self.names.get_key_value(n) {
+            self.input.reference(self.input.pos - 1, def);
             return Ok(v.clone());
         }
         let d = Device::parse(n, self.target)?;
@@ -322,7 +326,9 @@ impl<'a> Parser<'a> {
     }
 
     fn call(&mut self, name: &str) -> Result<Expr> {
-        let f = self.functions[name].clone();
+        let (def, function) = self.functions.get_key_value(name).unwrap();
+        self.input.reference(self.input.pos - 2, def);
+        let f = function.clone();
         let mut args = vec![];
         for (i, p) in f.params.iter().enumerate() {
             if i > 0 {
@@ -345,9 +351,13 @@ impl<'a> Parser<'a> {
     }
 
     fn scoped<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let start = self.input.pos;
         let names = self.names.clone();
         let old = (self.storage.bits, self.storage.regs);
         let result = f(self);
+        if result.is_ok() {
+            self.input.end_scope(start);
+        }
         self.names = names;
         (self.storage.bits, self.storage.regs) = old;
         result
@@ -570,6 +580,7 @@ impl<'a> Parser<'a> {
     }
 
     fn for_loop(&mut self, s: &mut Stmt) -> Result<()> {
+        let scope = self.input.pos;
         self.input.expect("(")?;
         let kind = self.input.take()?;
         ensure!(
@@ -582,6 +593,7 @@ impl<'a> Parser<'a> {
         let start = self.bound()?;
         self.input.expect(";")?;
         self.input.expect(name)?;
+        self.input.reference(self.input.pos - 1, name);
         let relation = self.input.take()?;
         ensure!(
             matches!(relation, "<" | "<=" | ">" | ">=" | "!="),
@@ -593,9 +605,11 @@ impl<'a> Parser<'a> {
         let update = if matches!(self.input.token(), "++" | "--") {
             let op = self.input.take()?;
             self.input.expect(name)?;
+            self.input.reference(self.input.pos - 1, name);
             op
         } else {
             self.input.expect(name)?;
+            self.input.reference(self.input.pos - 1, name);
             self.input.take()?
         };
         ensure!(
@@ -678,6 +692,7 @@ impl<'a> Parser<'a> {
             ) = old
         }
         self.loops -= 1;
+        self.input.end_scope(scope);
         Ok(())
     }
 
@@ -793,6 +808,9 @@ impl<'a> Parser<'a> {
     }
 
     fn action(&mut self) -> Result<Stmt> {
+        if let Some(index) = &mut self.input.symbols {
+            index.actions.insert(self.input.pos);
+        }
         let line = self.input.line();
         let name = self.input.take()?;
         self.input.expect("(")?;
@@ -803,7 +821,8 @@ impl<'a> Parser<'a> {
             alias(&upper)
         };
         let mut s = Stmt::new(line, op);
-        if let Some(&id) = self.macros.get(name) {
+        if let Some((def, &id)) = self.macros.get_key_value(name) {
+            self.input.reference(self.input.pos - 2, def);
             let d = self.dest(false, false)?;
             ensure!(
                 d.bank == "D" && d.kind() == "word",
@@ -1026,6 +1045,7 @@ impl<'a> Parser<'a> {
             );
             self.input.expect("(")?;
             self.input.expect("word")?;
+            let scope = self.input.pos;
             let arg = self.input.take()?;
             self.name(arg)?;
             self.input.expect(")")?;
@@ -1033,6 +1053,7 @@ impl<'a> Parser<'a> {
             let mut body = self.block(None)?;
             self.annotate(&mut body);
             self.names.remove(arg);
+            self.input.end_scope(scope);
             macros.insert(format!("macro {id} {name}"), body);
             self.macros.insert(name, id);
             self.storage.next()

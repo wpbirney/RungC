@@ -1,0 +1,34 @@
+{
+  "name": "rungc",
+  "displayName": "RungC",
+  "description": "Language support for RungC PLC programs using the RungC compiler",
+  "version": "0.1.0",
+  "publisher": "wpbirney",
+  "license": "GPL-3.0-only",
+  "repository": "https://github.com/wpbirney/RungC",
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "contributes": {
+    "languages": [{
+      "id": "rungc",
+      "aliases": ["RungC", "rungc"],
+      "firstLine": "^\\s*(?:target\\s+\"[\\w.-]+\"\\s*;|(?:scan|init)\\s*\\{)",
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{ "language": "rungc", "scopeName": "source.rungc", "path": "./syntaxes/rungc.tmLanguage.json" }],
+    "configuration": {
+      "title": "RungC",
+      "properties": {
+        "rungc.executable": {
+          "type": "string",
+          "scope": "machine",
+          "default": "rungc",
+          "description": "RungC executable on PATH or an absolute path. Reload the window after changes."
+        }
+      }
+    }
+  },
+  "dependencies": { "vscode-languageclient": "9.0.1" }
+}

@@ -21,6 +21,12 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Serve editor requests over standard input and output
+    Lsp {
+        /// Explicit stdio transport for language clients
+        #[arg(long)]
+        stdio: bool,
+    },
     /// Show supported RungC controller IDs and project formats
     Targets,
 
@@ -77,6 +83,7 @@ enum Action {
 
 fn run(action: Action) -> Result<()> {
     let source = match &action {
+        Action::Lsp { .. } => return rungc::lsp::serve(io::stdin().lock(), io::stdout().lock()),
         Action::Targets => {
             for target in backend::TARGETS {
                 let default = if target.id == backend::DEFAULT.id {

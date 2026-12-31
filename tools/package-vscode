@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Keep npm tooling separate from the offline Rust build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build
+dest="$PWD/build/rungc.vsix"
+tmp=$(mktemp -d "$PWD/build/vsix.XXXXXX")
+trap 'rm -r -- "$tmp"' EXIT
+cp -r LICENSE editors/vscode/{package*.json,extension.js,language-configuration.json,syntaxes,README.md} "$tmp/"
+cd "$tmp"
+npm ci --ignore-scripts --no-fund --no-audit
+npx --yes @vscode/vsce@3.6.2 package --out "$dest"

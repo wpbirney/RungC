@@ -2,7 +2,7 @@
 
 **RungC** is a C-style language for writing PLC ladder logic. The `rungc` compiler runs natively on Linux and turns `.rc` source files into editable ladder projects.
 
-[First program](docs/getting-started.md) · [RungC language reference](docs/language.md) · [Instruction index](docs/coverage.md) · [Examples](examples/) · [Roadmap](TODO.md)
+[First program](docs/getting-started.md) · [RungC language reference](docs/language.md) · [Neovim and VS Code](docs/editors.md) · [Instruction index](docs/coverage.md) · [Examples](examples/) · [Roadmap](TODO.md)
 
 ## Supported controllers
 
@@ -13,6 +13,10 @@
 Run `./rungc targets` to list the controllers available in your compiler. Each target defines the available addresses, instructions and project format. For the FC6A, build on Linux and open the project in WindLDR on Windows for final conversion.
 
 The FC6A-C24P1CE is the default for existing files without a `target` declaration. The compiler rejects unknown IDs. See [controller selection](docs/language.md#controller-selection) for details.
+
+## Editor support
+
+The compiler includes a language server. [Set up Neovim or VS Code](docs/editors.md) to check unsaved code, complete instructions, inspect PLC address allocation on hover and navigate or rename symbols. Both clients start `rungc lsp` locally. Tree-sitter is optional future work.
 
 ## From RungC to ladder
 

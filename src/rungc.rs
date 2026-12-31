@@ -2,11 +2,14 @@
 
 use anyhow::{Result, bail, ensure};
 use regex::Regex;
-use std::{collections::HashMap, sync::LazyLock};
+use std::{
+    collections::{BTreeMap, HashMap, HashSet},
+    sync::LazyLock,
+};
 
 pub const MODES: &[&str] = &["word", "int", "dword", "long", "float"];
 
-static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+pub(crate) static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         r#"(?s)"[^"\\\r\n]*"|"#,
         r"//[^\n]*|/\*.*?\*/|[ \t\r\n\x0b\x0c]+|",
@@ -53,10 +56,21 @@ pub fn precedence(op: &str) -> u8 {
     }
 }
 
+/// Optional editor index. Keys and values are token indices, including the header.
+/// An unrolled loop can visit a token repeatedly but has only one source location.
+#[derive(Default)]
+pub(crate) struct Symbols {
+    pub bindings: BTreeMap<usize, usize>,
+    pub ends: HashMap<usize, usize>,
+    pub actions: HashSet<usize>,
+    active: Vec<usize>,
+}
+
 /// Token positions include the source header, so comments and diagnostics keep
 /// their original line numbers. The backend starts at the first declaration.
 #[derive(Default)]
 pub struct Source<'a> {
+    pub symbols: Option<&'a mut Symbols>,
     target: Option<(&'a str, usize)>,
     tokens: Vec<(&'a str, usize)>,
     pub pos: usize,
@@ -66,6 +80,35 @@ pub struct Source<'a> {
 }
 
 impl<'a> Source<'a> {
+    pub fn declare(&mut self) {
+        if let Some(index) = &mut self.symbols {
+            let at = self.pos - 1;
+            index.bindings.insert(at, at);
+            index.active.push(at);
+        }
+    }
+
+    pub fn end_scope(&mut self, start: usize) {
+        if let Some(index) = &mut self.symbols {
+            while let Some(&at) = index.active.last().filter(|&&i| i >= start) {
+                index.active.pop();
+                index.ends.insert(at, self.pos);
+            }
+        }
+    }
+
+    // The parser's symbol tables retain the original declaration slice. All
+    // non-EOF tokens are nonempty slices of the same source in address order.
+    pub fn reference(&mut self, at: usize, declaration: &'a str) {
+        if let Some(index) = &mut self.symbols {
+            let tokens = &self.tokens[..self.tokens.len() - 1];
+            if let Ok(def) = tokens.binary_search_by_key(&declaration.as_ptr(), |(s, _)| s.as_ptr())
+            {
+                index.bindings.insert(at, def);
+            }
+        }
+    }
+
     pub fn parse(src: &'a str) -> Result<Self> {
         let mut p = Self::default();
         let mut line = 1;

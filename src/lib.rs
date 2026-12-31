@@ -10,6 +10,7 @@ mod fc6a;
 mod fold;
 pub mod ladder;
 mod lower;
+pub mod lsp;
 mod memory;
 mod model;
 mod parse;

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run from a Linux checkout with nvim and/or VS Code installed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo build --locked --quiet
+export PATH="$PWD/target/debug:$PATH"
+case "${1:-all}" in
+    nvim|vscode|all) ;;
+    *) echo "usage: tools/check-editors [nvim|vscode|all]" >&2; exit 2 ;;
+esac
+if [[ ${1:-all} != vscode ]]; then
+    nvim --headless -u NONE -i NONE -n -l editors/tests/nvim.lua
+fi
+if [[ ${1:-all} != nvim ]]; then
+    sandbox=$(mktemp -d)
+    trap 'rm -r -- "$sandbox"' EXIT
+    mkdir "$sandbox/project"
+    cp examples/timer.rc "$sandbox/project/"
+    echo '1 ICON "app.ico"' >"$sandbox/project/windows.rc"
+    "${VSCODE_BIN:-code}" --wait --disable-gpu --disable-extensions --disable-workspace-trust \
+        --user-data-dir="$sandbox/data" --extensions-dir="$sandbox/extensions" \
+        --extensionDevelopmentPath="$PWD/editors/vscode" \
+        --extensionTestsPath="$PWD/editors/tests/vscode.js" "$sandbox/project"
+    test -f "$sandbox/project/.passed"
+    echo "RungC VS Code checks passed"
+fi

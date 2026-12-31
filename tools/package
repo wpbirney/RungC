@@ -10,6 +10,9 @@ trap 'rm -r -- "$tmp"' EXIT
 mkdir -p "$tmp/rungc" "$tmp/ladder/listings"
 cp target/release/rungc "$tmp/rungc/"
 cp -r AGENTS.md Cargo.toml Cargo.lock src tools tests "$tmp/rungc/"
+mkdir -p "$tmp/rungc/editors/vscode"
+cp -r editors/{nvim,tests} "$tmp/rungc/editors/"
+cp -r editors/vscode/{package*.json,extension.js,language-configuration.json,syntaxes,README.md} "$tmp/rungc/editors/vscode/"
 for folder in "$tmp/rungc" "$tmp/ladder"; do
     cp -r LICENSE OUTPUT-EXCEPTION.md README.md TODO.md docs examples "$folder/"
 done
