@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
-use idec_cc::{backend, coverage, project};
+use rungc::{backend, coverage, project};
 use std::{
     fs,
     io::Write,
@@ -10,7 +10,7 @@ use std::{
 
 #[derive(Parser)]
 #[command(
-    name = "idec-cc",
+    name = "rungc",
     version,
     about = "Compile controller-specific RungC (.rc) source to editable ladder."
 )]
@@ -129,8 +129,7 @@ fn run(action: Action) -> Result<()> {
         fs::write(&output, data)?;
         println!("{} ({})", output.display(), program.summary());
     } else {
-        let root =
-            std::env::var_os("IDEC_CC_ROOT").map_or_else(|| PathBuf::from("."), PathBuf::from);
+        let root = std::env::var_os("RUNGC_ROOT").map_or_else(|| PathBuf::from("."), PathBuf::from);
         let result = program.verify(&root, &data)?;
         println!("{} {result}", source.display());
     }
@@ -142,7 +141,7 @@ fn main() -> ExitCode {
     match run(args.action) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("idec-cc: {e:#}");
+            eprintln!("rungc: {e:#}");
             ExitCode::FAILURE
         }
     }

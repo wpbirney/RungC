@@ -1,4 +1,4 @@
-use idec_cc::{compile, project, verify};
+use rungc::{compile, project, verify};
 use std::{fs, path::Path};
 
 #[test]

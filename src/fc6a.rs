@@ -43,7 +43,7 @@ fn compile_source(source: Source<'_>, target: Target) -> Result<Program> {
     // lowering and AST drop together, independent of the caller's stack.
     std::thread::scope(|scope| {
         std::thread::Builder::new()
-            .name("idec-cc".into())
+            .name("rungc".into())
             .stack_size(64 * 1024 * 1024)
             .spawn_scoped(scope, || lower(parse(source, target)?))?
             .join()

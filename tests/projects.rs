@@ -1,5 +1,5 @@
 use flate2::{Compression, write::GzEncoder};
-use idec_cc::{
+use rungc::{
     compile, coverage,
     project::{self, Members, SUB},
     verify,
@@ -109,7 +109,7 @@ fn coverage_matches_documentation() {
 fn standalone_cli() {
     let dir = tempfile::tempdir().unwrap();
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_idec-cc"))
+        Command::new(env!("CARGO_BIN_EXE_rungc"))
             .env("PATH", "")
             .current_dir(dir.path())
             .args(args)
@@ -132,7 +132,7 @@ fn standalone_cli() {
     assert!(!conflict.status.success());
     assert_eq!(
         conflict.stderr,
-        b"idec-cc: output would overwrite the source\n"
+        b"rungc: output would overwrite the source\n"
     );
     assert_eq!(fs::read_to_string(input).unwrap(), src);
     let pjw = archive(b"0,a.cod,,3\nabc\n");

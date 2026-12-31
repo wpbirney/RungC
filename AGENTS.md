@@ -1,6 +1,6 @@
 # Working on RungC
 
-**RungC** is the language. Use `.rc` for its source files and `idec-cc` for the compiler. Start with [the walkthrough](docs/getting-started.md), [the reference](docs/language.md) and [the instruction index](docs/coverage.md).
+**RungC** is the language. Use `.rc` for its source files and `rungc` for the compiler. Start with [the walkthrough](docs/getting-started.md), [the reference](docs/language.md) and [the instruction index](docs/coverage.md).
 
 ## Project boundaries
 
@@ -14,10 +14,10 @@
 Run commands from the repository root. The launcher builds the release binary as needed. Building from source requires stable Rust, Cargo and a C compiler for the pinned zlib dependency.
 
 ```sh
-./idec-cc targets
-./idec-cc list examples/coils.rc
-./idec-cc build examples/coils.rc
-./idec-cc inspect build/coils.pjw
+./rungc targets
+./rungc list examples/coils.rc
+./rungc build examples/coils.rc
+./rungc inspect build/coils.pjw
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
@@ -58,5 +58,5 @@ Use `-o DIRECTORY` for a separate build destination. Successful builds replace t
 ## Optional WindLDR checks
 
 * `cargo test --locked --test windldr -- --ignored` compares existing converted projects in `.local/verified/` with the current sources. This requires those saved files.
-* `./idec-cc verify examples/comments.rc` runs a fresh offline conversion with licensed WindLDR under Wine. `./tools/check-builds` runs the full sweep. See [verification prerequisites](README.md#limits-and-verification).
+* `./rungc verify examples/comments.rc` runs a fresh offline conversion with licensed WindLDR under Wine. `./tools/check-builds` runs the full sweep. See [verification prerequisites](README.md#limits-and-verification).
 * Keep `docs/verification.tsv` tied to actual conversion results. Distinguish native tests, saved-project comparisons, fresh conversions and hardware testing when reporting results.

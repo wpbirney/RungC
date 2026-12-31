@@ -48,7 +48,7 @@ fn compile_with<'b>(
             .copied()
             .find(|b| b.id == id)
             .ok_or_else(|| {
-                anyhow::anyhow!("line {line}: unsupported target '{id}' (see idec-cc targets)")
+                anyhow::anyhow!("line {line}: unsupported target '{id}' (see rungc targets)")
             })?,
     };
     Ok((backend, (backend.compile)(input)?))

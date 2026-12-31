@@ -7,21 +7,21 @@ cargo test --locked --release --target-dir target
 mkdir -p build
 tmp=$(mktemp -d "$PWD/build/package.XXXXXX")
 trap 'rm -r -- "$tmp"' EXIT
-mkdir -p "$tmp/idec-cc" "$tmp/ladder/listings"
-cp target/release/idec-cc "$tmp/idec-cc/"
-cp -r AGENTS.md Cargo.toml Cargo.lock src tools tests "$tmp/idec-cc/"
-for folder in "$tmp/idec-cc" "$tmp/ladder"; do
+mkdir -p "$tmp/rungc" "$tmp/ladder/listings"
+cp target/release/rungc "$tmp/rungc/"
+cp -r AGENTS.md Cargo.toml Cargo.lock src tools tests "$tmp/rungc/"
+for folder in "$tmp/rungc" "$tmp/ladder"; do
     cp -r README.md docs examples "$folder/"
 done
 for src in examples/*.rc; do
     stem=${src##*/}
-    "$tmp/idec-cc/idec-cc" build "$src" -o "$tmp/ladder"
-    "$tmp/idec-cc/idec-cc" list "$src" > "$tmp/ladder/listings/${stem%.rc}.txt"
+    "$tmp/rungc/rungc" build "$src" -o "$tmp/ladder"
+    "$tmp/rungc/rungc" list "$src" > "$tmp/ladder/listings/${stem%.rc}.txt"
 done
 (
     cd "$tmp"
-    zip -q -r idec-cc-linux.zip idec-cc
+    zip -q -r rungc-linux.zip rungc
     cd ladder
     zip -q -r ../FC6A-C24P1CE-ladder.zip .
 )
-mv "$tmp/idec-cc-linux.zip" "$tmp/FC6A-C24P1CE-ladder.zip" build/
+mv "$tmp/rungc-linux.zip" "$tmp/FC6A-C24P1CE-ladder.zip" build/

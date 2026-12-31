@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [First program](getting-started.md) · [Instruction index](coverage.md) · [Example sources](../examples/)
 
-RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the controller it runs on. This reference covers RungC on the IDEC FC6A-C24P1CE. Run `./idec-cc list path/to/program.rc` to see the instructions in execution order.
+RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the controller it runs on. This reference covers RungC on the IDEC FC6A-C24P1CE. Run `./rungc list path/to/program.rc` to see the instructions in execution order.
 
 | Task | Read |
 |---|---|
@@ -17,7 +17,7 @@ RungC uses C-style statements to describe a PLC scan. A `.rc` file specifies the
 
 ## Controller selection
 
-For new programs, start with `target "idec.fc6a-c24p1ce";`. Run `./idec-cc targets` for the exact, case-sensitive IDs available in your compiler. An explicit controller declaration comes before all other declarations. Comments may precede it. A second declaration, a misplaced declaration or an unsupported ID stops the build.
+For new programs, start with `target "idec.fc6a-c24p1ce";`. Run `./rungc targets` for the exact, case-sensitive IDs available in your compiler. An explicit controller declaration comes before all other declarations. Comments may precede it. A second declaration, a misplaced declaration or an unsupported ID stops the build.
 
 Files without a target retain the original FC6A-C24P1CE default. Most short examples below use that default. `list`, `build` and `verify` all select the same controller from the source.
 
@@ -356,7 +356,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 
 | Message fragment | What to check |
 |---|---|
-| `unsupported target` | Check the quoted ID against `./idec-cc targets`. |
+| `unsupported target` | Check the quoted ID against `./rungc targets`. |
 | `expected when or scan` | Check declaration order and put executable statements in `scan` or top-level `when` rungs. |
 | `unknown name or device` | Check spelling, case, scope and whether the name was declared before use. |
 | `must end in 0..7` | Skip the last digits 8 and 9 in I, Q and M addresses. |

@@ -1,4 +1,4 @@
 #!/bin/bash
 set -euo pipefail
 cd -- "${BASH_SOURCE[0]%/*}/.."
-exec ./idec-cc coverage
+exec ./rungc coverage

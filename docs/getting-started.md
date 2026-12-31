@@ -50,7 +50,7 @@ M10 stays on because the comparison remains true. If D50 drops below 100, the co
 From the repository root or the extracted Linux package, run the following command. For build prerequisites see the [README](../README.md#from-rungc-to-ladder).
 
 ```sh
-./idec-cc list examples/comments.rc
+./rungc list examples/comments.rc
 ```
 
 ```ladder
@@ -72,8 +72,8 @@ The first rung loads I0, detects the rising edge (`SOTU`) and increments the wor
 ## 4. Build an editable project
 
 ```sh
-./idec-cc build examples/comments.rc
-./idec-cc inspect build/comments.pjw
+./rungc build examples/comments.rc
+./rungc inspect build/comments.pjw
 ```
 
 `build` writes the project. `inspect` lists its members and sizes. The Linux build ends here. Check that the build succeeded before copying the file, since a failed build can leave an older file in place.

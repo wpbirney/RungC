@@ -1,6 +1,6 @@
 //! Reference CLI outputs captured from the last Python revision, e4d5268.
 
-use idec_cc::compile;
+use rungc::compile;
 use sha2::{Digest, Sha256};
 use std::fs;
 
@@ -33,7 +33,7 @@ fn python_reference() {
                 if hash(p.listing()) != v["listing"] {
                     failures.push(format!("{label} listing mismatch"))
                 }
-                let bytes = idec_cc::project::build(&p).unwrap();
+                let bytes = rungc::project::build(&p).unwrap();
                 if hash(&bytes) != v["pjw"] {
                     failures.push(format!("{label} PJW mismatch"));
                 }

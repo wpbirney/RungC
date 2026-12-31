@@ -1,4 +1,4 @@
-use idec_cc::backend;
+use rungc::backend;
 
 #[test]
 fn rungc_examples_and_listings() {

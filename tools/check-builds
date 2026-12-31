@@ -2,6 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for source in examples/*.rc; do
-    ./idec-cc build "$source"
-    ./idec-cc verify "$source"
+    ./rungc build "$source"
+    ./rungc verify "$source"
 done

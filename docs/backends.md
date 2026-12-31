@@ -10,7 +10,7 @@ A RungC program targets one controller. The source names that controller and use
 |---|---|---|---|
 | `idec.fc6a-c24p1ce` | IDEC FC6A-C24P1CE | `.pjw` | WindLDR 9.5 |
 
-The installed compiler reports its targets with `./idec-cc targets`. AutomationDirect CLICK is a candidate for a future backend. No CLICK target is registered.
+The installed compiler reports its targets with `./rungc targets`. AutomationDirect CLICK is a candidate for a future backend. No CLICK target is registered.
 
 ## Source to project
 
@@ -19,7 +19,7 @@ The installed compiler reports its targets with `./idec-cc targets`. AutomationD
 3. The chosen compiler consumes the remaining tokens. It handles declarations, statements, valid instruction forms, device ranges, storage allocation and lowering. The `Program` interface supplies a listing, build bytes, a summary and optional notices and verification. The registry provides the file extension.
 4. `src/main.rs` handles file I/O. `list` only requests a listing. `build` writes the project. `verify` asks the selected backend to check the compiled bytes. The current `inspect`, `catalog` and `coverage` commands are IDEC-specific.
 
-For Rust callers, `idec_cc::backend::compile` follows the controller declaration. The original `idec_cc::compile` and `compile_for` APIs return typed IDEC networks for tools that work directly with FC6A instructions.
+For Rust callers, `rungc::backend::compile` follows the controller declaration. The original `rungc::compile` and `compile_for` APIs return typed IDEC networks for tools that work directly with FC6A instructions.
 
 ## Shared behavior and controller limits
 

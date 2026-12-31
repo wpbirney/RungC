@@ -1,4 +1,4 @@
-use idec_cc::{Cpu, Target, backend, compile, compile_for, project};
+use rungc::{Cpu, Target, backend, compile, compile_for, project};
 use std::{fs, process::Command};
 
 const HEADER: &str = "target \"idec.fc6a-c24p1ce\";";
@@ -79,7 +79,7 @@ fn malformed_and_unsupported_targets_are_errors() {
 fn cli_lists_targets_and_rejects_unknown_before_output() {
     let dir = tempfile::tempdir().unwrap();
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_idec-cc"))
+        Command::new(env!("CARGO_BIN_EXE_rungc"))
             .current_dir(dir.path())
             .args(args)
             .output()

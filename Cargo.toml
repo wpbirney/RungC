@@ -1,8 +1,8 @@
 [package]
-name = "idec-cc"
+name = "rungc"
 version = "0.1.0"
 edition = "2024"
-default-run = "idec-cc"
+default-run = "rungc"
 
 [dependencies]
 anyhow = "1"

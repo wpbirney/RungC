@@ -1,7 +1,7 @@
 //! Independent single-scan interpreter for the arithmetic, indexing and
 //! control-flow subset exercised by the original compiler tests.
 
-use idec_cc::{
+use rungc::{
     compile,
     ladder::{Program, Test},
 };
