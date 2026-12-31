@@ -46,15 +46,75 @@ The following screenshot shows the series and parallel paths at the end of [nati
 
 ## Language
 
-* Declare `bit` and numeric aliases and unsigned 16-bit `const` values before the program. Addresses are explicit. Aliases apply in the source. The editor displays PLC addresses.
+* Declare `bit` and numeric aliases and unsigned 16-bit `const` values before the program. Addresses are explicit. Global aliases and array base names populate the WindLDR tag table.
 * Use `scan { ... }` for sequential code. A top-level `when (condition) INSTRUCTION(...);` emits a rung before the scan block. A program can consist entirely of these rungs. Within `scan` the same syntax emits a rung in place.
 * Use `!`, `&&` and `||` for NC contacts, series paths and parallel paths. Conditions can include comparisons. `rising(x)` and `falling(x)` use SOTU and SOTD with the PLC's native startup behavior. Logical operands represent ladder inputs and may all be evaluated.
 * Assigning a bit at scan level drives a coil each scan. Inside a conditional, assignment retains the old value when that path is skipped. Explicit `when (x) OUT(M0);` drives M0 off whenever x is false. Use `set`, `reset` and `toggle` for state changes. `toggle` operates on every enabled scan. Use an edge condition for one change per transition.
 * Numeric expressions support `+ - * /`, comparisons and compound assignments. Integer types also support `%`, `++` and `--`. Use `& | ^ ~` with `word` or `dword` and `<< >>` with a `word` and a constant distance from 0 through 15. Guard variable divisors and review arithmetic flags.
-* Use parameterless `void` functions before the scan. Define callees first. Calls compile to LCAL and each function gets its own named ladder subroutine. State lives in PLC devices. Call depth is limited to four levels including the scan. See [functions.fc](examples/functions.fc).
+* Define functions before the scan, with callees first. Each function gets its own named ladder subroutine. Calls emit LCAL. Call depth is limited to four levels including the scan. See [functions.fc](examples/functions.fc) and [typed calls](examples/parameters_values.fc).
 * [branches.fc](examples/branches.fc) shows multiple outputs sharing an input path. [flow.fc](examples/flow.fc) demonstrates `master` and `skip_if`. These map to native master-control and jump regions with their own hold/reset semantics.
 * [counters.fc](examples/counters.fc) shows the six counter types. Supply the address, preset, and input conditions in the manual's pin order. Double-word counters own two counter numbers. [shift.fc](examples/shift.fc) shows SFR and SFRN.
 * [compare.fc](examples/compare.fc), [blocks.fc](examples/blocks.fc), [time.fc](examples/time.fc), [float.fc](examples/float.fc) and [buffers.fc](examples/buffers.fc) show direct instructions and argument order. Float instructions operate on paired D registers. CVDT supports all 25 numeric type pairs. TADD and TSUB use time mode 0, and FIFO calls use format 0. DI and EI accept only the limited group selections in the compiler.
+
+### Comments and tag names
+
+```c
+bit cycle_done = I0;
+word cycles = D50;
+bit service_due = M10;
+
+scan {
+    // Count one cycle on each rising edge.
+    if (rising(cycle_done)) cycles++;
+    service_due = cycles >= 100; /* Schedule maintenance. */
+}
+```
+
+Open **View → Tag Name** to display aliases on the ladder. **View → Device Address** shows physical addresses. The first global name declared at an address becomes its tag, including the base of an array. Constants, loop indexes, function parameters, block locals and temporary registers have no global tags.
+
+Both `//` and `/* ... */` comments become editable rung comments. A leading comment or a trailing comment on the same line as the semicolon goes on the first rung of the statement. When several statements share a rung, their notes are combined. File headers and comments on global declarations go on the first emitted rung. See [comments.fc](examples/comments.fc).
+
+![WindLDR showing generated tag names and the Rung Comment editor](docs/comments.png)
+
+In Wine the inline comment area can appear blank. Select the rung and use **Home → Rung Comment** to read and edit the note. The project stores UTF-8, but the Wine editor displayed `≥` as `=` in a test. Use ASCII comparisons such as `>=` in comments.
+
+### Branches and loops
+
+```c
+word mode = D0;
+word setpoint = D1;
+scan {
+    switch (mode) {
+        case 1:
+        case 2:
+            if (I0) setpoint = 80;
+            else if (I1) setpoint = 40;
+            else setpoint = 0;
+            break;
+        default:
+            setpoint = 0;
+    }
+}
+```
+
+An `if` or `else` accepts a single statement or a braced block. An `else` binds to the nearest unmatched `if`. A `switch` evaluates an integer selector once. Use unique literal or named constant labels and at most one `default`. Cases fall through until `break` or the end of the switch. Each case has its own local scope. See [decisions.fc](examples/decisions.fc).
+
+```c
+const size = 8;
+word readings[size] = D100;
+word total = D0;
+scan {
+    word sum = 0;
+    for (word i = 0; i < size; i++) {
+        if (readings[i] == 65535) break;
+        if (readings[i] == 0) continue;
+        sum += readings[i];
+    }
+    total = sum;
+}
+```
+
+The compiler expands a bounded `for` into editable rungs. Declare an `int` or `word` index in the header. Use nonnegative constant bounds, `<`, `<=`, `>`, `>=` or `!=`, and a step of `++`, `--`, `+=` or `-=` with a positive constant magnitude. The index is a read-only constant in each copy of the body. `break` exits the innermost loop or switch. `continue` advances the innermost loop, including from a nested switch. Review rung count and scan time for large loops. Every copy of an instruction that owns a device, such as a timer, needs a distinct address. See [loops.fc](examples/loops.fc) and [nested.fc](examples/nested.fc).
 
 ### Numeric registers and expressions
 
@@ -125,7 +185,30 @@ scan {
 
 Each `[]` enables Repeat on that operand. The final count is a literal or named constant from 1 to 99. The example emits one ADD(L) block that reads four pairs starting at D100, D102, D104 and D106, subtracts five from each and writes four pairs starting at D120. Unmarked operands stay fixed. The compiler checks the entire register span, including extra result words. Use this syntax with `MOV`, `MOVN`, `ADD`, `SUB`, `MUL`, `DIV`, `ANDW`, `ORW`, `XORW` and `CVDT`. See [repeat.fc](examples/repeat.fc).
 
-### Functions, macros and labels
+### Functions and local variables
+
+```c
+word inputValue = D0;
+word limited = D1;
+
+word clamp(word sample, word maximum) {
+    word result = sample;
+    if (result > maximum) result = maximum;
+    return result;
+}
+
+scan {
+    limited = clamp(inputValue, 500);
+}
+```
+
+Use `void`, `bit` or a numeric result type. Parameters are typed scalars passed by value. Arguments are evaluated before their values are copied into the callee's registers. A value-returning function must end with one `return expression;`. Nested calls and calls inside expressions are supported. Recursion and early returns are unavailable.
+
+Inside a block, a declaration such as `word n = D0;` copies the current value. A top-level declaration with the same spelling aliases the device. A local without an initializer starts at zero each time execution reaches the declaration. Use distinct names within enclosing scopes. For state that must persist across scans, use a global PLC address. See [locals.fc](examples/locals.fc).
+
+The compiler allocates locals, parameters and results from the bottom of the reserved banks. Expression temporaries and saved conditions grow from the top. Storage is reused across sibling scopes and statements, with separate space for live parent expressions and subroutines. Exceeding the available space produces a compile error.
+
+### Macros and labels
 
 ```c
 macro advance(word value) {
@@ -168,7 +251,7 @@ Compilation and verification are offline. No device is contacted. These instruct
 
 The current project targets onboard C24 I/O. I and Q addresses end in 0 through 7. The compiler reserves **M7900–M7997** and **D7900–D7999** for intermediate values. Internal relay numbers also end in 0 through 7. Keep indirect accesses, HMI writes, array ranges and work areas clear of those devices. Review device ownership, retention, peripheral settings, pulse behavior and scan time for the actual installation. The compiler cannot prove every dynamic address, timing condition, register overlap or instruction combination valid.
 
-All [43 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
+All [49 example projects](docs/verification.tsv) were converted offline in licensed English WindLDR 9.5 under Wine. The verifier checks successful conversion, a nonempty code member, subroutine mnemonics in order and saved ladder elements including wiring and operand fields. It also checks the saved tags and rung comments. The checks account for WindLDR state IDs, axis selectors and editor macro expansion. These examples are conversion tests. Runtime behavior on native Windows and on an FC6A has not been tested. The compiler has no PLC connection or download functionality. Review and simulate before any hardware use.
 
 ```sh
 python3 -m unittest discover -s tests

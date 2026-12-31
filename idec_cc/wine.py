@@ -74,13 +74,20 @@ def run(project_bytes):
 def check_conversion(files, program):
     import re
     from itertools import count
+    from xml.etree import ElementTree
 
-    from .native import SUB, section_path
+    from .native import SUB, comment_field, section_path, tag_names
     from .native import rung as draw_rung
 
     code(files)
     if SUB not in files or any(n.lower().endswith(".sip") for n in files):
         raise CompileError("missing subroutine or unexpected script in project")
+    tags = tag_names(program)
+    if tags:
+        saved = {el.get("Name"): el.get("Tag") for el in ElementTree.fromstring(files["build.tag"])}
+        for key, name in tags.items():
+            if saved.get(key) != name:
+                raise CompileError(f"WindLDR changed tag {name} at {key}")
     # Match the mnemonic record prefix, excluding raw device strings in cells.
     pattern = rb"[\x02-\x10]\0\0\0([A-Z0-9<>=()]+)\x01\0\0\x001\x0a\0\0\0EmptyField"
     edge_ids = count()
@@ -125,12 +132,15 @@ def check_conversion(files, program):
         offset = 0
         for index, network in enumerate(networks, 1):
             expected_rung, _ = draw_rung(network, index, 1, 0, edge_ids, state_ids)
-            cells = expected_rung[23:]
+            note = comment_field(network.comment)
+            cells = expected_rung[len(note) + 19 :]
             start = section.find(cells, offset)
             if start < 0:
                 raise CompileError(
                     f"WindLDR changed elements in {title}, rung {index}, line {network.line}"
                 )
+            if network.comment and note not in section[offset:start]:
+                raise CompileError(f"WindLDR changed comment in {title}, rung {index}")
             offset = start + len(cells)
 
 

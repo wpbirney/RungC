@@ -146,6 +146,8 @@ def span(d, size):
         return
     if d.remaining is not None and size > d.remaining:
         raise CompileError(f"{size} words at {d} exceed array bounds ({d.remaining} available)")
+    if d.internal and size > 0:
+        return
     if size < 1 or not (d.number + size <= 7900 or 10000 <= d.number and d.number + size <= 56000):
         raise CompileError(f"unsupported D register range at {d} for {size} words")
 

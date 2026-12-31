@@ -1,0 +1,18 @@
+// Aggregate the first readings up to the end marker.
+const size = 8;
+word readings[size] = D100;
+word total = D0;
+word accepted = D1;
+
+scan {
+    word sum = 0;
+    word count = 0;
+    for (word i = 0; i < size; i++) {
+        if (readings[i] == 65535) break;
+        if (readings[i] == 0) continue;
+        sum += readings[i];
+        count++;
+    }
+    total = sum;
+    accepted = count;
+}

@@ -3,6 +3,7 @@
 from gzip import compress
 from pathlib import Path
 from struct import pack
+from xml.sax.saxutils import escape
 
 from .devices import CompileError
 from .forms import CONTACT_ID, FORMS, TYPED_FORMS, form_width
@@ -248,6 +249,14 @@ def advanced(op, args, start, state_ids, instance):
     return output
 
 
+def comment_field(note):
+    if not note:
+        return bytes(4)
+    text = escape(note, {'"': "&quot;", "'": "&apos;"}).replace("\n", "\r\n")
+    payload = ('<KEY CLR="#000000" >' + text + "</KEY>").encode("utf-8")
+    return pack("<I", len(payload)) + payload
+
+
 def rung(r, index, line, pixel, edge_ids=None, state_ids=None):
     height = max([len(t) - 1 for t in r.tests if t[0] in ("parallel", "inputs")] or [1])
     if r.output[0] == "fork":
@@ -347,7 +356,10 @@ def rung(r, index, line, pixel, edge_ids=None, state_ids=None):
     if output:
         cells.append(output)
     cells.extend((element(1037, 9, 9, height=height), *lower))
-    header = pack("<IHIIBIHHI", 0, index, line, pixel, 4, 0, 0, 8, len(cells))
+    lines = len(r.comment.splitlines())
+    header = comment_field(r.comment) + pack(
+        "<HIIBIHHI", index, line, pixel, 4, 0, lines, 8, len(cells)
+    )
     return header + b"".join(cells), height
 
 
@@ -378,7 +390,7 @@ def subroutine(header, title, networks):
         encoded, height = rung(network, index, line, pixel)
         data.extend(encoded)
         line += height
-        pixel += height * 68 + 17
+        pixel += height * 68 + 17 + 17 * len(network.comment.splitlines())
     data.extend(pack("<II", 1018, pixel))
     return data
 
@@ -389,8 +401,31 @@ def section_path(title):
     return f"Subroutines/{title}.sub"
 
 
+def tag_names(program):
+    result = {}
+    for device, name in getattr(program, "tags", {}).items():
+        address = field(device)[4:].decode("ascii")
+        result.setdefault(address, name)
+    return result
+
+
+def tagged(data, tags):
+    # Preserve system-device descriptions already stored in the template.
+    records = []
+    for key, name in tags.items():
+        prefix = f'<Device Name="{key}" Tag="'.encode()
+        if prefix in data:
+            data = data.replace(prefix + b'"', prefix + name.encode() + b'"', 1)
+        else:
+            records.append(
+                f'<Device Name="{key}" Tag="{name}" Com="">\n<Key>{key}</Key>\n<ChangedTag>\n</ChangedTag>\n</Device>\n'
+            )
+    return data.replace(b"</TagInfo>", "".join(records).encode() + b"</TagInfo>")
+
+
 def project(program):
     files = members(TEMPLATE)
+    files["build.tag"] = tagged(files["build.tag"], tag_names(program))
     links = {r.output[0] for section in program.values() for r in section}
     serial = bool(links & {"TXD", "RXD", "CWRD", "CWWT"})
     ethernet = bool(links & {"ETXD", "ERXD"})

@@ -1,0 +1,17 @@
+word adc = D0;
+float volts = D10;
+bit inRange = M0;
+
+float scale(word raw, float factor) {
+    float measured = float(raw) * factor;
+    return measured;
+}
+
+scan {
+    float voltage = scale(adc, 0.0025);
+    bit valid = voltage >= 0.5 && voltage <= 9.5;
+    inRange = valid;
+    if (valid) {
+        volts = voltage;
+    }
+}

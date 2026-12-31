@@ -66,7 +66,7 @@ class CompilerTests(unittest.TestCase):
         r = scan("D100 = D0 % 5; D101 = D2 * 3; D8 = D4 << 2;")
         self.assertEqual(r[0].output, ("DIV", "D0", "5", "D7998"))
         self.assertEqual(r[1].output, ("MOV", "D7999", "D100"))
-        self.assertEqual(r[2].output[-1], "D7996")
+        self.assertEqual(r[2].output[-1], "D7998")
         self.assertEqual(r[-1].output, ("SFTL", "D8", "0", "16", "2"))
 
     def test_split(self):

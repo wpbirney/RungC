@@ -2,6 +2,7 @@
 
 import operator
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
@@ -16,6 +17,7 @@ from .numeric import (
     check_transfer,
     words,
 )
+from .storage import Storage
 
 MATH = {name.lower(): name for name, form in FORMS.items() if form.kind == "F"}
 MATH["sqrt"] = "ROOT"
@@ -30,18 +32,32 @@ LEVELS = ("||", "&&", "|", "^", "&", "== !=", "< <= > >=", "<< >>", "+ -", "* / 
 PREC = {op: i for i, level in enumerate(LEVELS, 1) for op in level.split()}
 
 
+TYPES = {"bit", *MODES}
+
+
+@dataclass(frozen=True)
+class Function:
+    name: str
+    number: int
+    depth: int
+    parameters: tuple
+    result: Device | None
+
+
 @dataclass(frozen=True)
 class Expr:
     op: str
     kind: str
     args: tuple = ()
-    value: int | str | Device | None = None
+    value: int | str | Device | Function | None = None
 
     def text(self):
         if self.op == "literal":
             return str(self.value)
         if self.op == "device":
             return f"[{self.value}]"
+        if self.op == "call":
+            return f"{self.value.name}(...)"
         if self.op in MATH or self.op in MODES:
             return f"{self.op}({', '.join(arg.text() for arg in self.args)})"
         if len(self.args) == 1:
@@ -62,6 +78,7 @@ class Statement:
     repeat: int = 0
     mask: int = 0
     mode: str = "W"
+    comment: str = ""
 
 
 def require(expr, kind):
@@ -171,11 +188,16 @@ def constant_index(expr):
 
 
 class Parser:
-    def __init__(self, source, cpu="C24", expansion=False):
+    def __init__(self, source, cpu="C24", expansion=False, storage=None):
+        self.storage = storage or Storage()
+        self.expansions = 0
+        self.loops = 0
+        self.switches = 0
         self.cpu = cpu
         self.expansion = expansion
         self.names = {}
         self.arrays = {}
+        self.tags = {}
         self.timers = set()
         self.counters = set()
         self.shifts = set()
@@ -184,10 +206,22 @@ class Parser:
         self.macros = {}
         self.depth = 1
         self.tokens = []
+        self.notes = {}
+        self.pending = []
         line = 1
         for match in TOKEN.finditer(source):
             token = match[0]
-            if not token.isspace() and not token.startswith(("//", "/*")):
+            if token.startswith(("//", "/*")):
+                note = token[2:] if token.startswith("//") else token[2:-2]
+                note = "\n".join(
+                    re.sub(r"^\s*\* ?", "", part).strip() for part in note.splitlines()
+                ).strip()
+                i = len(self.tokens)
+                if i and self.tokens[-1][1] == line and self.tokens[-1][0] in (";", "}"):
+                    i -= 1
+                if note:
+                    self.notes.setdefault(i, []).append(note)
+            elif not token.isspace():
                 self.tokens.append((token, line))
             line += token.count("\n")
         self.tokens.append(("", line))
@@ -208,6 +242,7 @@ class Parser:
             raise CompileError("missing semicolon")
         if not value or (wanted is not None and wanted != value):
             raise CompileError(f"expected {wanted or 'token'}, got {value or 'end of file'}")
+        self.pending.extend(self.notes.get(self.pos, ()))
         self.pos += 1
         return value
 
@@ -290,6 +325,12 @@ class Parser:
                 a = Expr(op, kind, (arg,))
         elif self.token and self.token[0].isdigit():
             a = Expr("literal", "literal", value=self.number())
+        elif self.token in self.functions:
+            name = self.take()
+            self.take("(")
+            a = self.call(name)
+            if not a.value.result:
+                raise CompileError(f"{name} has no return value")
         elif self.token in MODES:
             kind = self.take()
             self.take("(")
@@ -346,14 +387,187 @@ class Parser:
             a = binary(op, a, self.expression(PREC[op] + 1))
         return a
 
-    def block(self):
+    @contextmanager
+    def scope(self):
+        names = self.names
+        self.names = names.copy()
+        before = self.storage.bits, self.storage.registers
+        try:
+            yield
+        finally:
+            self.names = names
+            self.storage.bits, self.storage.registers = before
+
+    def block(self, result=None):
         self.take("{")
-        if self.token == "}":
-            raise CompileError("empty block")
-        statements = []
-        while not self.accept("}"):
-            statements.append(self.statement())
+        with self.scope():
+            if self.token == "}":
+                raise CompileError("empty block")
+            statements = []
+            while self.token != "}":
+                if self.token == "return" and result:
+                    outer, self.pending = self.pending, []
+                    line = self.line
+                    self.take()
+                    value = self.expression()
+                    require(value, result.kind)
+                    self.take(";")
+                    statements.append(
+                        Statement(line, "=", result, value, comment="\n".join(self.pending))
+                    )
+                    self.pending = outer
+                    break
+                statements.append(self.statement())
+            else:
+                if result:
+                    raise CompileError("expected a final return value")
+            self.take("}")
         return tuple(statements)
+
+    def control_body(self):
+        if self.token == "{":
+            return self.block()
+        with self.scope():
+            return (self.statement(),)
+
+    def call(self, name):
+        fn, _ = self.functions[name]
+        args = []
+        for i, param in enumerate(fn.parameters):
+            if i:
+                self.take(",")
+            arg = self.expression()
+            require(arg, param.kind)
+            args.append(arg)
+        self.take(")")
+        self.depth = max(self.depth, fn.depth + 1)
+        if self.depth > 4:
+            raise CompileError("LCAL depth exceeds four levels including the scan")
+        return Expr("call", fn.result.kind if fn.result else "void", tuple(args), fn)
+
+    def local(self, line):
+        kind, name = self.take(), self.take()
+        self.check_name(name)
+        if kind == "const":
+            self.take("=")
+            self.names[name] = self.constant()
+            self.take(";")
+            return Statement(line, "const")
+        d = self.storage.allocate(kind)
+        value = self.expression() if self.accept("=") else Expr("literal", "literal", value=0)
+        require(value, kind)
+        self.take(";")
+        self.names[name] = d
+        return Statement(line, "=", d, value)
+
+    def bound(self):
+        value = self.expression()
+        if value.kind not in ("literal", "number"):
+            raise CompileError("for bounds and steps must be compile-time constants")
+        require(value, "word")
+        return constant_index(value)
+
+    def loop(self, line):
+        self.take("(")
+        kind = self.take()
+        if kind not in ("word", "int"):
+            raise CompileError("for requires a word or int loop variable")
+        name = self.take()
+        self.check_name(name)
+        self.take("=")
+        start = self.bound()
+        self.take(";")
+        self.take(name)
+        relation = self.take()
+        if relation not in ("<", "<=", ">", ">=", "!="):
+            raise CompileError("invalid for comparison")
+        end = self.bound()
+        self.take(";")
+        if self.token in ("++", "--"):
+            update = self.take()
+            self.take(name)
+        else:
+            self.take(name)
+            update = self.take()
+        if update not in ("++", "--", "+=", "-="):
+            raise CompileError("expected ++, --, += or -= in for")
+        delta = self.bound() if update.endswith("=") else 1
+        step = delta if update[0] == "+" else -delta
+        self.take(")")
+        if (
+            not step
+            or (relation.startswith("<") and step < 0)
+            or (relation.startswith(">") and step > 0)
+        ):
+            raise CompileError("for step must advance toward the bound")
+        if relation == "!=" and ((end - start) * step < 0 or (end - start) % step):
+            raise CompileError("for step cannot reach the bound")
+        stop = end + {"<=": 1, ">=": -1}.get(relation, 0)
+        values = range(start, stop, step)
+        self.expansions += max(1, len(values))
+        if self.expansions > 65535:
+            raise CompileError("for expansion exceeds 65535 iterations")
+        first = self.pos
+        iterations = []
+        self.loops += 1
+        # Validate an empty loop without claiming a timer, counter, FIFO or
+        # local slot that will never be present in the ladder.
+        if not values:
+            saved = self.timers, self.counters, self.shifts, self.fifo, self.depth, self.storage
+            self.timers, self.counters, self.shifts = set(), set(), set()
+            self.storage = replace(self.storage)
+        for i in values or (start,):
+            check_literal(i, kind)
+            self.pos = first
+            with self.scope():
+                self.names[name] = i
+                body = self.control_body()
+            if values:
+                iterations.append(Statement(line, "iteration", body=body))
+        if not values:
+            self.timers, self.counters, self.shifts, self.fifo, self.depth, self.storage = saved
+        self.loops -= 1
+        return Statement(line, "for", body=tuple(iterations))
+
+    def switch(self, line):
+        self.take("(")
+        value = self.expression()
+        kind = cast_source(value)
+        if kind not in ("word", "int", "dword", "long"):
+            raise CompileError("switch needs an integer selector")
+        require(value, kind)
+        self.take(")")
+        self.take("{")
+        self.switches += 1
+        cases = []
+        labels = set()
+        while not self.accept("}"):
+            at = self.line
+            outer, self.pending = self.pending, []
+            if self.accept("case"):
+                label = self.numeric_operand()
+                check_literal(label, kind)
+            else:
+                self.take("default")
+                label = None
+            if label in labels:
+                raise CompileError("duplicate switch case or default")
+            labels.add(label)
+            self.take(":")
+            body = []
+            with self.scope():
+                while self.token not in ("case", "default", "}"):
+                    body.append(self.statement())
+            cases.append(
+                Statement(
+                    at, "case", body=tuple(body), operands=(label,), comment="\n".join(self.pending)
+                )
+            )
+            self.pending = outer
+        self.switches -= 1
+        if not cases:
+            raise CompileError("empty switch")
+        return Statement(line, "switch", expr=value, body=tuple(cases), mode=MODES[kind])
 
     def destination(self, **options):
         d = self.resolve(self.take(), **options)
@@ -362,7 +576,38 @@ class Parser:
         return d
 
     def statement(self):
+        outer, self.pending = self.pending, []
+        node = self._statement()
+        node = replace(node, comment="\n".join(self.pending))
+        self.pending = outer
+        return node
+
+    def annotate(self, body):
+        if self.pending and body:
+            first = body[0]
+            note = "\n".join([*self.pending, first.comment]).strip()
+            body = (replace(first, comment=note), *body[1:])
+            self.pending.clear()
+        return body
+
+    def _statement(self):
         line = self.line
+        if self.token in TYPES or self.token == "const":
+            return self.local(line)
+        if self.token == "{":
+            return Statement(line, "block", body=self.block())
+        if self.accept("for"):
+            return self.loop(line)
+        if self.accept("switch"):
+            return self.switch(line)
+        if self.token in ("continue", "break"):
+            op = self.take()
+            if not self.loops and not (op == "break" and self.switches):
+                raise CompileError(f"misplaced {op}")
+            self.take(";")
+            return Statement(line, op)
+        if self.token == "return":
+            raise CompileError("return must be last in a value-returning function")
         if self.token == "when":
             return self.rung()
         if self.token in ("master", "skip_if"):
@@ -385,10 +630,13 @@ class Parser:
             condition = self.expression()
             self.take(")")
             require(condition, "bit")
-            body = self.block()
+            body = self.control_body()
             other = ()
-            if self.accept("else"):
-                other = (self.statement(),) if self.token == "if" else self.block()
+            if self.token == "else":
+                outer, self.pending = self.pending, []
+                self.take()
+                other = self.annotate(self.control_body())
+                self.pending = outer
             return Statement(line, "if", expr=condition, body=body, other=other)
         if self.token in ("set", "reset", "toggle"):
             op = self.take()
@@ -519,13 +767,9 @@ class Parser:
             self.take(";")
             return Statement(line, "UMACRO", operands=(self.macros[name][0], argument))
         if name in self.functions:
-            number, depth, _ = self.functions[name]
-            self.depth = max(self.depth, depth + 1)
-            if self.depth > 4:
-                raise CompileError("LCAL depth exceeds four levels including the scan")
-            self.take(")")
+            call = self.call(name)
             self.take(";")
-            return Statement(line, "LCAL", operands=(number,))
+            return Statement(line, "call", expr=call)
         op = name.upper()
         if op in UNAVAILABLE:
             raise CompileError(f"{op} is unavailable on the FC6A-C24P1CE")
@@ -626,12 +870,14 @@ class Parser:
             or name in WORD
             or name in COILS | TIMERS | COUNTERS
             or name
-            in "macro UMACRO void bit word const if else scan when master skip_if NOP set reset toggle".split()
+            in "macro UMACRO void bit word const if else switch case default break for continue return scan when master skip_if NOP set reset toggle".split()
         ):
             raise CompileError(f"reserved or duplicate name {name!r}")
 
     def parse(self):
-        while self.token in ("bit", "const") or self.token in MODES:
+        while self.token in TYPES or self.token == "const":
+            if self.pos + 2 < len(self.tokens) and self.tokens[self.pos + 2][0] == "(":
+                break
             kind, name = self.take(), self.take()
             self.check_name(name)
             if self.accept("["):
@@ -646,6 +892,7 @@ class Parser:
                 size = length * words(MODES[kind])
                 span(base, size)
                 self.arrays[name] = replace(base, numeric=kind, remaining=size), length
+                self.tags.setdefault(str(base), name)
                 self.take(";")
                 continue
             self.take("=")
@@ -660,6 +907,8 @@ class Parser:
                 if not isinstance(v, Device) or v.kind != kind:
                     raise CompileError(f"{name} must alias a {kind} device")
             self.names[name] = v
+            if isinstance(v, Device) and v.bit is None:
+                self.tags.setdefault(str(v), name)
             self.take(";")
         while self.accept("macro"):
             name = self.take()
@@ -672,39 +921,64 @@ class Parser:
             self.check_name(arg)
             self.take(")")
             self.names[arg] = Device("A", 1)
-            body = self.block()
+            body = self.annotate(self.block())
             del self.names[arg]
             self.macros[name] = (len(self.macros), body)
-        while self.accept("void"):
-            name = self.take()
+            self.storage.next_section()
+        while self.token == "void" or self.token in TYPES:
+            kind, name = self.take(), self.take()
             self.check_name(name)
             if len(name) > 20 or len(self.functions) >= 255:
                 raise CompileError("function name too long or too many functions")
             self.take("(")
-            self.take(")")
             self.depth = 1
-            body = self.block()
-            self.functions[name] = (len(self.functions) + 1, self.depth, body)
+            params = []
+            with self.scope():
+                if self.token != ")":
+                    while True:
+                        ptype, pname = self.take(), self.take()
+                        if ptype not in TYPES:
+                            raise CompileError("expected a parameter type")
+                        self.check_name(pname)
+                        slot = self.storage.allocate(ptype)
+                        params.append(slot)
+                        self.names[pname] = slot
+                        if not self.accept(","):
+                            break
+                self.take(")")
+                result = None if kind == "void" else self.storage.allocate(kind)
+                body = self.annotate(self.block(result))
+            self.storage.next_section()
+            fn = Function(name, len(self.functions) + 1, self.depth, tuple(params), result)
+            self.functions[name] = fn, body
         self.depth = 1
         rungs = []
         while self.token == "when":
-            rungs.append(self.rung())
+            rungs.extend(self.annotate((self.statement(),)))
         if self.accept("scan"):
-            rungs.extend(self.block())
+            rungs.extend(self.annotate(self.block()))
         if self.token or not rungs:
             raise CompileError("expected when or scan")
+        if self.notes.get(self.pos):
+            last = rungs[-1]
+            rungs[-1] = replace(
+                last, comment="\n".join([last.comment, *self.notes[self.pos]]).strip()
+            )
         sections = {"0 Subroutine": tuple(rungs)}
-        for name, (index, _, body) in self.functions.items():
-            sections[f"{index} {name}"] = body
+        for name, (fn, body) in self.functions.items():
+            sections[f"{fn.number} {name}"] = body
         for name, (index, body) in self.macros.items():
             sections[f"macro {index} {name}"] = body
         return sections
 
 
-def parse(source, cpu="C24", expansion=False):
-    parser = Parser(source, cpu, expansion)
+def parse(source, cpu="C24", expansion=False, *, tags=None, storage=None):
+    parser = Parser(source, cpu, expansion, storage)
     try:
-        return parser.parse()
+        sections = parser.parse()
+        if tags is not None:
+            tags.update(parser.tags)
+        return sections
     except CompileError as e:
         raise CompileError(f"line {parser.line}: {e}") from None
     except RecursionError:

@@ -26,6 +26,7 @@ class Device:
     # Number of words left in a declared D array, starting at this address.
     remaining: int | None = None
     index: "Expr | None" = None
+    internal: bool = False
 
     @property
     def kind(self):

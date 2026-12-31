@@ -1,0 +1,32 @@
+// Each function is an editable ladder subroutine.
+word channelA = D0;
+word channelB = D1;
+word outputValue = D2;
+bit enable = I0;
+bit limited = M0;
+
+word clamp(word sample, word maximum) {
+    word result = sample;
+    if (result > maximum) result = maximum;
+    return result;
+}
+
+bit above(word value, word threshold) {
+    return value > threshold;
+}
+
+void update(word first, word second, bit run) {
+    if (run) {
+        // Each call snapshots its result before the next call.
+        word combined = clamp(first, 500) + clamp(second, 500);
+        outputValue = combined;
+        limited = above(combined, 900);
+    } else {
+        outputValue = 0;
+        limited = 0;
+    }
+}
+
+scan {
+    update(channelA, channelB, enable);
+}

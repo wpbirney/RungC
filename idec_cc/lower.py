@@ -1,12 +1,13 @@
 """Translate sequential scan semantics into a sequence of ladder networks."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .catalog import COILS, COUNTERS, TIMERS, WORD
 from .compiler import MATH, Expr, numeric_kind, parse
 from .devices import CompileError, Device
 from .forms import CONTACT_ID, FORMS, TYPED_FORMS, form_width
 from .numeric import MODES, result_words, words
+from .storage import Storage
 
 ARITH = {
     "+": "ADD",
@@ -39,6 +40,14 @@ def invert(test):
     return ("LC" + INVERSE[op[2:]], *args)
 
 
+class Program(dict):
+    """Named ladder sections with optional address metadata."""
+
+    def __init__(self):
+        super().__init__()
+        self.tags = {}
+
+
 @dataclass(frozen=True)
 class Network:
     line: int
@@ -48,6 +57,7 @@ class Network:
     mode: str = "W"
     repeat: int = 0
     mask: int = 0
+    comment: str = ""
 
     def listing(self):
         for i, (op, *args) in enumerate(self.tests):
@@ -103,8 +113,21 @@ def listing(program):
     for title, networks in program.items():
         if len(program) > 1:
             parts.append(f"// {title}")
-        parts.extend("\n".join(r.listing()) for r in networks)
+        for r in networks:
+            notes = ["// " + line for line in r.comment.splitlines()]
+            parts.append("\n".join([*notes, *r.listing()]))
     return "\n\n".join(parts) + "\n"
+
+
+def transfers_control(nodes, op):
+    for s in nodes:
+        if s.op == op:
+            return True
+        if s.op == "for" or (s.op == "switch" and op == "break"):
+            continue
+        if transfers_control(s.body + s.other, op):
+            return True
+    return False
 
 
 class Lower:
@@ -114,17 +137,25 @@ class Lower:
         self.pidd_count = 0
         self.word_index = 8000
         self.line = 1
+        self.max_bits = 0
+        self.low_word = 8000
+        self.breaks = []
+        self.continues = []
+        self.bit_limit = 80
+        self.word_limit = 7900
 
     def bit(self):
-        if self.bit_index >= 80:
+        if self.bit_index >= self.bit_limit:
             raise CompileError("out of M7900..M7997 temporaries")
         block, offset = divmod(self.bit_index, 8)
         self.bit_index += 1
+        self.max_bits = max(self.max_bits, self.bit_index)
         return f"M{7997 - block * 10 - offset}"
 
     def word(self, width=1):
         self.word_index -= width
-        if self.word_index < 7900:
+        self.low_word = min(self.low_word, self.word_index)
+        if self.word_index < self.word_limit:
             raise CompileError("out of D7900..D7999 temporaries")
         return f"D{self.word_index}"
 
@@ -189,7 +220,33 @@ class Lower:
         self.emit(valid, "MOV", indirect, out, mode=mode)
         return out
 
+    def call(self, expr, gate):
+        fn = expr.value
+        # Stage arguments before writing any slots. A later argument may
+        # itself call the same function and overwrite all its parameters.
+        values = []
+        for param, arg in zip(fn.parameters, expr.args):
+            if param.kind == "bit":
+                values.append(self.capture(self.condition(arg, gate)))
+            else:
+                mode = MODES[param.kind]
+                tmp = self.word(words(mode))
+                self.arithmetic(arg, gate, mode, tmp)
+                values.append(tmp)
+        for param, v in zip(fn.parameters, values):
+            if param.kind == "bit":
+                self.emit(gate + (v,), "OUT", param)
+            else:
+                self.emit(gate, "MOV", v, param, mode=MODES[param.kind])
+        self.emit(gate, "LCAL", fn.number)
+        return fn.result
+
     def arithmetic(self, expr, gate, mode, dest=None):
+        if expr.op == "call":
+            slot = self.call(expr, gate)
+            out = dest or self.word(words(mode))
+            self.emit(gate, "MOV", slot, out, mode=mode)
+            return out
         if expr.op == "device" and expr.value.index:
             value = self.array_access(expr.value, gate)
             if dest:
@@ -262,6 +319,10 @@ class Lower:
         return ("+", tmp)
 
     def condition(self, expr, gate, neg=False, nested=False):
+        if expr.op == "call":
+            slot = self.call(expr, gate)
+            value = self.capture((("+", str(slot)),))
+            return (invert(value) if neg else value,)
         if expr.op in CONTACT_ID:
             tests = ((expr.op, *(str(a.value) for a in expr.args)),)
             return (invert(self.capture(tests)),) if neg else tests
@@ -320,12 +381,75 @@ class Lower:
             return (invert(test) if neg else test,)
         raise CompileError(f"unsupported condition {expr.op}")
 
+    def loop(self, s, gate, controlled):
+        stopped = self.bit() if transfers_control(s.body, "break") else None
+        skipped = self.bit() if transfers_control(s.body, "continue") else None
+        self.breaks.append(stopped)
+        self.continues.append(skipped)
+        if stopped:
+            self.emit(gate, "RST", stopped)
+            gate = (*gate, ("-", stopped))
+        for iteration in s.body:
+            active = gate
+            if skipped:
+                self.emit(gate, "RST", skipped)
+                active = (*gate, ("-", skipped))
+            self.block(iteration.body, active, controlled)
+        self.continues.pop()
+        self.breaks.pop()
+
+    def switch(self, s, gate, controlled):
+        selector = self.word(words(s.mode))
+        self.arithmetic(s.expr, gate, s.mode, selector)
+        # Once selected, a case remains active across labels until break.
+        active = self.bit()
+        self.emit(gate, "RST", active)
+        stopped = self.bit() if transfers_control(s.body, "break") else None
+        self.breaks.append(stopped)
+        if stopped:
+            self.emit(gate, "RST", stopped)
+            gate = (*gate, ("-", stopped))
+        labels = [c.operands[0] for c in s.body if c.operands[0] is not None]
+        for case in s.body:
+            self.line = case.line
+            mark = self.word_index, self.bit_index
+            label = case.operands[0]
+            if label is None:
+                tests = tuple(("LC<>", selector, str(v), s.mode) for v in labels)
+            else:
+                tests = (("LC=", selector, str(label), s.mode),)
+            self.emit(gate + tests, "SET", active)
+            if case.comment:
+                self.networks[-1] = replace(self.networks[-1], comment=case.comment)
+            self.block(case.body, (*gate, ("+", active)), controlled)
+            self.word_index, self.bit_index = mark
+        self.breaks.pop()
+
     def block(self, stmts, gate=(), controlled=False):
+        comments = []
         for s in stmts:
+            if s.comment:
+                comments.append(s.comment)
+            # Nested blocks retain all scratch values of their parent statement.
+            # Siblings can reuse the same words and relays.
+            start_index = len(self.networks)
+            mark = self.word_index, self.bit_index
             self.line = s.line
             self.indices = {}
             d = str(s.dest)
-            if s.op == "fork":
+            if s.op == "const":
+                continue
+            elif s.op == "block":
+                self.block(s.body, gate, controlled)
+            elif s.op == "for":
+                self.loop(s, gate, controlled)
+            elif s.op == "switch":
+                self.switch(s, gate, controlled)
+            elif s.op in ("break", "continue"):
+                self.emit(gate, "SET", self.breaks[-1] if s.op == "break" else self.continues[-1])
+            elif s.op == "call":
+                self.call(s.expr, gate)
+            elif s.op == "fork":
                 prefix = gate + self.condition(s.expr, gate)
                 paths = []
                 for branch in s.body:
@@ -358,11 +482,18 @@ class Lower:
                 if first.op == "=" and first.dest.kind == "word":
                     single = (
                         not first.dest.index
+                        and first.expr.op != "call"
                         and first.expr.op not in MODES
                         and first.expr.op not in MATH
                         and first.expr.op not in ("*", "/", "%", "<<", ">>")
-                        and all(not x.args for x in first.expr.args)
+                        and all(
+                            x.op in ("literal", "device")
+                            and not (isinstance(x.value, Device) and x.value.index)
+                            for x in (first.expr.args or (first.expr,))
+                        )
                     )
+                if s.op == "when" and first.op == "call" and first.expr.args:
+                    tests = (self.capture(tests),)
                 if s.op == "if" and (
                     (not stable and (s.other or len(s.body) > 1 or not single))
                     or (s.other and len(tests) > 1)
@@ -420,6 +551,13 @@ class Lower:
                 new = self.capture(self.condition(s.expr, gate))
                 self.emit(gate + (new,), "SET", d)
                 self.emit(gate + (invert(new),), "RST", d)
+            if comments and len(self.networks) > start_index:
+                first = self.networks[start_index]
+                self.networks[start_index] = replace(
+                    first, comment="\n".join([*comments, first.comment]).strip()
+                )
+                comments.clear()
+            self.word_index, self.bit_index = mark
 
 
 def check_devices(nodes):
@@ -435,7 +573,7 @@ def check_devices(nodes):
                 continue
             if d.index:
                 pending.append(d.index)
-            if d.bank in ("D", "M") and 7900 <= d.number < 8000:
+            if not d.internal and d.bank in ("D", "M") and 7900 <= d.number < 8000:
                 raise CompileError(f"line {s.line}: {d} reserved for compiler temporaries")
             if d.bit is not None or d.bank not in ("D", "Q", "I", "M", "T", "C", "R", "A"):
                 raise CompileError(f"line {s.line}: unsupported ladder device {d}")
@@ -443,14 +581,20 @@ def check_devices(nodes):
 
 
 def lower(source, cpu="C24", expansion=False):
-    sections = parse(source, cpu, expansion)
-    program = {}
+    program = Program()
+    storage = Storage()
+    sections = parse(source, cpu, expansion, tags=program.tags, storage=storage)
     taken = set()
     sub_count = sum(not name.startswith("macro ") for name in sections)
     compiler = Lower()
+    compiler.word_limit += storage.peak_registers
+    compiler.bit_limit -= storage.peak_bits
     try:
         for title, body in sections.items():
             check_devices(body)
+            # A callee must never reuse a live caller guard or expression.
+            compiler.word_index = compiler.low_word
+            compiler.bit_index = compiler.max_bits
             compiler.networks = []
             compiler.block(body)
             labels = set()

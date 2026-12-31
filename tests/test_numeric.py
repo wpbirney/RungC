@@ -21,8 +21,8 @@ class NumericTests(unittest.TestCase):
         rungs = networks("int n=D1; scan{D0=3*16; n=-3*16;}")
         self.assertEqual(rungs[0].output, ("MUL", "3", "16", "D7998"))
         self.assertEqual(rungs[1].output, ("MOV", "D7999", "D0"))
-        self.assertEqual(rungs[2].output, ("MUL", "-3", "16", "D7996"))
-        self.assertEqual(rungs[3].output, ("MOV", "D7997", "D1"))
+        self.assertEqual(rungs[2].output, ("MUL", "-3", "16", "D7998"))
+        self.assertEqual(rungs[3].output, ("MOV", "D7999", "D1"))
         self.assertEqual([r.mode for r in rungs], ["W", "W", "I", "I"])
         self.assertIn("SUB(W) 0 1 D0", listing(lower("scan{D0=-1;}")))
 
@@ -34,8 +34,8 @@ class NumericTests(unittest.TestCase):
                 [
                     ("DIV", "D20", "3", "D7996"),
                     ("MOV", "D7996", "D20"),
-                    ("DIV", "D20", "3", "D7992"),
-                    ("MOV", "D7994", "D20"),
+                    ("DIV", "D20", "3", "D7996"),
+                    ("MOV", "D7998", "D20"),
                 ],
             )
             self.assertTrue(all(r.mode == mode for r in rungs))

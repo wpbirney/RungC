@@ -1,0 +1,13 @@
+// Record a completed cycle.
+bit cycle_done = I0;
+word cycles = D50;
+bit service_due = M10;
+
+scan {
+    /* A pulse lasts one scan.
+     * Count only rising edges. */
+    if (rising(cycle_done)) {
+        cycles++; // Increment the cycle count.
+    }
+    service_due = cycles >= 100; // Check the pump's "A & B" line at >= 100 cycles.
+}

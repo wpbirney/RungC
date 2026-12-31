@@ -1,0 +1,33 @@
+// Classify the reading and update the state once per enabled scan.
+bit enabled = I0;
+word reading = D20;
+word state = D21;
+word demand = D22;
+
+scan {
+    if (!enabled)
+        state = 0;
+    else if (reading < 100) {
+        state = 1;
+    } else if (reading < 200) {
+        state = 2;
+    } else {
+        state = 3;
+    }
+
+    // Changes to state inside a case do not change the selected path.
+    switch (state) {
+        case 0:
+            demand = 0;
+            break;
+        case 1:
+        case 2:
+            demand = reading * 2;
+            break;
+        case 3:
+            state = 0;
+            // Fall through to the limit.
+        default:
+            demand = 400;
+    }
+}

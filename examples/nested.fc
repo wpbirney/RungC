@@ -1,0 +1,19 @@
+// Reverse traversal with switch-local break and loop-level continue.
+word commands[4] = D100;
+word result = D0;
+scan {
+    word value = 0;
+    for (int i = 3; i >= 0; --i) {
+        switch (commands[i]) {
+            case 0:
+                continue;
+            case 1:
+                value += 10;
+                break;
+            default:
+                value += 20;
+        }
+        value++;
+    }
+    result = value;
+}
